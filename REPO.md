@@ -17,7 +17,7 @@ and nothing physics is authored there.
   see section 5.
 - Every deploy bumps `CACHE` in `sw.js`, and the number must be the **next free number
   across both repositories** — the maths site and this one share one counter. If the maths
-  repository already shipped `ebooks-v159`, the next physics deploy is `v160`. Two
+  repository already shipped `v159`, the next physics deploy is `v160`. Two
   different contents under one number would leave browsers on the old files.
 - The cache **name carries this site's prefix**: `const PREFIX = "physics-ebooks-"; const
   CACHE = PREFIX + "v<N>";`. Both sites are one origin, so they share one CacheStorage, and

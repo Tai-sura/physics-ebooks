@@ -19,6 +19,10 @@ and nothing physics is authored there.
   across both repositories** — the maths site and this one share one counter. If the maths
   repository already shipped `ebooks-v159`, the next physics deploy is `v160`. Two
   different contents under one number would leave browsers on the old files.
+- The cache **name carries this site's prefix**: `const PREFIX = "physics-ebooks-"; const
+  CACHE = PREFIX + "v<N>";`. Both sites are one origin, so they share one CacheStorage, and
+  `activate` may delete only caches under this site's own prefix. See
+  `docs/adr/ADR-0003-per-site-cache-prefix.md`.
 - Tag every deploy `pre-<book>-v<number>` and record commit, tag and CACHE in the report.
 
 ## 2. What belongs in the catalogue
@@ -94,6 +98,7 @@ cd tools/qa && npm install          # once: puppeteer-core (needs a local Chrome
 node tools/qa/check_book.mjs jpfm08 --verbose
 node tools/qa/measure_ctl.mjs jpfm08
 node tools/qa/check_subject.mjs     # catalogue vs subject, and the frozen folders
+node tools/qa/check_live.mjs jpfm08 # after a push: is the live site serving this build?
 ```
 
 The maths repository has older copies of some of these scripts and they have drifted

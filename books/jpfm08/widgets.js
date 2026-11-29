@@ -1939,21 +1939,21 @@ function jq26(root) {
   let bx = 300, by = 60;               // (b) where the force acts: always on the rim
   let ba = 0;                          // (b) its direction, radians (screen)
   let knobAt = [bx, by];               // (b) where the direction knob was drawn
-  let armShown = false;                // the moment layer: d_perp, right angle, theta, P
-  let rShown = false;                  // the r labels: the printed page has none, so they start off
+  let armShown = false;                // the moment layer: d_perp, its right angle, theta, the value
+  let pShown = false;                  // the corner P: the printed page prints no P, so it starts off
+  let rShown = false;                  // r: the line from P to the force point, and its value
   let wShown = false, fShown = true;   // the W and F forces (arrow and label together)
   /* What a tab shows when it opens. (a) is the printed figure and nothing else: page 11 has the
    * wheel, the step, the ground, the 50 N push and the three sizes - no P, no theta, no d_perp,
    * and no W (the page asks you to find W). (b) is the moment comparison, so the moment layer
    * and the weight are on there. Reset puts the current tab back to its own row. */
   const VIEW = [
-    { r: false, w: false, f: true, arm: false },
-    { r: false, w: true, f: true, arm: true },
+    { p: false, r: false, w: false, f: true, arm: false },
+    { p: true, r: false, w: true, f: true, arm: true },
   ];
   function applyView(m) {
     const v = VIEW[m] || VIEW[0];
-    rShown = v.r; wShown = v.w; fShown = v.f; armShown = v.arm;
-    if (armBtnEl) armBtnEl.textContent = armShown ? "hide r sin\u03B8" : "show r sin\u03B8";
+    pShown = v.p; rShown = v.r; wShown = v.w; fShown = v.f; armShown = v.arm;
     paintToggles();
   }
   let k = 1;                           // (b) how much harder than the minimum you push
@@ -2087,7 +2087,7 @@ function jq26(root) {
 
     /* r: the line from P to the point where the force acts. It is one side of the r sin(theta)
      * triangle, so it belongs to the moment layer; its value is the r switch. */
-    if (armShown) {
+    if (rShown) {
       S("line", { x1: Q26_PX, y1: Q26_PY, x2: f.x, y2: f.y, stroke: C.grey, "stroke-width": 1,
         "stroke-opacity": 0.85, class: "g-meas" }, parent);
     }
@@ -2308,7 +2308,7 @@ function jq26(root) {
 
     // the pivot, outside the swing group and last, so it is never covered. The printed figure has
     // no P, so it belongs to the moment layer and appears with the arms.
-    if (armShown) {
+    if (pShown) {
       S("circle", { cx: Q26_PX, cy: Q26_PY, r: 8.5, fill: C.ink, stroke: "#fff", "stroke-width": 2.2 }, camG);
       T(svg, Q26_PX + 13, Q26_PY - 12, "P", { "font-size": 13, "font-weight": 700, fill: C.ink });
     }
@@ -2365,7 +2365,6 @@ function jq26(root) {
       thS.set(clamp(Math.round(thetaDeg(bx, by, ba) * 10) / 10, 0, 360));
       syncing = false;
     }
-    armBtnEl.textContent = armShown ? "hide r sin\u03B8" : "show r sin\u03B8";
     /* Only a net moment that would actually LIFT the wheel (clockwise about P) may play.
      * With the weight winning -- and at k = 1, where the wheel is on the point of climbing
      * and the net is still not positive -- the button is dead: no rotation, no animation. */
@@ -2521,18 +2520,11 @@ function jq26(root) {
     render();
   } }, ["put it at the best point"]);
 
-  /* hide or show the arm layer: the d_perp dashed line, its right angle and its d_perp value.
-   * The r line and the theta wedge stay on the drawing, exactly as in q2 - they are the two
-   * things the hidden relation is written between, so hiding them too would leave nothing to
-   * read it against. The numbers in the column stay put either way. */
-  const armBtnEl = H("button", { type: "button", onclick: () => { armShown = !armShown; render(); } },
-    ["hide r sin\u03B8"]);
-  armBtnEl.title = "show or hide the moment layer: the d\u22A5 arm, its right angle, its value, the angle \u03B8 and the corner P";
-
   /* three view switches: r (off, because the printed page prints no r), W and F (on).
    * Reset leaves them alone - they are how the reader is looking at the picture, not a state
    * of this tab. */
   const togState = [];
+  let allBtn = null;                   // the 全顯示 / 全隱藏 switch, painted below
   const paintToggles = () => {
     for (const [btn, isOn] of togState) {
       const on = isOn();
@@ -2541,6 +2533,8 @@ function jq26(root) {
       btn.style.color = on ? C.ink : C.grey;
       btn.style.borderColor = on ? C.blue : C.soft;
     }
+    if (allBtn) allBtn.textContent = (pShown && rShown && fShown && wShown && armShown)
+      ? "\u5168\u96B1\u85CF" : "\u5168\u986F\u793A";
   };
   const togBtn = (label, isOn, flip, title) => {
     const b = H("button", { type: "button", onclick: () => { flip(); paintToggles(); render(); } }, [label]);
@@ -2548,11 +2542,33 @@ function jq26(root) {
     togState.push([b, isOn]);
     return b;
   };
+  const pBtn = togBtn("P", () => pShown, () => { pShown = !pShown; },
+    "show or hide the corner P: the pivot every moment is taken about");
   const rBtn = togBtn("r", () => rShown, () => { rShown = !rShown; },
-    "show or hide r, the distance from P to the point where each force acts");
-  const wBtn = togBtn("W", () => wShown, () => { wShown = !wShown; }, "show or hide the weight's label");
-  const fBtn = togBtn("F", () => fShown, () => { fShown = !fShown; }, "show or hide the force's label");
-  const tools = H("div", { class: "g-btns" }, [bestBtn, armBtnEl, rBtn, wBtn, fBtn]);
+    "show or hide r: the line from P to the point where each force acts, and its value");
+  const fBtn = togBtn("F", () => fShown, () => { fShown = !fShown; }, "show or hide the force F: its arrow and its label");
+  const wBtn = togBtn("W", () => wShown, () => { wShown = !wShown; }, "show or hide the weight W: its arrow and its label");
+  const armBtn = togBtn("d sin\u03B8", () => armShown, () => { armShown = !armShown; },
+    "show or hide the moment layer: d\u22A5, its right angle, the angle \u03B8 and the d\u22A5 value");
+  /* 全顯示 / 全隱藏: one switch for a reader comparing the drawing with the printed page. 全隱藏
+   * turns off every added layer and keeps only the force arrows, so what is left is the printed
+   * picture; the reading column never moves either way. */
+  allBtn = H("button", { type: "button", onclick: () => {
+    const allOn = pShown && rShown && fShown && wShown && armShown;
+    if (allOn) {
+      /* 全隱藏 keeps the force arrow: it is the question's own setup (in (a) the printed 50 N
+       * push), so what is left is the printed picture, not an empty wheel */
+      pShown = rShown = wShown = armShown = false;
+      fShown = true;
+    } else {
+      pShown = rShown = fShown = wShown = armShown = true;
+    }
+    paintToggles();
+    render();
+  } }, ["\u5168\u986F\u793A"]);
+  allBtn.title = "show every layer, or hide them all and leave only the printed picture";
+  const tools = H("div", { class: "g-btns" }, [pBtn, rBtn, fBtn, wBtn, armBtn, allBtn]);
+  const bestRow = H("div", { class: "g-btns" }, [bestBtn]);
   paintToggles();
 
   function syncUI() {
@@ -2627,6 +2643,7 @@ function jq26(root) {
     modeTabs,
     playRow,
     svg,
+    bestRow,
     tools,
     thS.el,
     kS.el,

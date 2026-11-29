@@ -597,7 +597,7 @@ export const SOLUTIONS = [
         h("(a)"),
         t(`$${L("R", "R")}$ at $P$ balances $W$, $F$ and $L$, so it points up to the right: $\\underline{\\text{to the top right}}$.`),
         h("(b) (i)"),
-        t("Take moment about $P$:"),
+        t("Take moment about $P$: clockwise moment = anticlockwise moment"),
         m(`500(0.30)+${L("L", "L")}(0.50)=${L("F", "F")}(0.35)\\sin 10^\\circ`),
         m("500(0.30)+100(0.50)=200\\ \\text{N m}"),
         m("F=\\frac{200}{0.35\\sin 10^\\circ}=\\underline{3290\\ \\text{N}}"),

@@ -2524,7 +2524,7 @@ function jq26(root) {
    * Reset leaves them alone - they are how the reader is looking at the picture, not a state
    * of this tab. */
   const togState = [];
-  let allBtn = null;                   // the 全顯示 / 全隱藏 switch, painted below
+  let allBtn = null;                   // the show all / hide all switch, painted below
   const paintToggles = () => {
     for (const [btn, isOn] of togState) {
       const on = isOn();
@@ -2534,7 +2534,7 @@ function jq26(root) {
       btn.style.borderColor = on ? C.blue : C.soft;
     }
     if (allBtn) allBtn.textContent = (pShown && rShown && fShown && wShown && armShown)
-      ? "\u5168\u96B1\u85CF" : "\u5168\u986F\u793A";
+      ? "hide all" : "show all";
   };
   const togBtn = (label, isOn, flip, title) => {
     const b = H("button", { type: "button", onclick: () => { flip(); paintToggles(); render(); } }, [label]);
@@ -2550,13 +2550,13 @@ function jq26(root) {
   const wBtn = togBtn("W", () => wShown, () => { wShown = !wShown; }, "show or hide the weight W: its arrow and its label");
   const armBtn = togBtn("d sin\u03B8", () => armShown, () => { armShown = !armShown; },
     "show or hide the moment layer: d\u22A5, its right angle, the angle \u03B8 and the d\u22A5 value");
-  /* 全顯示 / 全隱藏: one switch for a reader comparing the drawing with the printed page. 全隱藏
+  /* show all / hide all: one switch for a reader comparing the drawing with the printed page. hide all
    * turns off every added layer and keeps only the force arrows, so what is left is the printed
    * picture; the reading column never moves either way. */
   allBtn = H("button", { type: "button", onclick: () => {
     const allOn = pShown && rShown && fShown && wShown && armShown;
     if (allOn) {
-      /* 全隱藏 keeps the force arrow: it is the question's own setup (in (a) the printed 50 N
+      /* hide all keeps the force arrow: it is the question's own setup (in (a) the printed 50 N
        * push), so what is left is the printed picture, not an empty wheel */
       pShown = rShown = wShown = armShown = false;
       fShown = true;
@@ -2565,7 +2565,7 @@ function jq26(root) {
     }
     paintToggles();
     render();
-  } }, ["\u5168\u986F\u793A"]);
+  } }, ["show all"]);
   allBtn.title = "show every layer, or hide them all and leave only the printed picture";
   const tools = H("div", { class: "g-btns" }, [pBtn, rBtn, fBtn, wBtn, armBtn, allBtn]);
   const bestRow = H("div", { class: "g-btns" }, [bestBtn]);
@@ -3054,7 +3054,374 @@ function jq30(root) {
   setX(0);
 }
 
-const REGISTRY = { q1: jq1, q2: jq2, p1: jp1, q26: jq26, q30: jq30 };
+/* ---------------- Q32: the bending lift (Fig x) ----------------
+ *
+ * Measured on pages/p16.jpg, which renders at 3 px per pt (1786 x 2526 px for 595 x 842 pt):
+ *   the spine's printed bar lies flat - its centre line is y = 382.5 px = 127.5 pt below the page's
+ *   top edge - so the spine makes 0 deg with the horizontal. P (the bar's left end) is at
+ *   x = 1124 px = 374.7 pt, Q (its right end) at x = 1415 px = 471.7 pt, so the printed bar is
+ *   291 px = 97.0 pt long. The three dots stand at x = 1248 (W), 1299 (F) and 1396 (L) px, that is
+ *   41.3, 58.3 and 90.7 pt from P. The printed dimension lines lie at y = 454, 546 and 577 px and
+ *   read 30, 35 and 50 cm, every one measured from P - they are not chained (30 + 35 is not 50).
+ *   The printed F arrow is drawn at 13.6 deg above the spine (least squares through its stem), but
+ *   the page labels it 10 deg. The label is the physics: 0.35 sin 10 = 0.0608 m of arm and
+ *   F = 3290 N close the moment sum, so this drawing uses 10 deg and one honest scale
+ *   (1 m = 720 px) rather than the print's schematic spacing, where the 30 cm arrow stops at 43 %
+ *   of the bar while the 50 cm one reaches 93 %.
+ *
+ * W is the weight of the upper body, F the back muscles' resultant, L the hands and the box. R, the
+ * force the pivot puts on the spine, is deliberately not printed - part (a) asks for its direction -
+ * so it has a switch of its own, off to begin with. Everything on the page is red; here each force
+ * carries one colour, so the arm of the force being measured can be followed on its own.
+ */
+const Q32_S = 720;                        // px per metre: the 0.50 m spine is 360 px
+const Q32_PX = 110, Q32_PY = 150;         // P, the pivot, on the spine's centre line
+const Q32_W = 620, Q32_H = 430;
+const Q32_LEN = 0.50;                     // m, P to Q - the page's 50 cm
+const Q32_W_AT = 0.30, Q32_F_AT = 0.35;   // m, where W and F act - the page's 30 cm and 35 cm
+const Q32_ANG = (10 * Math.PI) / 180;     // the page's 10 deg between F and the spine
+const Q32_WT = 500, Q32_LD = 100;         // N, the two values part (b) gives
+
+const q32at = (m) => Q32_PX + m * Q32_S;
+const Q32_ARM = Q32_F_AT * Math.sin(Q32_ANG);                      // 0.0608 m
+const Q32_F = (Q32_WT * Q32_W_AT + Q32_LD * Q32_LEN) / Q32_ARM;    // 3290.7 N
+const Q32_RS = Q32_F * Math.cos(Q32_ANG);                          // 3240.7 N along the spine
+const Q32_RP = Q32_WT + Q32_LD - Q32_F * Math.sin(Q32_ANG);        // 28.7 N square to it, up
+
+/* Three significant figures at the right decade - 3290, 3240, 0.0608, 150 - for the two answers
+ * part (b) asks for. (sig3 above writes 100 and up to the nearest whole number, which turns 3290.7
+ * into 3291: the book prints 3290, which is 3.29 x 10^3.) */
+const sf3 = (v) => {
+  if (!Number.isFinite(v)) return "\u2014";
+  if (Math.abs(v) < 0.0005) return "0";
+  const e = Math.floor(Math.log10(Math.abs(v)));
+  const f = 10 ** (e - 2);
+  return String(Number((Math.round(v / f) * f).toPrecision(3)));
+};
+
+function jq32(root) {
+  const svg = scene(Q32_W, Q32_H);
+  const r = readout();
+  const Y = Q32_PY;
+
+  let sel = "F";                        // the force being measured - W, F or L
+  let pShown = true;                    // P's label and its pivot mark (both on the page)
+  let rShown = false;                   // r: P to the point, drawn beside the spine
+  let RShown = false;                   // R: the pivot's reaction - not printed, so it starts off
+  let fShown = true, wShown = true, lShown = true;   // the three printed forces
+  let armShown = false;                 // d_perp, its right angle, theta and the value
+
+  /* One entry per force: where it acts along the spine, how big it is, which way it points on
+   * screen, and theta, the angle it makes with the spine - the angle whose sine gives its arm. */
+  const F3 = {
+    W: { at: Q32_W_AT, mag: Q32_WT, u: [0, 1], th: 90, cw: 1, color: C.red, lab: "W" },
+    F: { at: Q32_F_AT, mag: Q32_F, u: [-Math.cos(Q32_ANG), -Math.sin(Q32_ANG)], th: 10, cw: -1,
+      color: C.blue, lab: "F" },
+    L: { at: Q32_LEN, mag: Q32_LD, u: [0, 1], th: 90, cw: 1, color: C.green, lab: "L" },
+  };
+  const KEYS = ["W", "F", "L"];
+  const on = (k) => (k === "F" ? fShown : k === "L" ? lShown : wShown);
+  const lenOf = (k) => (k === "F" ? 115 : 110);
+  const labAt = (k) => {
+    const x = q32at(F3[k].at);
+    return k === "F" ? [x - 66, 122, "middle"] : [x + 12, k === "W" ? 264 : 250, "start"];
+  };
+
+  function arrow(x1, y1, x2, y2, color, w, head) {
+    const a = Math.atan2(y2 - y1, x2 - x1);
+    const bx = x2 - Math.cos(a) * head, by = y2 - Math.sin(a) * head;
+    const nx = -Math.sin(a) * head * 0.42, ny = Math.cos(a) * head * 0.42;
+    S("line", { x1, y1, x2: bx, y2: by, stroke: color, "stroke-width": w, "stroke-linecap": "round" }, svg);
+    S("polygon", { points: `${x2},${y2} ${bx + nx},${by + ny} ${bx - nx},${by - ny}`, fill: color }, svg);
+  }
+
+  /* An open arc between two screen angles (degrees, clockwise positive with y down). The sweep
+   * flag follows the sign, so a 10 deg wedge and a 90 deg one are drawn the same way round. */
+  function arcPath(cx, cy, rr, a0, a1, color, w, cls) {
+    const rad = Math.PI / 180;
+    const d = a1 - a0;
+    const x0 = cx + rr * Math.cos(a0 * rad), y0 = cy + rr * Math.sin(a0 * rad);
+    const x1 = cx + rr * Math.cos(a1 * rad), y1 = cy + rr * Math.sin(a1 * rad);
+    S("path", {
+      d: `M${x0.toFixed(2)},${y0.toFixed(2)} A${rr},${rr} 0 ${Math.abs(d) > 180 ? 1 : 0} ${d >= 0 ? 1 : 0} ${x1.toFixed(2)},${y1.toFixed(2)}`,
+      fill: "none", stroke: color, "stroke-width": w, class: cls,
+    }, svg);
+  }
+
+  /* The square that marks a right angle at a foot: k px along each of the two directions. */
+  function rightAngle(px, py, u1, u2, color, k = 9) {
+    const ax = px + u1[0] * k, ay = py + u1[1] * k;
+    const bx = px + (u1[0] + u2[0]) * k, by = py + (u1[1] + u2[1]) * k;
+    const cx2 = px + u2[0] * k, cy2 = py + u2[1] * k;
+    S("path", { d: `M${ax.toFixed(1)},${ay.toFixed(1)} L${bx.toFixed(1)},${by.toFixed(1)} L${cx2.toFixed(1)},${cy2.toFixed(1)}`,
+      fill: "none", stroke: color, "stroke-width": 1.3, class: "g-meas" }, svg);
+  }
+
+  /* A printed dimension: the thin line, an outward chevron at each end, the value above it. */
+  function dim(y, x1, x2, label) {
+    S("line", { x1, y1: y, x2, y2: y, stroke: C.line, "stroke-width": 1, "stroke-opacity": 0.85 }, svg);
+    for (const [x, s] of [[x1, 1], [x2, -1]]) {
+      S("path", { d: `M${x + s * 7},${y - 3.6} L${x},${y} L${x + s * 7},${y + 3.6}`,
+        fill: "none", stroke: C.line, "stroke-width": 1.1 }, svg);
+    }
+    T(svg, (x1 + x2) / 2, y - 7, label,
+      { "text-anchor": "middle", "font-size": 11.5, "font-weight": 700, fill: C.line });
+  }
+
+  /* The dashed riser that carries a point on the spine down to its dimension line. */
+  function riser(x, y2) {
+    S("line", { x1: x, y1: Y + 12, x2: x, y2, stroke: C.line, "stroke-width": 0.9,
+      "stroke-dasharray": "5 4", "stroke-opacity": 0.55 }, svg);
+  }
+
+  const halo = { stroke: "#fff", "stroke-width": 3, "paint-order": "stroke", "stroke-linejoin": "round" };
+
+  function render() {
+    clear(svg);
+
+    /* ---- the printed figure: the three dimensions, their risers, and the spine itself ---- */
+    riser(Q32_PX, 366);
+    riser(q32at(Q32_W_AT), 306);
+    riser(q32at(Q32_F_AT), 336);
+    riser(q32at(Q32_LEN), 366);
+    dim(300, Q32_PX, q32at(Q32_W_AT), "30 cm");
+    dim(330, Q32_PX, q32at(Q32_F_AT), "35 cm");
+    dim(360, Q32_PX, q32at(Q32_LEN), "50 cm");
+    S("rect", { x: Q32_PX, y: Y - 10, width: Q32_LEN * Q32_S, height: 20, fill: "#fff",
+      stroke: C.line, "stroke-width": 1.5 }, svg);
+    T(svg, q32at(Q32_LEN) + 12, Y + 15, "Q", { "font-size": 13, "font-weight": 700, fill: C.ink });
+
+    /* ---- the three printed forces, each with the dot that marks where it acts ---- */
+    for (const k of KEYS) {
+      if (!on(k)) continue;
+      const o = F3[k];
+      const x0 = q32at(o.at), len = lenOf(k);
+      arrow(x0, Y, x0 + o.u[0] * len, Y + o.u[1] * len, o.color, 3.4, 11);
+      const [lx, ly, anchor] = labAt(k);
+      T(svg, lx, ly, o.lab, { "text-anchor": anchor, "font-size": 12, "font-weight": 700, fill: o.color, ...halo });
+    }
+
+    /* ---- the printed 10 deg at F. When that force is the one being measured, the same wedge
+     * carries the measuring layer's theta instead of a second arc on top of it ---- */
+    const fArc = armShown && sel === "F";
+    if (fShown) {
+      arcPath(q32at(Q32_F_AT), Y, 118, 180, 190, fArc ? C.blue : C.line, fArc ? 1.6 : 1.1,
+        fArc ? "g-meas" : "");
+      T(svg, 228, 122, fArc ? "\u03B8 = 10\u00B0" : "10\u00B0",
+        { "text-anchor": "middle", "font-size": 11, "font-weight": 700,
+          fill: fArc ? C.blue : C.line, ...halo });
+    }
+
+    /* ---- P: the pivot, the point every moment is taken about ---- */
+    if (pShown) {
+      T(svg, Q32_PX - 12, Y + 15, "P", { "text-anchor": "end", "font-size": 13, "font-weight": 700, fill: C.ink });
+    }
+
+    /* ---- the measuring layer, for the force that was clicked ---- */
+    const o = F3[sel];
+    const ax = q32at(o.at);
+    const A = [ax, Y];
+    const proj = (Q32_PX - A[0]) * o.u[0] + (Y - A[1]) * o.u[1];
+    const foot = [A[0] + o.u[0] * proj, A[1] + o.u[1] * proj];
+    const armPx = Math.hypot(Q32_PX - foot[0], Y - foot[1]) || 1;
+    const armM = o.at * Math.sin((o.th * Math.PI) / 180);
+    const labX = Q32_PX + (ax - Q32_PX) * 0.22;   // where the r and arm values sit, clear of W's arrow
+
+    if ((rShown || armShown) && on(sel)) {
+      S("circle", { cx: ax, cy: Y, r: 11, fill: "none", stroke: o.color, "stroke-width": 1.1,
+        "stroke-dasharray": "3 3", "stroke-opacity": 0.7 }, svg);
+    }
+
+    if (rShown) {
+      /* r runs from P along the spine to the point, drawn just under the bar so it does not sit
+       * on the bar's own outline; it is the same line for all three forces, hence one at a time */
+      S("line", { x1: Q32_PX, y1: Y + 17, x2: ax, y2: Y + 17, stroke: C.grey, "stroke-width": 1.2,
+        "stroke-dasharray": "6 4", class: "g-meas" }, svg);
+      for (const x of [Q32_PX, ax]) {
+        S("line", { x1: x, y1: Y + 13, x2: x, y2: Y + 21, stroke: C.grey, "stroke-width": 1.1,
+          class: "g-meas" }, svg);
+      }
+      T(svg, labX, Y + 36, `r = ${m3(o.at)} m`,
+        { "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: C.grey, ...halo,
+          class: "g-meas" });
+    }
+
+    if (armShown) {
+      /* d_perp: the perpendicular from P onto this force's line of action. For W and L, which hang
+       * square to the spine, that foot IS the point where the force acts, so the arm runs along the
+       * spine; for F it is a short line up from P to F's own line. */
+      const alongSpine = sel !== "F";
+      S("line", { x1: Q32_PX, y1: alongSpine ? Y + 2 : Y, x2: foot[0],
+        y2: alongSpine ? Y + 2 : foot[1], stroke: o.color, "stroke-width": 2.2,
+        "stroke-dasharray": "8 5", class: "g-meas" }, svg);
+      const u1 = [(Q32_PX - foot[0]) / armPx, (Y - foot[1]) / armPx];
+      rightAngle(foot[0], foot[1], u1, o.u, o.color);
+      /* theta: from the spine's direction back towards P round to the force - the angle whose
+       * sine gives the arm. F's arc is the printed 10 deg wedge, already drawn above. */
+      if (sel !== "F") {
+        const a1 = (Math.atan2(o.u[1], o.u[0]) * 180) / Math.PI;
+        arcPath(ax, Y, 42, 180, a1, o.color, 1.5, "g-meas");
+        const bis = ((180 + a1) / 2) * (Math.PI / 180);
+        T(svg, ax + 58 * Math.cos(bis), Y + 58 * Math.sin(bis) + 4, `\u03B8 = ${o.th}\u00B0`,
+          { "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: o.color, ...halo,
+            class: "g-meas" });
+      }
+      /* the arm's value: F's short arm lives up at its own foot, where there is room; W's and L's
+       * go under the bar, clear of the force arrows and of the printed dimensions */
+      const fArm = sel === "F";
+      T(svg, fArm ? Q32_PX + 16 : labX, fArm ? 106 : Y + 46, `d\u22A5 = ${m3(armM)} m`,
+        { "text-anchor": fArm ? "start" : "middle", "font-size": 11, "font-weight": 700,
+          fill: o.color, ...halo, class: "g-meas" });
+    }
+
+    /* ---- R, the pivot's reaction at P - part (a)'s answer, and not on the page ----
+     * Its true direction is 0.5 deg above the spine: F's part along the spine (3241 N) has to be
+     * pushed back, and F's 571 N up against W + L's 600 N down leaves only 29 N to carry. R is
+     * therefore drawn where it acts, inside the bar along the spine - 3 px above the centre line so
+     * that W's or L's dashed arm, which runs along that line, cannot bury it - and the reading says
+     * what is left over. */
+    if (RShown) {
+      const ang = Math.atan2(-Q32_RP, Q32_RS);
+      const tx = Q32_PX + 95 * Math.cos(ang), ty = Y - 6 + 95 * Math.sin(ang);
+      S("line", { x1: Q32_PX, y1: Y - 6, x2: tx, y2: ty, stroke: "#fff", "stroke-width": 6,
+        "stroke-linecap": "round" }, svg);
+      arrow(Q32_PX, Y - 6, tx, ty, C.amber, 3.6, 11);
+      T(svg, 150, 130, "R", { "text-anchor": "middle", "font-size": 12.5, "font-weight": 700,
+        fill: C.amber, ...halo });
+    }
+
+    /* ---- the dots last: an arm that runs along the spine would otherwise be drawn across
+     * them, and a dot sliced by a dashed line reads as a mistake ---- */
+    for (const k of KEYS) {
+      if (!on(k)) continue;
+      S("circle", { cx: q32at(F3[k].at), cy: Y, r: 5, fill: C.ink, stroke: "#fff", "stroke-width": 1.6 }, svg);
+    }
+    if (pShown) {
+      S("circle", { cx: Q32_PX, cy: Y, r: 5, fill: C.ink, stroke: "#fff", "stroke-width": 1.6 }, svg);
+    }
+
+    /* ---- the method, the state, and how to change which force is measured ---- */
+    T(svg, 14, 24, "Take moments about P:", { "font-size": 10.5, fill: C.grey });
+    T(svg, 14, 44, "F(0.35 sin 10\u00B0) = 500(0.30) + 100(0.50)",
+      { "font-size": 12, "font-weight": 700, fill: C.ink });
+    T(svg, 606, 24, "click a force's arrow to measure it",
+      { "text-anchor": "end", "font-size": 10, fill: C.grey });
+    T(svg, 14, Q32_H - 28, "Fig x", { "font-size": 11.5, "font-style": "italic", fill: C.grey });
+    T(svg, 62, Q32_H - 28, "the spine held still \u2014 the three moments cancel about P",
+      { "font-size": 12.5, "font-weight": 700, fill: C.green });
+
+    /* ---- the arrows are the buttons that pick the force being measured ---- */
+    for (const k of KEYS) {
+      if (!on(k)) continue;
+      const o2 = F3[k], x0 = q32at(o2.at), len = lenOf(k);
+      const hit = S("line", { x1: x0, y1: Y, x2: x0 + o2.u[0] * len, y2: Y + o2.u[1] * len,
+        stroke: C.ink, "stroke-width": 24, "stroke-opacity": 0, "pointer-events": "stroke",
+        style: "cursor:pointer" }, svg);
+      hit.addEventListener("pointerdown", (e) => {
+        if (sel !== k) { sel = k; render(); }
+        e.preventDefault();
+      });
+    }
+  }
+
+  /* ---- the switches: P, r, R, the three forces, the arm layer, and the one that clears them ---- */
+  const togState = [];
+  let allBtn = null;
+  const allOn = () => pShown && rShown && RShown && fShown && wShown && lShown && armShown;
+  const paintToggles = () => {
+    for (const [btn, isOn] of togState) {
+      const onNow = isOn();
+      btn.setAttribute("aria-pressed", onNow ? "true" : "false");
+      btn.style.background = onNow ? C.blueSoft : "#fff";
+      btn.style.color = onNow ? C.ink : C.grey;
+      btn.style.borderColor = onNow ? C.blue : C.soft;
+    }
+    if (allBtn) allBtn.textContent = allOn() ? "hide all" : "show all";
+  };
+  const togBtn = (label, isOn, flip, title) => {
+    const b = H("button", { type: "button", onclick: () => { flip(); paintToggles(); render(); } }, [label]);
+    b.title = title;
+    togState.push([b, isOn]);
+    return b;
+  };
+  const pBtn = togBtn("P", () => pShown, () => { pShown = !pShown; },
+    "show or hide the pivot P and its mark");
+  const rBtn = togBtn("r", () => rShown, () => { rShown = !rShown; },
+    "show or hide r: P to the point where the selected force acts, measured along the spine");
+  const RBtn = togBtn("R", () => RShown, () => { RShown = !RShown; },
+    "show or hide R, the force the pivot puts on the spine at P - not printed; this is part (a)'s answer");
+  const fBtn = togBtn("F", () => fShown, () => { fShown = !fShown; },
+    "show or hide F, the back muscles' resultant");
+  const wBtn = togBtn("W", () => wShown, () => { wShown = !wShown; },
+    "show or hide W, the weight of the upper body");
+  const lBtn = togBtn("L", () => lShown, () => { lShown = !lShown; },
+    "show or hide L, the hands and the box");
+  const armBtn = togBtn("d\u22A5", () => armShown, () => { armShown = !armShown; },
+    "show or hide d\u22A5, its right angle, the angle \u03B8 and the value - for the selected force");
+  /* hide-all goes back to the printed picture: the page's own P, its three forces, R off, r off and
+   * the measuring layer off. show-all turns every layer on. The reading never moves either way. */
+  allBtn = H("button", { type: "button", onclick: () => {
+    if (allOn()) {
+      pShown = fShown = wShown = lShown = true;
+      rShown = RShown = armShown = false;
+    } else {
+      pShown = rShown = RShown = fShown = wShown = lShown = armShown = true;
+    }
+    paintToggles();
+    render();
+  } }, ["show all"]);
+  allBtn.title = "show every layer, or clear them back to the printed figure";
+  const tools = H("div", { class: "g-btns" },
+    [pBtn, rBtn, RBtn, fBtn, wBtn, lBtn, armBtn, allBtn]);
+
+  /* ---- the reading: one block per force, the net, and the two answers part (b) asks for ---- */
+  const caption = "The spine lies flat, so W and L hang square to it and their arms are the printed "
+    + "30 cm and 50 cm. F leans 10\u00B0 to the spine at 35 cm, so its arm is only "
+    + "0.35 sin 10\u00B0 = 0.0608 m: it takes 3290 N to make 200 N m against the weights' 150 + 50. "
+    + "The pivot then carries 3240 N along the spine (only 29 N square to it), about 6.5 times the "
+    + "500 N the upper body weighs - which is why lifting like this may injure the back. "
+    + "Drawn to scale (1 m = 720 px); the page's Fig x is a sketch, its arrow for F is drawn at "
+    + "about 13.6\u00B0 although the label and the answer use 10\u00B0, and its L acts some 7 % "
+    + "inside the bar's end to leave room for the label. The page prints every force red; here F is "
+    + "blue, L green, R amber (the answer's colours) and W takes red.";
+  function writeReading() {
+    const rows = KEYS.map((k) => {
+      const o = F3[k];
+      const arm = o.at * Math.sin((o.th * Math.PI) / 180);
+      const tau = o.cw * o.mag * arm;
+      const head = `${k} &= ${sf3(o.mag)}\\ \\text{N},\\ \\ \\theta = ${o.th}^\\circ,\\ \\ d_\\perp = ${m3(arm)}\\ \\text{m}`;
+      const tail = `\\tau_{${k}} &= ${sf3(Math.abs(tau))}\\ \\text{N m (${tau > 0 ? "clockwise" : "anticlockwise"})}`;
+      return `${head}\\\\[-2pt] ${tail}`;
+    }).join("\\\\[-4pt] ");
+    /* the substitution uses the printed numbers and sin 10 deg, but the answer itself is rounded,
+     * so it carries a tilde: 3290.7 -> 3290 and 3240.7 -> 3240 */
+    const ans = `F &= \\frac{500(0.30) + 100(0.50)}{0.35\\sin 10^\\circ} \\approx ${sf3(Q32_F)}\\ \\text{N}\\\\[-2pt] `
+      + `R_\\parallel &= F\\cos 10^\\circ \\approx ${sf3(Q32_RS)}\\ \\text{N}`;
+    r.set(`\\begin{aligned}${rows}\\\\[-2pt] \\Sigma\\tau &\\approx 0\\\\[-2pt] ${ans}\\end{aligned}`, null, caption);
+  }
+
+  root.append(
+    question("A man bends his back to lift a box (Fig w). Suppose he stays still at the moment shown. "
+      + "His spine is the straight rod PQ, pivoted at P (Fig x). Four forces act on it: W the weight of "
+      + "his upper body, F the resultant force of the back muscles, L the load of his hands and the box, "
+      + "and R the force the pivot puts on the spine at P, which is not drawn. Take W = 500 N and "
+      + "L = 100 N.", [
+      "Take moments about P: R acts there, so it has no moment and the other three must cancel",
+      "W and L hang square to the spine, so their arms are the printed 30 cm and 50 cm",
+      "F leans 10\u00B0 to the spine at 35 cm, so its arm is 0.35 sin 10\u00B0 = 0.0608 m, not 35 cm",
+      "(a) asks for R's direction: press R. The pivot pushes back along the spine towards Q, "
+      + "and a touch upwards (29 N) \u2014 the answer is to the top right",
+    ]),
+    svg,
+    tools,
+    r.el,
+  );
+  paintToggles();
+  writeReading();
+  render();
+}
+
+const REGISTRY = { q1: jq1, q2: jq2, p1: jp1, q26: jq26, q30: jq30, q32: jq32 };
 
 export function hasGraphic(id) {
   return Boolean(REGISTRY[id]);

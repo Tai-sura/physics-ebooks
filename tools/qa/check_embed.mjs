@@ -66,7 +66,12 @@ page.on("pageerror", (e) => errors.push(String(e)));
 page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
 
 await page.goto(`${base}/reader.html?book=${id}`, { waitUntil: "networkidle2" });
-await page.waitForSelector(".emb-btn", { timeout: 15000 });
+// A book may carry only question-linked embeds (no page tab at all): jpfm08 lost
+// its two p07 tabs when the panel films replaced them. Wait only when a tab exists,
+// and still run the question-embed loop below.
+const tabCount = await page.$$eval(".emb-btn", (n) => n.length);
+if (tabCount) await page.waitForSelector(".emb-btn", { timeout: 15000 });
+else console.log(`  no page-tab embeds in ${id}: checking question embeds only`);
 
 const rows = [];
 let failed = 0;

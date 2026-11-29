@@ -680,6 +680,30 @@
       "src": "media/q25-lever-2.mp4",
       "poster": "media/q25-lever-2-poster.png",
       "title": "F1L1 = F2L2: with L1 < L2 the hand must push harder than the jaw"
+    },
+    {
+      "page": 7,
+      "region": [
+        346.0,
+        106.33,
+        583.67,
+        334.0
+      ],
+      "src": "media/p7-couples.mp4",
+      "poster": "media/p7-couples-poster.png",
+      "title": "A couple: equal opposite forces off the same line; its moment is F x D about any point, and O slides between the two lines of action"
+    },
+    {
+      "page": 7,
+      "region": [
+        39.67,
+        540.0,
+        582.33,
+        739.67
+      ],
+      "src": "media/p7-centre-of-gravity.mp4",
+      "poster": "media/p7-centre-of-gravity-poster.png",
+      "title": "Centre of gravity by hanging: the shape turns until the c.g. is under the pin, and two plumb lines cross at it"
     }
   ],
   "embeds": [
@@ -696,26 +720,6 @@
       "title": "平衡條件：樑與支撐（q11）",
       "sub": "Equilibrium",
       "src": "explainers/equilibrium-beam/equilibrium-beam.html"
-    },
-    {
-      "page": 7,
-      "at": [
-        1.5,
-        76
-      ],
-      "title": "力偶：力矩與支點無關",
-      "sub": "Couples",
-      "src": "explainers/couple/couple.html"
-    },
-    {
-      "page": 7,
-      "at": [
-        1.5,
-        352
-      ],
-      "title": "重心：懸掛法",
-      "sub": "Centre of gravity, steps 1-5",
-      "src": "explainers/centroid-hang/centroid-hang.html"
     }
   ]
 }

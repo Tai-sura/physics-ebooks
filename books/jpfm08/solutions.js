@@ -583,4 +583,31 @@ export const SOLUTIONS = [
       ],
     }],
   },
+
+  // ---------------------------------------------------------------- q32
+  {
+    id: "q32",
+    links: [
+      { key: "F", color: "blue", note: "force by the back muscles", q: ["the resultant force by the back muscles"] },
+      { key: "L", color: "green", note: "load on the hands", q: ["weight of the hands and the box"] },
+      { key: "R", color: "amber", note: "force at the pivot", q: ["the force acting at"] },
+    ],
+    boxes: [{
+      steps: [
+        h("(a)"),
+        t(`$${L("R", "R")}$ at $P$ balances $W$, $F$ and $L$, so it points up to the right: $\\underline{\\text{to the top right}}$.`),
+        h("(b) (i)"),
+        t("Take moment about $P$:"),
+        m(`500(0.30)+${L("L", "L")}(0.50)=${L("F", "F")}(0.35)\\sin 10^\\circ`),
+        m("500(0.30)+100(0.50)=200\\ \\text{N m}"),
+        m("F=\\frac{200}{0.35\\sin 10^\\circ}=\\underline{3290\\ \\text{N}}"),
+        h("(b) (ii)"),
+        t("Along the spine $R$ balances the component of $F$:"),
+        m(`${L("R", "R_{\\text{along spine}}")}=3290\\cos 10^\\circ=\\underline{3240\\ \\text{N}}`),
+        h("(b) (iii)"),
+        t("Normally the force at $P$ along the spine is 500 N; with the load it is"),
+        t("3240 N, about $6.5$ times the 500 N normal force, so the spine may be injured."),
+      ],
+    }],
+  },
 ];

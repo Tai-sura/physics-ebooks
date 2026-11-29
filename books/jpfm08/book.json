@@ -8,8 +8,8 @@
   "status": "live",
   "storage": "jpfm08",
   "source": {
-    "que": "source/Chapter 8 Moment 2025-2026 regular @Uni.pdf",
-    "ans": "source/Chapter 8 Moment 2025-2026 regular(ANS) @Uni.pdf",
+    "que": "source/Chapter 8 Moment 2026-2027 V3 regular @Uni.pdf",
+    "ans": "source/Chapter 8 Moment 2026-2027 V3 regular(ANS) @Uni.pdf",
     "ansPageOffset": 0
   },
   "sections": [
@@ -225,6 +225,12 @@
         "page": 15,
         "label": "31",
         "section": "couples"
+      },
+      {
+        "id": "q32",
+        "page": 16,
+        "label": "32",
+        "section": "principle"
       }
     ],
     "anchors": {},
@@ -611,6 +617,14 @@
           197.9,
           546.0,
           797.9
+        ]
+      },
+      "q32": {
+        "region": [
+          66.0,
+          436.5,
+          468.0,
+          790.0
         ]
       }
     }

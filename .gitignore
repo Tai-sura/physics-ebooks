@@ -5,3 +5,7 @@ __pycache__/
 # editor / OS noise
 .DS_Store
 Thumbs.db
+
+# book sources (copyrighted PDFs) and local QA evidence - never in the public repo
+books/*/source/
+books/*/reference/qa/

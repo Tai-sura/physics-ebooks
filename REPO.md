@@ -80,7 +80,7 @@ Current engine trees — update this table in **both** `REPO.md` files after any
 
 | repository | engine tree | recorded at |
 |---|---|---|
-| physics-ebooks | `992b55e` | `7026e08` |
+| physics-ebooks | `97408dc` | `da8066d` |
 | primarymaths-ebooks | `63718d5` | `d50ed59` |
 
 If the two ids are the same, the copies happen to match; if they differ, that is expected

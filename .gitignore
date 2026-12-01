@@ -9,3 +9,6 @@ Thumbs.db
 # book sources (copyrighted PDFs) and local QA evidence - never in the public repo
 books/*/source/
 books/*/reference/qa/
+
+# sync provenance holds local absolute paths - private, not for the public repo
+docs/.sync-manifest.json

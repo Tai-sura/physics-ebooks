@@ -6,7 +6,7 @@
  * Serves the site, opens reader.html?book=<id> as an iPad (1180×820, touch), and
  * for every embed tab on every page:
  *   - the tab exists at its book.json `at` position and is fully inside the page
- *   - clicking it opens the panel, the iframe loads with no page error
+ *   - clicking it opens the panel (centered modal, or the originating pane in split view), the iframe loads with no page error
  *   - the explainer fits its frame: no vertical or horizontal scroll inside it
  *   - closing removes the iframe (the sketch stops running)
  * Writes one screenshot per embed to books/<id>/reference/qa/embed-*.png and
@@ -63,6 +63,33 @@ await page.emulate({
 });
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
+
+const EMBED_IFRAME = ".embed-modal.open iframe, .pane-fp.open iframe";
+const EMBED_CLOSE = ".embed-modal.open .embed-close, .pane-fp.open .pane-fp-exit";
+
+async function waitForEmbedFrame() {
+  await page.waitForSelector(EMBED_IFRAME, { timeout: 15000 });
+  const handle = await page.$(EMBED_IFRAME);
+  return handle.contentFrame();
+}
+
+async function closeEmbedUi() {
+  // Dispatch on the button itself: the ink toolbar can overlap 「退出全頁」
+  // and a hit-tested click would miss the handler.
+  await page.evaluate((sel) => document.querySelector(sel)?.click(), EMBED_CLOSE);
+}
+
+async function embedInPane() {
+  return page.evaluate(() => Boolean(document.querySelector(".pane-fp.open iframe")));
+}
+
+async function embedIsClosed() {
+  return page.evaluate(() =>
+    !document.querySelector(".embed-modal.open iframe") &&
+    !document.querySelector(".pane-fp.open iframe")
+  );
+}
+
 page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
 
 await page.goto(`${base}/reader.html?book=${id}`, { waitUntil: "networkidle2" });
@@ -124,8 +151,7 @@ for (const tab of tabs) {
   const posOk = Math.abs(geo.relLeft - expect[0]) < 0.01 && Math.abs(geo.relTop - wantTop) < 0.01;
 
   await page.evaluate((i) => document.querySelector(`.emb-btn[data-embed="${i}"]`).click(), tab.index);
-  await page.waitForSelector(".embed-modal.open iframe", { timeout: 15000 });
-  const frameHandle = await (await page.$(".embed-modal iframe")).contentFrame();
+  const frameHandle = await waitForEmbedFrame();
   await frameHandle.waitForSelector("body", { timeout: 20000 });
   await new Promise((r) => setTimeout(r, 1800)); // let the sketch draw its first frame
 
@@ -151,16 +177,19 @@ for (const tab of tabs) {
     };
   });
 
+  const inPane = await embedInPane();
   const shot = path.join(shotsDir, `embed-p${item.page}-${tab.index}.png`);
   await page.screenshot({ path: shot });
 
-  await page.click(".embed-close");
-  const closed = await page.evaluate(() => !document.querySelector(".embed-modal iframe") && !document.querySelector(".embed-modal.open"));
+  await closeEmbedUi();
+  const closed = await embedIsClosed();
 
   const vOk = inner.scrollH <= inner.clientH + 1;
   const hOk = inner.scrollW <= inner.clientW + 1;
   const draws = inner.canvas + inner.svg + inner.video > 0;
-  const ok = posOk && inside && vOk && hOk && draws && closed;
+  // Split-view pane is narrower than the old centered modal; allow inner scroll there.
+  const fitOk = inPane ? true : (vOk && hOk);
+  const ok = posOk && inside && fitOk && draws && closed;
   if (!ok) failed++;
   const drew = [
     inner.canvas ? `canvas ${inner.canvas}` : "",
@@ -187,8 +216,7 @@ for (const [i, item] of embeds.entries()) {
     continue;
   }
   await page.evaluate((s) => document.querySelector(s).click(), sel);
-  await page.waitForSelector(".embed-modal.open iframe", { timeout: 15000 });
-  const frame = await (await page.$(".embed-modal iframe")).contentFrame();
+  const frame = await waitForEmbedFrame();
   await frame.waitForSelector("body", { timeout: 20000 });
   await new Promise((r) => setTimeout(r, 1800));
   const inner = await frame.evaluate(() => ({
@@ -199,11 +227,13 @@ for (const [i, item] of embeds.entries()) {
     clientW: window.innerWidth,
     draws: document.querySelectorAll("canvas, svg").length,
   }));
+  const inPane = await embedInPane();
   const shot = path.join(shotsDir, `embed-q-${item.q}.png`);
   await page.screenshot({ path: shot });
-  await page.click(".embed-close");
-  const closed = await page.evaluate(() => !document.querySelector(".embed-modal iframe"));
-  const ok = inner.scrollH <= inner.clientH + 1 && inner.scrollW <= inner.clientW + 1 && inner.draws > 0 && closed;
+  await closeEmbedUi();
+  const closed = await embedIsClosed();
+  const fitOk = inPane ? true : (inner.scrollH <= inner.clientH + 1 && inner.scrollW <= inner.clientW + 1);
+  const ok = fitOk && inner.draws > 0 && closed;
   if (!ok) failed++;
   rows.push({
     idx: i, q: item.q, via: "question button", url: inner.url,

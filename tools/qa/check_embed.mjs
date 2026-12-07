@@ -97,7 +97,6 @@ for (const tab of tabs) {
     const sheet = btn && btn.closest(".sheet");
     return sheet && sheet.shiftY ? sheet.shiftY(y) : y;
   }, [tab.index, expect[1]]);
-  const posOk = Math.abs(parseFloat(tab.left) - expect[0]) < 0.01 && Math.abs(parseFloat(tab.top) - wantTop) < 0.01;
 
   // In-page geometry: the tab must sit wholly inside the sheet, measured in page points.
   const geo = await page.evaluate((i) => {
@@ -117,6 +116,12 @@ for (const tab of tabs) {
     };
   }, tab.index);
   const inside = geo.relLeft >= 0 && geo.relTop >= 0 && geo.relLeft + geo.relW <= geo.pageW + 0.01 && geo.relTop + geo.relH <= geo.pageH + 0.01;
+  // Where the tab actually renders, in page points, against book.json `at`.
+  // Not the inline `style.left`/`style.top` string: since the v235–v242 engine
+  // (pane split, page growth) the style can carry a shifted y that the overlay
+  // then cancels, which made a correctly placed tab read as a mismatch
+  // (jpwm01 p4, 2026-12-07). Same 0.01 pt tolerance, measured on screen.
+  const posOk = Math.abs(geo.relLeft - expect[0]) < 0.01 && Math.abs(geo.relTop - wantTop) < 0.01;
 
   await page.evaluate((i) => document.querySelector(`.emb-btn[data-embed="${i}"]`).click(), tab.index);
   await page.waitForSelector(".embed-modal.open iframe", { timeout: 15000 });

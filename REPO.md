@@ -199,6 +199,7 @@ All embeds opened inside `.embed-modal` must satisfy `tools/qa/check_embed.mjs`:
 | `physics-ebooks-v205` | `da8066d` / `27cb258` | `pre-ruler-v205` | Ported translucent straight-edge ruler to `engine/ink/ruler.js` |
 | `physics-ebooks-v206` | `34727d8` | `pre-jpfm08-v206` | Added `explainers/jpfm08-q4-moment/jpfm08-q4-moment.html`, wired `q4` in `books/jpfm08/book.json` & `explainers/index.html` |
 | docs-only (no cache bump) | `6c34d4b` | — | Added `AGENTS.md`; `REPO.md` catalogue/engine/explainer inventory; `docs/chapters/jpfm08.md` Q4 notes |
+| `physics-ebooks-v207` | (this commit) | — | Ported the shared reader engine v235–v242 from the test site: `split-resize.js` + `que-pane.js` (Both/Question/Answer panes, draggable splitter), `widget-fullpage.js` (in-widget full-page), widget ink + ruler, draggable toolbar, pane-scoped drawer; `reader.html` shell matches. No book files changed. |
 
 **Live verification of `v206` — 2026-12-07 (HKT), measured on the published site**
 

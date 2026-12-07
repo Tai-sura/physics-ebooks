@@ -1,4 +1,4 @@
-import { BOOK, SOLUTION_BY_ID, hasGraphic, hasGuide } from "../book.js";
+import { BOOK, BOOK_DIR, SOLUTION_BY_ID, hasGraphic, hasGuide } from "../book.js";
 import { hasEmbed } from "./embed.js";
 import { guideButton } from "./guide.js";
 
@@ -18,12 +18,11 @@ const BASE = BOOK.answerScale ?? 1;
  */
 const CARDS = BOOK.answers === "cards";
 const CARD_IDS = new Set(BOOK.answerCards || []);
+/** Fill-in questions whose answer is text written on the printed line itself. */
+const BLANK_IDS = new Set(BOOK.answerBlanks || []);
 const ANSWER_QUESTIONS = new Map();
-/** Where the reader dragged each card to, in page points: "book:qid" -> {left, top}. */
-const CARD_POS = new Map();
-/** The layout.json page a card floats over, so its default spot can dodge the print. */
-const QA_PAGE = new WeakMap();
-const cardKey = (id) => `${BOOK.id || ""}:${id}`;
+/** Questions whose graphic button already sits on the printed page. */
+const PAGE_CHIP = new Set();
 
 /** True when this question's working opens in a card over the page. */
 function isCard(q) {
@@ -35,7 +34,7 @@ export const META = {};
 for (const [id, sol] of Object.entries(SOLUTION_BY_ID)) {
   let n = 0;
   const boxes = sol.boxes.map((box) => box.steps.map((step) => ({ step, i: step.h ? -1 : n++ })));
-  META[id] = { boxes, total: n };
+  META[id] = { boxes, total: BLANK_IDS.has(id) ? Math.max(1, sol.blanks?.length || 1) : n };
 }
 
 /**
@@ -507,9 +506,24 @@ function ctlGrid(qa, h) {
  */
 function placeCtl(qa, els) {
   const ctl = qa.querySelector(".ctl");
+  if (qa.classList.contains("blank")) return;
   const { rows, side, width } = ctlGrid(qa, qa.offsetHeight);
   ctl.style.setProperty("--rows", rows);
   ctl.classList.toggle("side", side);
+  const x0 = parseFloat(qa.style.left) || 0;
+  const y0 = parseFloat(qa.style.top) || 0;
+  // A hand-placed strip (book.json `ctlAt`, in page points) wins over the measured
+  // one: some questions leave only a narrow gap between the answer and a printed
+  // figure, and no rule can find it from the ink alone.
+  if (qa.ctlAt) {
+    const want = Math.min(PAGE_W - width - 2, qa.ctlAt[0]) - x0;
+    // A pinned strip may sit in the page's left margin, left of the card itself.
+    ctl.style.left = `${Math.max(2 - x0, want)}px`;
+    if (qa.ctlAt[1] != null) ctl.style.top = `${qa.ctlAt[1] - y0}px`;
+    ctl.style.right = "auto";
+    ctl.dataset.home = ctl.style.left;
+    return;
+  }
   const right = els.reduce((m, el) => Math.max(m, el.offsetLeft + inkWidth(el)), 0);
   const bar = qa.classList.contains("scroll") ? BAR : 0;
   if (bar) {
@@ -517,8 +531,6 @@ function placeCtl(qa, els) {
     qa.querySelector(".qa-bar").style.left = `${Math.ceil(right) + 3}px`;
   }
   const limit = qa.offsetWidth - width - (side ? 24 : 0);
-  const x0 = parseFloat(qa.style.left) || 0;
-  const y0 = parseFloat(qa.style.top) || 0;
   const fig = figureLeft(qa, y0, y0 + qa.offsetHeight, x0);
   const figLimit = fig == null ? Infinity : fig - x0 - FIG_MARGIN - width - (side ? 24 : 0);
   let left = Math.min(right + 6 + bar, limit, figLimit);
@@ -542,7 +554,7 @@ function ctlHTML(id) {
     <button type="button" data-act="all" data-q="${id}" title="Show every step">»</button>
     <button type="button" data-act="back" data-q="${id}" title="Hide the last step">◂</button>
     <button type="button" data-act="reset" data-q="${id}" title="Hide all steps">↺</button>
-    ${canGraphic(id) ? graphicButton(id) : ""}
+    ${canGraphic(id) && !PAGE_CHIP.has(id) ? graphicButton(id) : ""}
     ${hasGuide(id) ? guideButton(id) : ""}
     <span class="prog" data-q="${id}"></span>
   </div>`;
@@ -655,16 +667,176 @@ export function buildOverlay(page, overlay) {
       overlay.append(chip);
       continue;
     }
+    if (!sol.printed && BOOK.pageGraphics && canGraphic(q.id) && q.graphicAt) {
+      /* An inline answer keeps its working in the region, so its graphic button would
+         otherwise sit at the bottom of that working - off screen. Put the same amber
+         chip on the printed page at the spot extract_pages.py measured as clear. */
+      const chip = document.createElement("div");
+      chip.className = "ctl printed";
+      Object.assign(chip.style, { left: `${q.graphicAt[0]}px`, top: `${q.graphicAt[1]}px` });
+      chip.innerHTML = graphicButton(q.id);
+      overlay.append(chip);
+      PAGE_CHIP.add(q.id);
+    }
+    if (BLANK_IDS.has(q.id) && (sol.blank || sol.blanks)) {
+      /* The answer is text written on the printed rule: no card, no image, no page
+         growth. It stays hidden until this question's Play is pressed, and the same
+         Play hides it again. A question may print more than one blank line, so the
+         solution may carry sol.blanks = [{ text, at: [x0, y, x1] }, ...]. */
+      const [rx0, ry0] = q.region;
+      const parts = sol.blanks?.length
+        ? sol.blanks.map((b) => ({ text: b.text, at: b.at }))
+        : [{ text: sol.blank, at: q.blankAt || [rx0 + 4, ry0 - 2, rx0 + 170] }];
+      const xs = parts.flatMap((p) => [p.at[0], p.at[2] || p.at[0] + 60]);
+      const ys = parts.flatMap((p) => [p.at[1]]);
+      const left = Math.min(...xs);
+      const top = Math.min(...ys) - 20;
+      const width = Math.max(24, Math.min(595.32 - 6 - left, Math.max(...xs) - left));
+      const height = Math.max(...ys) - Math.min(...ys) + 20;
+      const qa = document.createElement("div");
+      qa.className = "qa blank";
+      qa.dataset.q = q.id;
+      Object.assign(qa.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
+      const inner = document.createElement("div");
+      inner.className = "qa-in";
+      parts.forEach((part, i) => {
+        const ln = document.createElement("div");
+        ln.className = "ln blank-line hid";
+        ln.dataset.q = q.id;
+        ln.dataset.i = String(i);
+        ln.textContent = part.text;
+        ln.style.top = `${part.at[1] - Math.min(...ys)}px`;
+        ln.style.left = `${part.at[0] - left + 2}px`;
+        inner.append(ln);
+      });
+      qa.append(inner);
+      overlay.append(qa);
+      const play = document.createElement("button");
+      play.type = "button";
+      play.className = "ans-play";
+      play.dataset.act = "blank";
+      play.dataset.q = q.id;
+      play.textContent = "▸";
+      play.title = "Show the answer";
+      const at = q.playAt || [Math.max(...xs) - 24, Math.min(...ys) - 20];
+      Object.assign(play.style, { left: `${at[0]}px`, top: `${at[1]}px` });
+      play.addEventListener("click", (event) => {
+        event.stopPropagation();
+        const out = !qa.classList.contains("out");
+        qa.classList.toggle("out", out);
+        qa.querySelectorAll(".ln").forEach((el) => el.classList.toggle("hid", !out));
+        play.classList.toggle("on", out);
+        play.title = out ? "Hide the answer" : "Show the answer";
+      });
+      overlay.append(play);
+      ANSWER_QUESTIONS.set(q.id, q);
+      q.space = 0;
+      continue;
+    }
+    if (q.stamps?.length) {
+      // The answer is the teacher's own red mark cut from the ANS page: pasted back
+      // at the same spot it shows the answer in its blank, exactly as the key prints
+      // it, with no working and no card. Each stamp is a hidden line of its question,
+      // so a tap (or Show all) reveals it and the page never moves.
+      const rs = q.stamps.map((s) => s.rect);
+      const x0 = Math.min(...rs.map((r) => r[0])) - 6;
+      const y0 = Math.min(...rs.map((r) => r[1])) - 6;
+      const x1 = Math.max(...rs.map((r) => r[2])) + 6;
+      const y1 = Math.max(...rs.map((r) => r[3])) + 6;
+      const qa = document.createElement("div");
+      qa.className = "qa stamp";
+      qa.dataset.q = q.id;
+      Object.assign(qa.style, { left: `${x0}px`, top: `${y0}px`, width: `${x1 - x0}px`, height: `${y1 - y0}px` });
+      for (const s of q.stamps) {
+        const ln = document.createElement("div");
+        ln.className = "ln stamp-line";
+        ln.dataset.q = q.id;
+        ln.dataset.i = "0";
+        Object.assign(ln.style, {
+          left: `${s.rect[0] - x0}px`,
+          top: `${s.rect[1] - y0}px`,
+          width: `${s.rect[2] - s.rect[0]}px`,
+          height: `${s.rect[3] - s.rect[1]}px`,
+        });
+        const img = document.createElement("img");
+        img.className = "ans-stamp";
+        img.src = `${BOOK_DIR}${s.img}`;
+        img.alt = "";
+        img.draggable = false;
+        ln.append(img);
+        qa.append(ln);
+      }
+      overlay.append(qa);
+      // A stamped answer opens from its own Play button: the same ▸ button, box and
+      // fill as an inline answer's Play, so a book never shows two kinds of Play.
+      // `playAt` is the spot tools/extract_pages.py measured - the top-right of the
+      // answer line, inside the text column and clear of printed ink - so the
+      // right-edge toolbar cannot cover it. A tap anywhere else does nothing.
+      const at = q.playAt || (q.cardAt ? [Math.max(60, q.cardAt[0] - 24), q.cardAt[1]] : [522, first[1] + 1]);
+      const play = document.createElement("button");
+      play.type = "button";
+      play.className = "ans-play";
+      play.dataset.act = "stamp";
+      play.dataset.q = q.id;
+      play.textContent = "▸";
+      play.title = "Show the answer";
+      play.setAttribute("aria-label", `Show the answer for question ${q.label || q.id}`);
+      // `playSize` lets a blank that sits in a table cell or between two printed
+      // cells take a smaller Play: the same button, drawn to fit beside its blank
+      // instead of being parked on the far side of the page. Full size is 24 x 22
+      // (.ans-play); radius and glyph scale with it so it still reads as one button.
+      const [pw, ph] = q.playSize || [24, 22];
+      Object.assign(play.style, {
+        left: `${at[0]}px`,
+        top: `${at[1]}px`,
+        width: `${pw}px`,
+        height: `${ph}px`,
+        borderRadius: `${Math.max(3, Math.round((ph * 6) / 22))}px`,
+        fontSize: `${Math.max(9, Math.round((ph * 14) / 22))}px`,
+      });
+      overlay.append(play);
+      // A fill-in question can also carry an interactive picture. It gets a second
+      // button beside the Play: the amber graphic button an inline answer shows in
+      // its control column, drawn at the Play's size, so a stamped answer gains the
+      // picture without drawing anything over the printed page. `graphicAt` is
+      // measured like `playAt` with the Play box already taken, so the two never
+      // share a spot. A question whose widgets.js has no graphic gets no button, and
+      // inline answers keep the graphic button they already had in `.ctl`.
+      if (canGraphic(q.id)) {
+        const ga = q.graphicAt || [Math.max(2, at[0] - pw - 4), at[1]];
+        const g = document.createElement("button");
+        g.type = "button";
+        g.className = "ans-play ans-graphic";
+        g.dataset.act = "graphic";
+        g.dataset.q = q.id;
+        g.title = "Open the interactive picture";
+        g.setAttribute("aria-label", `Open the interactive picture for question ${q.label || q.id}`);
+        g.innerHTML = `<svg viewBox="0 0 20 20"><path d="M3 16h14M5 13l4-5 3 3 4-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        Object.assign(g.style, {
+          left: `${ga[0]}px`,
+          top: `${ga[1]}px`,
+          width: `${pw}px`,
+          height: `${ph}px`,
+          borderRadius: `${Math.max(3, Math.round((ph * 6) / 22))}px`,
+        });
+        overlay.append(g);
+      }
+      q.space = 0;
+      continue;
+    }
     const qa = document.createElement("div");
     qa.className = isCard(q) ? "qa card" : "qa";
     qa.dataset.q = q.id;
+    // `ctlAt` pins the step buttons by hand for a question whose measured spot
+    // lands on a printed figure (see book.json `extract.overrides`).
+    if (q.ctlAt) qa.ctlAt = q.ctlAt;
     Object.assign(qa.style, { left: `${x0}px`, top: `${y0}px`, width: `${x1 - x0}px`, height: `${y1 - y0}px` });
     if (isCard(q)) {
       // A worksheet's page has no blank paper to write the working in: the answer
       // waits in a card over the page, and the printed page never moves.
       q.space = 0;
       qa.hidden = true;
-      qa.innerHTML = `<div class="card-head"><span class="card-grip" aria-hidden="true" title="Drag to move the card">⠿</span><strong>${esc(q.label ? `Q${q.label}` : q.id)} · worked solution</strong><button type="button" class="card-close" title="Close (Esc)">✕</button></div><div class="card-tools">${ctlHTML(q.id)}</div><div class="qa-in"></div><div class="qa-bar" title="Drag to scroll the answer"><i></i></div>`;
+      qa.innerHTML = `<div class="card-head"><strong>${esc(q.label ? `Q${q.label}` : q.id)} · worked solution</strong>${ctlHTML(q.id)}<button type="button" class="card-close" title="Close (Esc)">✕</button></div><div class="qa-in"></div><div class="qa-bar" title="Drag to scroll the answer"><i></i></div>`;
       qa.querySelector(".card-close").addEventListener("click", (event) => {
         event.stopPropagation();
         closeAnswer();
@@ -673,9 +845,8 @@ export function buildOverlay(page, overlay) {
       chip.type = "button";
       chip.className = "ans-chip";
       chip.dataset.q = q.id;
-      // A label, not a "?" icon: the chip must say what it does. The page geometry
-      // (layout.json cardAt) reserves a 44 pt pill, so the label never covers print.
-      chip.textContent = "Answer";
+      /* The same ▸ as every other question's Play: a book never shows two kinds. */
+chip.textContent = "▸";
       chip.title = `Show the worked solution for question ${q.label || q.id}`;
       chip.setAttribute("aria-label", chip.title);
       Object.assign(chip.style, {
@@ -684,15 +855,10 @@ export function buildOverlay(page, overlay) {
       });
       chip.addEventListener("click", (event) => {
         event.stopPropagation();
-        // The chip is a toggle: a second press on the question already open closes it,
-        // so the reader never has to hunt for the ✕ or reach for Esc.
-        if (openCard && openCard.dataset.q === q.id) closeAnswer();
-        else openAnswer(q.id);
+        openAnswer(q.id);
       });
       overlay.append(chip);
       ANSWER_QUESTIONS.set(q.id, q);
-      QA_PAGE.set(qa, page);
-      bindCardDrag(qa);
     } else {
       qa.innerHTML = `<div class="qa-in"></div><div class="qa-bar" title="Drag to scroll the answer"><i></i></div>${ctlHTML(q.id)}`;
     }
@@ -726,10 +892,112 @@ export function buildOverlay(page, overlay) {
 
 let openCard = null;
 let revealNow = null;
-/** True for the click that ends a drag, so it does not count as clicking away. */
-let cardJustDragged = false;
 
 /** `fn(id, steps)` reveals steps in the reader's own state, so a card and the page agree. */
+
+/**
+ * Student (QUE) pane tools only: interactive graphics, guides, and page chips.
+ * Never mounts answer text, stamps, step controls, Show-answer chips, or Play-to-reveal.
+ */
+function queToolHTML(id, { graphic = true, guide = true } = {}) {
+  return `${graphic && canGraphic(id) ? graphicButton(id) : ""}${guide && hasGuide(id) ? guideButton(id) : ""}`;
+}
+
+function appendQueChip(overlay, x, y, html, extraClass = "") {
+  if (!html) return;
+  const chip = document.createElement("div");
+  chip.className = `ctl printed que-tools${extraClass ? ` ${extraClass}` : ""}`;
+  Object.assign(chip.style, { left: `${x}px`, top: `${y}px` });
+  chip.innerHTML = html;
+  overlay.append(chip);
+}
+
+export function buildQueTools(page, overlay) {
+  for (const q of page.questions) {
+    const sol = SOLUTION_BY_ID[q.id];
+    if (!sol) continue;
+    const [x0, y0, x1, y1] = q.region;
+
+    if (sol.printed) {
+      if (!canGraphic(q.id) && !hasGuide(q.id)) continue;
+      const [cx, cy] = sol.ctlAt;
+      appendQueChip(overlay, cx, cy, queToolHTML(q.id));
+      continue;
+    }
+
+    // Same amber page chip the answer pane puts at graphicAt (not inside the step strip).
+    if (BOOK.pageGraphics && canGraphic(q.id) && q.graphicAt) {
+      appendQueChip(overlay, q.graphicAt[0], q.graphicAt[1], queToolHTML(q.id, { guide: false }));
+    }
+
+    if (BLANK_IDS.has(q.id) && (sol.blank || sol.blanks)) {
+      // No blank answer text / ans-play. Keep a graphic chip if one was measured.
+      if (canGraphic(q.id)) {
+        const ga = q.graphicAt || (q.playAt ? [Math.max(2, q.playAt[0] - 28), q.playAt[1]] : null);
+        if (ga) appendQueChip(overlay, ga[0], ga[1], queToolHTML(q.id, { guide: false }));
+      }
+      if (hasGuide(q.id) && !q.graphicAt) {
+        const at = q.playAt || [x1 - 24, y0];
+        appendQueChip(overlay, at[0], at[1], queToolHTML(q.id, { graphic: false }));
+      }
+      continue;
+    }
+
+    if (q.stamps?.length) {
+      // Stamp reveal Play is an answer button — omit it. Keep the graphic button.
+      if (canGraphic(q.id)) {
+        const at = q.playAt || (q.cardAt ? [Math.max(60, q.cardAt[0] - 24), q.cardAt[1]] : [522, y0 + 1]);
+        const [pw, ph] = q.playSize || [24, 22];
+        const ga = q.graphicAt || [Math.max(2, at[0] - pw - 4), at[1]];
+        const g = document.createElement("button");
+        g.type = "button";
+        g.className = "ans-play ans-graphic que-tools";
+        g.dataset.act = "graphic";
+        g.dataset.q = q.id;
+        g.title = "Open the interactive picture";
+        g.setAttribute("aria-label", `Open the interactive picture for question ${q.label || q.id}`);
+        g.innerHTML = `<svg viewBox="0 0 20 20"><path d="M3 16h14M5 13l4-5 3 3 4-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        Object.assign(g.style, {
+          left: `${ga[0]}px`,
+          top: `${ga[1]}px`,
+          width: `${pw}px`,
+          height: `${ph}px`,
+          borderRadius: `${Math.max(3, Math.round((ph * 6) / 22))}px`,
+        });
+        overlay.append(g);
+      }
+      if (hasGuide(q.id)) {
+        const at = q.playAt || [x1 - 24, y0];
+        appendQueChip(overlay, at[0], at[1], queToolHTML(q.id, { graphic: false }));
+      }
+      continue;
+    }
+
+    // Inline / card worked solutions: graphic + guide only, never next/all/back/reset or chips.
+    const html = queToolHTML(q.id, {
+      graphic: canGraphic(q.id) && !(BOOK.pageGraphics && q.graphicAt),
+      guide: hasGuide(q.id),
+    });
+    if (!html) continue;
+    let x;
+    let y;
+    if (isCard(q)) {
+      x = (q.cardAt && q.cardAt[0]) || 5;
+      y = Math.max(2, q.cardAt ? q.cardAt[1] : (q.anchor ? q.anchor[0] : y0) - 4);
+    } else if (q.ctlAt) {
+      x = q.ctlAt[0];
+      y = q.ctlAt[1] != null ? q.ctlAt[1] : y0;
+    } else if (sol.ctlAt) {
+      x = sol.ctlAt[0];
+      y = sol.ctlAt[1] != null ? sol.ctlAt[1] : y0;
+    } else {
+      x = Math.min(PAGE_W - 36, x1 + 4);
+      y = y0;
+    }
+    appendQueChip(overlay, x, y, html);
+  }
+}
+
 export function onAnswerOpen(fn) {
   revealNow = fn;
 }
@@ -750,411 +1018,17 @@ function layoutCard(q, qa) {
   const box = { ...q, space: 0, region: [x0, y0, x1, y0 + maxH] };
   flowFit(box, qa, BASE, "scroll");
   const used = parseFloat(inner.style.getPropertyValue("--used")) || maxH;
-  // The working starts under the head and the tool row; their real height is measured,
-  // so a tool row that wraps on a narrow card still leaves the working clear.
-  const head = qa.querySelector(".card-head");
-  const tools = qa.querySelector(".card-tools");
-  const bodyTop = (head ? head.offsetHeight : 30) + (tools ? tools.offsetHeight : 0);
-  qa.style.setProperty("--card-body", `${bodyTop}px`);
-  // The card is its header and tools, the working, and the small gap under it.
-  const h = Math.min(Math.ceil(used) + bodyTop + 10, maxH);
+  // The card is its header plus the working plus the small gap under it.
+  const h = Math.min(Math.ceil(used) + 44, maxH);
   qa.style.height = `${h}px`;
   box.region[3] = y0 + h;
-  // The window the working actually has, not the card's outer height: the head and
-  // the tool row sit above it.
-  if (used > h - bodyTop - 6 + 0.5) qa.classList.add("scroll");
+  if (used > h + 0.5) qa.classList.add("scroll");
   else qa.classList.remove("scroll");
-  // Sit the card where the reader last put it, otherwise at a spot that does not
-  // cover this question's printed text.
-  const spot = cardSpot(q, qa, h);
-  qa.style.left = `${spot.left}px`;
-  qa.style.top = `${spot.top}px`;
-  qa.dataset.cardOverlap = `${Math.round(spot.overlap)}`;
-  qa.dataset.cardInk = `${Math.round(spot.ink || 0)}`;
-  qa.dataset.cardSide = spot.side || "";
-  qa.dataset.cardGap = `${Math.round((spot.gap || 0) * 10) / 10}`;
-  if (spot.moved) qa.dataset.cardMoved = spot.moved;
-  else delete qa.dataset.cardMoved;
+  // Sit the card inside the page, under the question when there is room.
+  const top = Math.max(6, Math.min(y0, PAGE_H - h - 8));
+  qa.style.top = `${top}px`;
   placeCtl(qa, [...inner.children]);
   inner.scrollTop = 0;
-}
-
-/* ---------- where a card sits, and moving it out of the way ---------- */
-
-/**
- * The printed folio and warning line start at y = 804.67 pt and run to 826.40 pt
- * (measured on pages/p01…p17). A card stops above them, so it never hides them.
- */
-const CARD_FOOTER_Y = 800;
-
-/**
- * Layout points -> rendered points on a sheet that has opened room under an answer
- * (growSheet cuts the page and moves everything below the cut down). A card floats in
- * rendered points, so the printed rows it dodges must be moved the same way.
- */
-function sheetShift(sheet) {
-  return (sheet && sheet.shiftY) || ((y) => y);
-}
-
-/** The box a card of size w x h may occupy: inside the sheet, above the printed footer. */
-function cardLimits(w, h, sheet) {
-  const tall = (sheet && sheet.offsetHeight) || PAGE_H;
-  const bottom = Math.min(sheetShift(sheet)(CARD_FOOTER_Y), tall);
-  return {
-    maxL: Math.max(0, PAGE_W - w - 2),
-    maxT: Math.max(0, Math.min(bottom - h, tall - h - 2)),
-  };
-}
-
-/** Page points per cell of the ink map taken from the served page bitmap. */
-const INK_CELL = 4;
-const INK_CACHE = new WeakMap();
-
-/**
- * A coarse map of the printed ink on the sheet the card floats over, sampled from
- * the very <img> the reader shows, so "the least ink" is measured and not guessed.
- * Null when the bitmap cannot be read (cross-origin): the card then falls back to
- * dodging the question's text only.
- */
-function inkMap(sheet) {
-  const img = sheet && sheet.querySelector("img.bg");
-  if (!img || !img.complete || !img.naturalWidth) return null;
-  const hit = INK_CACHE.get(img);
-  if (hit) return hit;
-  try {
-    // Read the bitmap at its own resolution: a 1 px printed line disappears when
-    // it is averaged down, and then "least ink" would be measured on nothing.
-    const w = img.naturalWidth;
-    const h = img.naturalHeight;
-    const cv = document.createElement("canvas");
-    cv.width = w;
-    cv.height = h;
-    const ctx = cv.getContext("2d", { willReadFrequently: true });
-    ctx.drawImage(img, 0, 0);
-    const px = ctx.getImageData(0, 0, w, h).data;
-    const cols = Math.ceil(PAGE_W / INK_CELL);
-    const rows = Math.ceil(PAGE_H / INK_CELL);
-    const kx = w / PAGE_W;
-    const ky = h / PAGE_H;
-    const cells = new Float64Array(cols * rows);
-    // A one-page-point mask as well: a card must dodge the question's figure, not just
-    // its words, and a 4 pt cell is too coarse to say where the drawing ends.
-    const fx = Math.ceil(PAGE_W);
-    const fy = Math.ceil(PAGE_H);
-    const dense = new Uint8Array(fx * fy);
-    for (let y = 0; y < h; y += 1) {
-      const row = Math.min(rows - 1, Math.floor(y / ky / INK_CELL));
-      const base = row * cols;
-      const dy = Math.min(fy - 1, Math.floor(y / ky));
-      for (let x = 0; x < w; x += 1) {
-        const i = (y * w + x) * 4;
-        const lum = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
-        if (lum < 170) {
-          cells[base + Math.min(cols - 1, Math.floor(x / kx / INK_CELL))] += 1;
-          dense[dy * fx + Math.min(fx - 1, Math.floor(x / kx))] = 1;
-        }
-      }
-    }
-    const sums = new Float64Array((cols + 1) * (rows + 1));
-    for (let y = 0; y < rows; y += 1) {
-      let line = 0;
-      for (let x = 0; x < cols; x += 1) {
-        line += cells[y * cols + x];
-        sums[(y + 1) * (cols + 1) + (x + 1)] = sums[y * (cols + 1) + (x + 1)] + line;
-      }
-    }
-    const map = { cols, rows, sums, fx, fy, dense };
-    INK_CACHE.set(img, map);
-    return map;
-  } catch {
-    return null;
-  }
-}
-
-/** Printed ink (dark pixels of the served page image) under a page-point rectangle. */
-function inkUnder(map, left, top, w, h) {
-  if (!map) return 0;
-  const { cols, rows, sums } = map;
-  const x0 = Math.max(0, Math.min(cols, Math.floor(left / INK_CELL)));
-  const x1 = Math.max(0, Math.min(cols, Math.ceil((left + w) / INK_CELL)));
-  const y0 = Math.max(0, Math.min(rows, Math.floor(top / INK_CELL)));
-  const y1 = Math.max(0, Math.min(rows, Math.ceil((top + h) / INK_CELL)));
-  if (x1 <= x0 || y1 <= y0) return 0;
-  const at = (x, y) => sums[y * (cols + 1) + x];
-  return at(x1, y1) - at(x0, y1) - at(x1, y0) + at(x0, y0);
-}
-
-/**
- * Printed ink under a card rectangle given in SHEET points, summed over the page bands
- * the sheet actually draws (growSheet records them on the sheet). On a page that opened
- * room the card floats over blank paper, and blank is no ink; sampling the page image at
- * the sheet's y would have read the wrong band.
- */
-function inkUnderSheet(map, sheet, left, top, w, h) {
-  const bands = sheet && sheet.bands;
-  if (!bands) return inkUnder(map, left, top, w, h);
-  let n = 0;
-  for (const b of bands) {
-    const y0 = Math.max(top, b.sheet);
-    const y1 = Math.min(top + h, b.sheet + b.height);
-    if (y1 <= y0) continue;
-    n += inkUnder(map, left, b.page + (y0 - b.sheet), w, y1 - y0);
-  }
-  return n;
-}
-
-/**
- * Bounding box of the printed ink inside a page band, in page points, or null when the
- * band carries nothing. Taken from the served page bitmap at one point per cell, so a
- * question's figure and the labels on it are included and not just its words.
- */
-function inkBandBox(map, top, bottom) {
-  if (!map) return null;
-  const { fx, fy, dense } = map;
-  const y0 = Math.max(0, Math.floor(top));
-  const y1 = Math.min(fy - 1, Math.ceil(bottom));
-  let minX = fx;
-  let maxX = -1;
-  let minY = fy;
-  let maxY = -1;
-  for (let y = y0; y <= y1; y += 1) {
-    const row = y * fx;
-    for (let x = 0; x < fx; x += 1) {
-      if (!dense[row + x]) continue;
-      if (x < minX) minX = x;
-      if (x > maxX) maxX = x;
-      if (y < minY) minY = y;
-      if (y > maxY) maxY = y;
-    }
-  }
-  return maxX < 0 ? null : [minX, minY, maxX + 1, maxY + 1];
-}
-
-/**
- * Everything of question `q` the card must not cover, as page-point rectangles: the
- * bounding box of ALL printed ink in the question's band — its first line down to its
- * answer box, the figure and its labels included — plus the answer box itself and the
- * footer band. Measuring the bitmap rather than the text rows is what a card needs:
- * text rows said nothing about the drawing, so a card sat on it.
- */
-function cardAvoidRects(q, page, sy, map) {
-  const out = [];
-  const top = (q.anchor ? q.anchor[0] : q.region[1]) - 2;
-  const bottom = q.region[3] + 2;
-  const box = inkBandBox(map, top, bottom);
-  if (box) out.push([box[0], sy(box[1]), box[2], sy(box[3])]);
-  else {
-    // No bitmap to read (cross-origin): fall back to the printed rows alone.
-    for (const [y0, y1, words] of (page && page.text) || []) {
-      if (y1 < top || y0 > bottom) continue;
-      for (const [x0, x1] of words) out.push([x0, sy(y0), x1, sy(y1)]);
-    }
-  }
-  out.push([q.region[0], sy(q.region[1]), q.region[2], sy(q.region[3])]);
-  out.push([0, sy(CARD_FOOTER_Y), PAGE_W, sy(PAGE_H) + 400]);
-  return out;
-}
-
-/** Area of a card rectangle that lands on printed words. */
-function cardOverlap(rects, left, top, w, h) {
-  let area = 0;
-  for (const [x0, y0, x1, y1] of rects) {
-    const dx = Math.min(left + w, x1) - Math.max(left, x0);
-    const dy = Math.min(top + h, y1) - Math.max(top, y0);
-    if (dx > 0 && dy > 0) area += dx * dy;
-  }
-  return area;
-}
-
-/**
- * The Answer button a card belongs to, in page points: [x0, y0, x1, y1]. Read from
- * the button itself, so the card is placed against the thing the reader pressed.
- */
-function cardChipBox(qa, q) {
-  const chip = qa.parentElement && qa.parentElement.querySelector(`.ans-chip[data-q="${q.id}"]`);
-  if (chip) {
-    const x = chip.offsetLeft;
-    const y = chip.offsetTop;
-    return [x, y, x + chip.offsetWidth, y + chip.offsetHeight];
-  }
-  const [x, y] = q.cardAt || [5, q.region[1]];
-  return [x, y, x + 44, y + 22];
-}
-
-/** Distance in page points between a card rectangle and the Answer button. */
-function chipGap(chip, left, top, w, h) {
-  if (!chip) return 0;
-  const dx = Math.max(0, chip[0] - (left + w), left - chip[2]);
-  const dy = Math.max(0, chip[1] - (top + h), top - chip[3]);
-  return Math.hypot(dx, dy);
-}
-
-/** How far a card is walked away from its Answer button, and in how many steps. */
-const CARD_STEP = 6;
-const CARD_STEPS = 40;
-
-/**
- * The card's spot in page points. The reader's own drag wins. Otherwise the card
- * opens beside the Answer button they just pressed — right, left, below, above, a
- * 6 pt step at a time, clamped inside the page and above the footer — and takes the
- * first side that has a spot clear of the question's whole printed extent (the ink
- * bounding box of its band, so its figure counts too) and clear of the button itself.
- * Within that side the nearest spot wins, unless one within 8 pt of it covers less
- * printed ink. When all four sides are blocked it takes the spot covering least of the
- * question and reports that area on the card.
- *
- * Nothing here is guessed from a text box: the ink is sampled from the page bitmap
- * the reader is looking at, and the covered area is written onto the card's dataset
- * (cardOverlap in pt², cardInk in bitmap px) so a check can read it back.
- */
-function cardSpot(q, qa, h) {
-  const sheet = qa.parentElement && qa.parentElement.parentElement;
-  const sy = sheetShift(sheet);
-  const w = qa.offsetWidth || q.region[2] - q.region[0];
-  const { maxL, maxT } = cardLimits(w, h, sheet);
-  const clamp = (left, top) => [Math.min(Math.max(0, left), maxL), Math.min(Math.max(0, top), maxT)];
-  const chip = cardChipBox(qa, q);
-  const map = inkMap(sheet);
-  const rects = cardAvoidRects(q, QA_PAGE.get(qa), sy, map);
-  const saved = CARD_POS.get(cardKey(q.id));
-  if (saved) {
-    const [left, top] = clamp(saved.left, saved.top);
-    return {
-      left, top, side: "reader", moved: "reader",
-      overlap: cardOverlap(rects, left, top, w, h),
-      ink: inkUnderSheet(map, sheet, left, top, w, h),
-      gap: chipGap(chip, left, top, w, h),
-    };
-  }
-  const offChip = (left, top) =>
-    !chip || left + w <= chip[0] - 4 || left >= chip[2] + 4 || top + h <= chip[1] - 4 || top >= chip[3] + 4;
-  const sides = [
-    ["right", (n, m) => [chip[2] + CARD_STEP + n * CARD_STEP, chip[1] + m * CARD_STEP]],
-    ["left", (n, m) => [chip[0] - CARD_STEP - w - n * CARD_STEP, chip[1] + m * CARD_STEP]],
-    ["below", (n, m) => [chip[0] + m * CARD_STEP, chip[3] + CARD_STEP + n * CARD_STEP]],
-    ["above", (n, m) => [chip[0] + m * CARD_STEP, chip[1] - CARD_STEP - h - n * CARD_STEP]],
-  ];
-  let fallback = null;
-  for (const [side, at] of sides) {
-    const hits = [];
-    for (let n = 0; n <= CARD_STEPS; n += 1) {
-      for (let m = -CARD_STEPS; m <= CARD_STEPS; m += 1) {
-        const [left, top] = clamp(...at(n, m));
-        if (!offChip(left, top)) continue;
-        const overlap = cardOverlap(rects, left, top, w, h);
-        const gap = chipGap(chip, left, top, w, h);
-        if (overlap > 0) {
-          if (!fallback || overlap < fallback.overlap || (overlap === fallback.overlap && gap < fallback.gap)) {
-            fallback = { left, top, overlap, side, gap, ink: inkUnderSheet(map, sheet, left, top, w, h) };
-          }
-          continue;
-        }
-        hits.push({ left, top, gap, ink: inkUnderSheet(map, sheet, left, top, w, h) });
-      }
-    }
-    if (!hits.length) continue;
-    // Nearest the button first, and only a spot within 8 pt of that distance may win
-    // on lesser ink: a creeping "a bit farther, a bit less ink" walk ends up far away.
-    let near = Infinity;
-    for (const hit of hits) if (hit.gap < near) near = hit.gap;
-    let pick = null;
-    for (const hit of hits) {
-      if (hit.gap > near + 8) continue;
-      if (!pick || hit.ink < pick.ink - 40 || (Math.abs(hit.ink - pick.ink) <= 40 && hit.gap < pick.gap)) pick = hit;
-    }
-    return { ...pick, overlap: 0, side };
-  }
-  return fallback || { left: 0, top: 0, overlap: 0, ink: 0, side: "none", gap: 0 };
-}
-
-/** How far a finger must travel before a press on the card turns into a drag. */
-const DRAG_START = 6;
-
-/**
- * Drag the card: by the grip on its head bar (a plain span, so it is always there
- * whatever the card is wide), by the rest of the head, and by the working area when
- * that area does not need to scroll. The card stays inside the page, above the
- * printed footer, and each question keeps the spot it was dragged to.
- */
-function bindCardDrag(qa) {
-  const head = qa.querySelector(".card-head");
-  const body = qa.querySelector(".qa-in");
-  if (!head) return;
-  /**
-   * A press becomes a drag only after the finger travels DRAG_START px. Until then
-   * nothing is captured and nothing is prevented, because the browser needs that
-   * press to end in a real click for ▸ » ◂ ↺ ✕ to work; the pointer is captured at
-   * the moment the drag starts, so a finger that leaves the grip keeps dragging.
-   */
-  const startDrag = (ev) => {
-    // The card is appended after this runs, so the overlay is looked up now.
-    const overlay = qa.parentElement;
-    if (!overlay) return;
-    if (ev.button > 0) return;
-    const host = ev.currentTarget;
-    const box = overlay.getBoundingClientRect();
-    const k = box.width / PAGE_W || 1;
-    const startL = parseFloat(qa.style.left) || 0;
-    const startT = parseFloat(qa.style.top) || 0;
-    const x0 = ev.clientX;
-    const y0 = ev.clientY;
-    const w = qa.offsetWidth;
-    const h = qa.offsetHeight;
-    const { maxL, maxT } = cardLimits(w, h, overlay.parentElement);
-    let dragged = false;
-    const move = (e) => {
-      if (e.pointerId !== ev.pointerId) return;
-      if (!dragged) {
-        if (Math.hypot(e.clientX - x0, e.clientY - y0) < DRAG_START) return;
-        dragged = true;
-        qa.classList.add("dragging");
-        try {
-          host.setPointerCapture?.(e.pointerId);
-        } catch {
-          // The pointer may already be gone; the window listener finishes the drag.
-        }
-      }
-      const dx = (e.clientX - x0) / k;
-      const dy = (e.clientY - y0) / k;
-      qa.style.left = `${Math.min(Math.max(0, startL + dx), maxL)}px`;
-      qa.style.top = `${Math.min(Math.max(0, startT + dy), maxT)}px`;
-    };
-    const end = () => {
-      window.removeEventListener("pointermove", move, true);
-      window.removeEventListener("pointerup", end, true);
-      window.removeEventListener("pointercancel", end, true);
-      qa.classList.remove("dragging");
-      if (host.hasPointerCapture?.(ev.pointerId)) host.releasePointerCapture(ev.pointerId);
-      if (dragged) {
-        CARD_POS.set(cardKey(qa.dataset.q), {
-          left: parseFloat(qa.style.left),
-          top: parseFloat(qa.style.top),
-        });
-        qa.dataset.cardMoved = "reader";
-        // The release lands outside the card when it is dragged far, and the next
-        // click would otherwise read as "clicked away" and close the card.
-        cardJustDragged = true;
-      }
-    };
-    // Listened on the window, so the move that crosses the threshold is seen even
-    // when the finger has already left the grip or the head.
-    window.addEventListener("pointermove", move, true);
-    window.addEventListener("pointerup", end, true);
-    window.addEventListener("pointercancel", end, true);
-    ev.stopPropagation();
-  };
-  head.addEventListener("pointerdown", (ev) => {
-    if (ev.target.closest("button, .ctl, .card-close, .qa-bar")) return;
-    startDrag(ev);
-  });
-  // The working area moves the card too, but only when nothing in it needs to
-  // scroll: a card whose answer scrolls (q9) keeps its finger panning the answer.
-  body?.addEventListener("pointerdown", (ev) => {
-    if (qa.classList.contains("scroll")) return;
-    if (body.scrollHeight > body.clientHeight + 1) return;
-    if (ev.target.closest("button, .ctl, a, input, select, textarea, .qa-bar")) return;
-    startDrag(ev);
-  });
 }
 
 /** Opens question `id`'s worked solution in its card over the page. */
@@ -1192,7 +1066,6 @@ document.addEventListener("keydown", (event) => {
   }
 }, true);
 document.addEventListener("click", (event) => {
-  if (cardJustDragged) { cardJustDragged = false; return; }
   if (!openCard) return;
   if (event.target.closest?.(".qa.card, .ans-chip")) return;
   closeAnswer();
@@ -1342,7 +1215,9 @@ function answerRight(q, qa, bar, wide) {
   const { width, side } = ctlGrid(qa, regionHeight(q));
   const buttons = width + (side ? 24 : 0);
   const pageEdge = PAGE_W - 4 - buttons - 6 - x0;
-  const ink = figureLeft(qa, q.region[1], q.region[3], x0);
+  // A region drawn over printed ruled lines is not a figure: every column has ink,
+  // and treating that as a figure would shrink the answer to a sliver.
+  const ink = q.plain ? null : figureLeft(qa, q.region[1], q.region[3], x0);
   const clear = ink == null ? pageEdge : ink - FIG_MARGIN - buttons - 6 - x0;
   const room = Math.min(pageEdge, clear);
   if (!wide) return Math.min(right, room) - bar;
@@ -1653,11 +1528,7 @@ function growSheet(sheet, page) {
   }
   sheet.querySelectorAll(".bg-slice").forEach((s) => s.remove());
   img.hidden = merged.length > 0;
-  if (!merged.length) {
-    sheet.bands = null;
-    return;
-  }
-  const bands = [];
+  if (!merged.length) return;
   let from = 0;
   let off = 0;
   let after = img;
@@ -1679,13 +1550,9 @@ function growSheet(sheet, page) {
     slice.append(part);
     after.after(slice);
     after = slice;
-    bands.push({ page: from, sheet: from + off, height: c.y - from });
     off += c.d;
     from = c.y;
   }
-  // Where each band of the page is drawn, so ink can be sampled in the same space as
-  // the card (a card that sits in opened room floats over blank paper, not over ink).
-  sheet.bands = bands;
 }
 
 /**
@@ -1700,6 +1567,10 @@ export function layoutAnswers(world, layout) {
       if (!qa) continue;
       // A card is set inside itself when it opens, not on the page.
       if (qa.classList.contains("card")) continue;
+      // A stamped answer has nothing to lay out: the key's own image is the answer.
+      if (qa.classList.contains("stamp")) continue;
+      // A blank answer is text on the printed line: nothing to fit or scroll.
+      if (qa.classList.contains("blank")) continue;
       qa.classList.remove("flow", "scroll");
       qa.style.height = `${regionHeight(q)}px`;
       const sol = SOLUTION_BY_ID[q.id];
@@ -1751,4 +1622,9 @@ export function paint(root, id, n) {
     if (inner) placeCtl(el, [...inner.children]);
   });
   root.querySelectorAll(`.mcl[data-q="${id}"], .ring[data-q="${id}"]`).forEach((el) => el.classList.toggle("show", done));
+  // The stamp's Play button shows whether its answer is out.
+  root.querySelectorAll(`.ans-play[data-q="${id}"]`).forEach((el) => {
+    el.classList.toggle("on", n > 0);
+    el.title = n > 0 ? "Hide the answer" : "Show the answer";
+  });
 }

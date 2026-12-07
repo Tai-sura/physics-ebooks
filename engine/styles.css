@@ -136,39 +136,190 @@ body.present .bar-show { display: none; }
 .more .menu button { background: #f2f4f9; color: var(--navy); text-align: left; }
 .keys { margin: 4px 2px 0; font-size: var(--fs-xs); color: #5c6570; line-height: 1.45; }
 
-/* ---------- viewport and sheets ---------- */
+/* ---------- study workspace (question | answer) ---------- */
 
-#viewport {
+#workspace {
   position: fixed;
   inset: var(--top) 0 0 0;
+  display: grid;
+  grid-template-columns: minmax(0, var(--que-share, 50fr)) 16px minmax(0, var(--ans-share, 50fr));
+  min-height: 0;
+  background: var(--paper);
+}
+#workspace[data-mode="que"] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+#workspace[data-mode="que"] #splitter,
+#workspace[data-mode="que"] #viewport { display: none !important; }
+#workspace[data-mode="ans"] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+#workspace[data-mode="ans"] #splitter,
+#workspace[data-mode="ans"] #viewport-que { display: none !important; }
+
+#splitter {
+  position: relative;
+  z-index: 5;
+  cursor: col-resize;
+  touch-action: none;
+  background: linear-gradient(90deg, transparent 6px, #c5bcae 6px, #c5bcae 10px, transparent 10px);
+}
+#splitter::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: calc(50% - 22px);
+  width: 4px;
+  height: 44px;
+  background: #8a94a6;
+  border-radius: 5px;
+}
+#splitter:hover::after,
+#splitter:focus-visible::after,
+#workspace.resizing #splitter::after { background: var(--navy); }
+#workspace.resizing { user-select: none; cursor: col-resize; }
+
+/* ---------- viewport and sheets ---------- */
+
+#viewport,
+#viewport-que {
+  position: relative;
   overflow: hidden;
   touch-action: none;
   cursor: crosshair;
+  min-width: 0;
+  min-height: 0;
+  background: var(--paper);
 }
-body[data-mode="read"] #viewport { cursor: grab; }
-body.dragging #viewport { cursor: grabbing; }
-body[data-mode="eraser"] #viewport { cursor: cell; }
-body[data-mode="laser"] #viewport { cursor: crosshair; }
+body[data-mode="read"] #viewport,
+body[data-mode="read"] #viewport-que { cursor: grab; }
+body.dragging #viewport,
+body.dragging #viewport-que { cursor: grabbing; }
+body[data-mode="eraser"] #viewport,
+body[data-mode="eraser"] #viewport-que { cursor: cell; }
+body[data-mode="laser"] #viewport,
+body[data-mode="laser"] #viewport-que { cursor: crosshair; }
 .tool[data-tool="laser"] .laser-dot { fill: #ff3b30; stroke: #ff3b30; }
 
-#world { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+#world,
+#world-que { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+
+.topbar .split-mode button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--navy);
+  font-weight: 700;
+}
+
+@media (max-width: 740px) {
+  #workspace[data-mode="both"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, var(--que-share, 50fr)) 12px minmax(0, var(--ans-share, 50fr));
+  }
+  #splitter, #workspace.resizing { cursor: row-resize; }
+  #splitter {
+    background: linear-gradient(180deg, transparent 4px, #c5bcae 4px, #c5bcae 8px, transparent 8px);
+  }
+  #splitter::after {
+    width: 48px;
+    height: 4px;
+    left: calc(50% - 24px);
+    top: 4px;
+  }
+}
 
 .sheet {
   position: absolute;
   left: 0;
   background: #fff;
   box-shadow: 0 10px 30px rgba(40, 32, 16, 0.18);
-  overflow: hidden;
+  /* Visible so OneNote-like ink can continue past the white page into the beige stage. */
+  overflow: visible;
 }
-.sheet .bg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.sheet .bg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
 .sheet .bg[hidden] { display: none; }
 .bg-slice { position: absolute; left: 0; width: 100%; overflow: hidden; pointer-events: none; }
 .bg-slice img { position: absolute; left: 0; width: 595.32px; height: 841.92px; }
 /* Ink is saved in the 100% page's points; it waits on a page opened up for a larger answer size. */
 .sheet.grown canvas { visibility: hidden; }
-.overlay { position: absolute; inset: 0; }
-.sheet canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.overlay { position: absolute; inset: 0; overflow: hidden; }
+.sheet canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  /* Above page bitmap, answer cards (.qa.card z=8) and Play chips (.ctl z=12), so
+     OneNote-style ink stays visible on the answer pane as well as the question pane.
+     Canvas keeps pointer-events:none so ctl / media buttons underneath still receive taps. */
+  z-index: 20;
+}
 .sheet canvas.hl { mix-blend-mode: multiply; }
+
+/* While a drawing tool is active, answer bodies pass events through to the sheet so
+   the pen is not stolen by step text / cards. Explicit controls stay clickable. */
+body.ink-draw .qa,
+body.ink-draw .abox,
+body.ink-draw .ans-chip,
+body.ink-draw .rev,
+body.ink-draw .lk-r,
+body.ink-draw .lk-hit {
+  pointer-events: none !important;
+}
+body.ink-draw .ctl,
+body.ink-draw .ctl *,
+body.ink-draw .qa-bar,
+body.ink-draw .card-close,
+body.ink-draw .media-play,
+body.ink-draw .media-widget,
+body.ink-draw .ans-play,
+body.ink-draw .ans-graphic,
+body.ink-draw .que-tools,
+body.ink-draw .que-tools *,
+body.ink-draw .widget-fp-btn {
+  pointer-events: auto !important;
+}
+
+/* While drawing, widget figure content passes events through to `.sheet-widget`
+   underneath; header / sliders / buttons stay clickable. */
+body.ink-draw .drawer-body > :not(.sheet-widget),
+body.ink-draw .pane-fp-body > :not(.sheet-widget) {
+  pointer-events: none !important;
+}
+body.ink-draw .drawer > header,
+body.ink-draw .drawer > header *,
+body.ink-draw .pane-fp-head,
+body.ink-draw .pane-fp-head *,
+body.ink-draw .drawer-body button,
+body.ink-draw .drawer-body input,
+body.ink-draw .drawer-body select,
+body.ink-draw .drawer-body textarea,
+body.ink-draw .drawer-body .g-slider,
+body.ink-draw .drawer-body .g-slider *,
+body.ink-draw .drawer-body .g-btns,
+body.ink-draw .drawer-body .g-btns *,
+body.ink-draw .drawer-body .g-tabs,
+body.ink-draw .drawer-body .g-tabs *,
+body.ink-draw .drawer-body .g-play,
+body.ink-draw .drawer-body .widget-fp-btn,
+body.ink-draw .pane-fp-body button,
+body.ink-draw .pane-fp-body input,
+body.ink-draw .pane-fp-body select,
+body.ink-draw .pane-fp-body textarea,
+body.ink-draw .pane-fp-body .g-slider,
+body.ink-draw .pane-fp-body .g-slider *,
+body.ink-draw .pane-fp-body .g-btns,
+body.ink-draw .pane-fp-body .g-btns *,
+body.ink-draw .pane-fp-body .g-tabs,
+body.ink-draw .pane-fp-body .g-tabs *,
+body.ink-draw .pane-fp-body .g-play,
+body.ink-draw .pane-fp-body .widget-fp-btn,
+body.ink-draw .pane-fp-exit,
+body.ink-draw .ink-ruler-grip,
+body.ink-draw .ink-ruler-knob {
+  pointer-events: auto !important;
+}
 
 /* ---------- animated summary panels ---------- */
 
@@ -195,18 +346,6 @@ body[data-mode="laser"] #viewport { cursor: crosshair; }
   cursor: pointer;
 }
 .media.playing .media-play { opacity: 0.6; }
-
-/* ---------- film page (book.json endPages "video") ---------- */
-
-.end-video { position: absolute; inset: 0; background: #000; }
-.end-video video {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  background: #000;
-}
-.sheet.film { background: #000; }
 
 /* Second round button beside ?? the same printed panel, as an interactive widget
    (book.json media "widget"). Sized and coloured like the graphic button on a question. */
@@ -402,7 +541,7 @@ body:not([data-mode="read"]) .ln.hid.next::after { content: "▸"; }
   font-family: var(--font-ui);
   transition: left 0.2s ease;
 }
-.ctl.printed { right: auto; }
+.ctl.printed { right: auto; z-index: 12; }
 .ctl button {
   width: 24px;
   height: 22px;
@@ -524,6 +663,76 @@ body:not([data-mode="read"]) .ln.hid.next::after { content: "▸"; }
   border: 1px solid var(--line);
   border-radius: 18px;
   box-shadow: 0 10px 28px rgba(40, 32, 16, 0.18);
+  transition: box-shadow 0.15s ease;
+}
+/* Free-drag placement: left/top set in JS; keep dock-* only for row/column chrome. */
+.toolbar.toolbar-placed {
+  right: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  max-height: none;
+}
+.toolbar.toolbar-dragging {
+  box-shadow: 0 18px 40px rgba(40, 32, 16, 0.34), 0 4px 12px rgba(40, 32, 16, 0.2);
+  z-index: 40;
+}
+/* Left-edge (or top-edge when vertical) grab handle — mock 「按下拖动元素」. */
+.toolbar-grip {
+  flex: none;
+  align-self: stretch;
+  width: 18px;
+  min-width: 18px;
+  margin: -2px 0 -2px -2px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px 8px 8px 14px;
+  background: #ebe6f4;
+  color: #7a7390;
+  cursor: grab;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.toolbar-grip:hover { background: #e2dcf0; }
+.toolbar-grip:active,
+.toolbar-grip.is-dragging {
+  cursor: grabbing;
+  background: #d4cce8;
+  color: #5a5470;
+}
+.toolbar-grip-dots {
+  display: grid;
+  grid-template-columns: 3px 3px;
+  grid-template-rows: repeat(3, 3px);
+  gap: 3px;
+  width: 9px;
+  height: 15px;
+}
+.toolbar-grip-dots::before {
+  content: "";
+  width: 3px; height: 3px; border-radius: 50%; background: currentColor;
+  box-shadow:
+    6px 0 0 currentColor,
+    0 6px 0 currentColor,
+    6px 6px 0 currentColor,
+    0 12px 0 currentColor,
+    6px 12px 0 currentColor;
+}
+.dock-left .toolbar-grip,
+.dock-right .toolbar-grip {
+  width: auto;
+  min-width: 0;
+  height: 18px;
+  min-height: 18px;
+  align-self: stretch;
+  margin: -2px -2px 0 -2px;
+  border-radius: 14px 14px 8px 8px;
+}
+.dock-left .toolbar-grip-dots,
+.dock-right .toolbar-grip-dots {
+  transform: rotate(90deg);
 }
 .toolbar.dock-right { right: 10px; top: calc(var(--top) + 10px); flex-direction: column; max-height: calc(100% - var(--top) - 20px); overflow-y: auto; width: 66px; }
 .toolbar.dock-left { left: 10px; top: calc(var(--top) + 10px); flex-direction: column; max-height: calc(100% - var(--top) - 20px); overflow-y: auto; width: 66px; }
@@ -570,7 +779,7 @@ body:not([data-mode="read"]) .ln.hid.next::after { content: "▸"; }
 #tools-collapse svg { transition: transform 0.2s ease; }
 .dock-left #tools-collapse svg { transform: rotate(180deg); }
 .dock-bottom #tools-collapse svg { transform: rotate(90deg); }
-body.tools-collapsed .toolbar > :not(#tools-collapse):not([data-tool].on) { display: none; }
+body.tools-collapsed .toolbar > :not(#tools-collapse):not([data-tool].on):not(#toolbar-grip) { display: none; }
 body.tools-collapsed .toolbar.dock-right #tools-collapse svg { transform: rotate(180deg); }
 body.tools-collapsed .toolbar.dock-left #tools-collapse svg { transform: none; }
 body.tools-collapsed .toolbar.dock-bottom #tools-collapse svg { transform: rotate(-90deg); }
@@ -639,6 +848,31 @@ body.tools-collapsed #tools-collapse { opacity: 1; }
   transition: transform 0.25s ease;
 }
 .drawer.open { transform: none; }
+
+/* EBO-8: default (non-fullpage) open stays inside the originating study pane.
+   #graphic is reparented under #viewport-que / #viewport (both position:relative;
+   overflow:hidden). Absolute box + width ≤ pane keeps left-origin panels left and
+   right-origin panels right. 「全頁顯示」 still expands via .pane-fp. */
+.pane > .drawer.drawer-in-pane {
+  position: absolute;
+  z-index: 40;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: min(680px, 100%);
+  max-width: 100%;
+  box-shadow: 8px 0 24px rgba(40, 32, 16, 0.18);
+  /* Snap into the pane — sliding from -104% would briefly paint into the other page. */
+  transition: none;
+  transform: none;
+  visibility: hidden;
+  pointer-events: none;
+}
+.pane > .drawer.drawer-in-pane.open {
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+}
 .drawer header {
   display: flex;
   justify-content: space-between;
@@ -651,7 +885,26 @@ body.tools-collapsed #tools-collapse { opacity: 1; }
 .drawer header button { background: #f2f4f9; }
 .drawer header strong { font-size: var(--fs-lg); }
 .drawer .katex { font-size: 1.1em; }
-.drawer-body { flex: 1; overflow: auto; padding: 12px 16px 28px; -webkit-user-select: none; user-select: none; touch-action: pan-y; }
+.drawer-body { flex: 1; overflow: auto; padding: 12px 16px 28px; -webkit-user-select: none; user-select: none; touch-action: pan-y; position: relative; }
+.drawer-body > :not(.sheet-widget),
+.pane-fp-body > :not(.sheet-widget) { position: relative; z-index: 1; }
+/* Ink host under the mounted graphic; canvases stay pointer-events:none (see .sheet canvas). */
+/* Above the mounted graphic (like print-page ink canvases) so strokes are visible;
+   pointer-events:none so Close / sliders keep receiving taps; ink listens on #graphic. */
+.sheet.sheet-widget {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+  pointer-events: none;
+}
+.sheet.sheet-widget canvas { z-index: 20; pointer-events: none; }
 
 /* ---------- solution guide dialog ---------- */
 
@@ -852,7 +1105,8 @@ body.tools-collapsed #tools-collapse { opacity: 1; }
 /* ---------- presentation mode ---------- */
 
 body.present .topbar, body.present .sidebar { display: none; }
-body.present #viewport { background: #2b2b2b; }
+body.present #viewport, body.present #viewport-que { background: #2b2b2b; }
+body.present #workspace { background: #2b2b2b; }
 body.tools-hidden .toolbar { display: none; }
 .presenter {
   position: fixed;
@@ -915,6 +1169,29 @@ body.present .toolbar.dock-bottom { bottom: calc(76px + env(safe-area-inset-bott
     transform: translateY(104%);
   }
   .drawer.open { transform: none; }
+  /* Pane-scoped drawer: bottom-sheet within the pane; snap (no slide into the other page). */
+  .pane > .drawer.drawer-in-pane {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    max-height: 100%;
+    border-right: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 18px 18px 0 0;
+    transition: none;
+    transform: none;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .pane > .drawer.drawer-in-pane.open {
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+  }
   /* flex-basis auto, so the body takes its content's height and only scrolls once the 92% cap hits. */
   .drawer-body { flex: 1 1 auto; min-height: 0; }
   .g-lab { min-width: 80px; }
@@ -949,7 +1226,9 @@ body.present .toolbar.dock-bottom { bottom: calc(76px + env(safe-area-inset-bott
 @media print {
   .topbar, .bar-show, .toolbar, .sidebar, .drawer, .gd-modal, .toast, .ctl, .qa-bar, .rev, .ink-sel, .sel-menu, .presenter, .pencil-hover { display: none !important; }
   html, body { overflow: visible; height: auto; background: #fff; }
-  #viewport { position: static; overflow: visible; }
+  #workspace { position: static; display: block; }
+  #splitter, #viewport-que { display: none !important; }
+  #viewport { position: static; overflow: visible; display: block !important; }
   #world { transform: none !important; position: static; width: auto !important; height: auto !important; }
   .sheet {
     position: relative !important;
@@ -1041,31 +1320,31 @@ body.embed-open { overflow: hidden; }
 
 /* ---------- answers in a card (book.json "answers": "cards") ----------
    A worksheet's page has no blank paper for the working, so each answer waits in
-   a card over the page: a labelled "Answer" pill at the right of the line opens it,
-   the printed page is never cut, and the card is as tall as the working needs. The
-   label is spelled out on purpose — a "?" roundel hid what the control did. */
+   a card over the page. It opens from the SAME ▸ Play button every other question
+   uses - same glyph, size and colours - so a book never shows two kinds of Play. */
 .ans-chip {
   position: absolute;
-  width: auto;
+  width: 24px;
   height: 22px;
   min-width: 0;
   min-height: 0;
-  padding: 0 6px;
-  border-radius: 11px;
-  border: 1px solid #a9bcd8;
-  background: #eef3fb;
-  color: #2f5d9e;
-  font: 600 9.5px/20px system-ui, -apple-system, "Segoe UI", sans-serif;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font: 14px/1 var(--font-ui);
   cursor: pointer;
-  z-index: 9;
+  z-index: 10;
   touch-action: manipulation;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 .ans-chip:hover,
-.ans-chip:focus-visible { background: #dbe7f8; border-color: #7f9dc6; }
-.ans-chip[aria-expanded="true"] { background: #2f5d9e; color: #fff; border-color: #2f5d9e; }
+.ans-chip:focus-visible { filter: brightness(0.95); }
+/* Open: the answer is out, so the button inverts and reads as pressed. */
+.ans-chip[aria-expanded="true"] { background: #fff; color: var(--ink); }
 
 .qa.card {
   z-index: 8;
@@ -1076,7 +1355,6 @@ body.embed-open { overflow: hidden; }
   overflow: hidden;
 }
 .qa.card .card-head {
-  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1086,95 +1364,95 @@ body.embed-open { overflow: hidden; }
   border-bottom: 1px solid #e4d7bd;
   font: 600 12px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
   color: #6d5c3b;
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
 }
-/* No invisible overlay may cover this bar. A ::before strip used to stretch the hit
-   area to 44 pt, but a positioned pseudo-element paints above static children, so
-   the strip sat over ◂ ↺ ✕ and the grip: every press landed on the head, was read
-   as a drag and the browser then sent no click at all (silent dead buttons).
-   The bar and the grip are 30 pt = 45 CSS px at 1.5x, and a drag only takes the
-   pointer after 6 px of travel (see bindCardDrag). */
-/* A fixed grip on the left of the bar: the buttons take most of the head, so the
-   grip is the one patch that is always there and always draggable. It is a span,
-   not a button, and it never scrolls the page (touch-action: none). */
-.qa.card .card-grip {
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  margin-left: -8px;
-  color: #8a7c5e;
-  font: 400 15px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  border-radius: 5px;
-}
-.qa.card .card-grip:hover { background: #eadfc7; }
-.qa.card.dragging .card-grip { cursor: grabbing; }
-/* The working area drags the card only when it does not scroll; a scrolling answer
-   keeps the finger for panning (pan-y), so q9 can still be read to the bottom. */
-.qa.card:not(.scroll) .qa-in { touch-action: none; }
-.qa.card.scroll .qa-in { touch-action: pan-y; }
-.qa.card.dragging,
-.qa.card.dragging .card-head { cursor: grabbing; }
-/* A press is no longer prevented on the way down (that is what killed the clicks),
-   so a mouse drag would otherwise start selecting the working as it moves. */
-.qa.card.dragging,
-.qa.card.dragging * { user-select: none; -webkit-user-select: none; }
-.qa.card.dragging { box-shadow: 0 14px 34px rgba(30, 25, 15, 0.3); }
-.qa.card .card-head strong { flex: 1 1 auto; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* The step buttons do not fit beside the title on a card this narrow: in the head they
-   pushed the close button outside the card, where it could not be seen or tapped. They
-   get their own row under the head, and the head is grip + title + close only. */
-.qa.card .card-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 6px 3px 8px;
-  background: #fdfaf3;
-  border-bottom: 1px solid #e4d7bd;
-}
-.qa.card .card-tools .ctl {
+.qa.card .card-head strong { flex: 1 1 auto; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qa.card .card-head .ctl {
   position: static !important;
   left: auto !important;
   top: auto !important;
   display: flex;
-  flex-wrap: wrap;
+  grid-auto-flow: row;
   gap: 4px;
-  align-items: center;
 }
-.qa.card .card-tools .prog { margin-left: auto; font: 400 11px/1 system-ui, sans-serif; color: #8a7c5e; }
+.qa.card .card-head .prog { font: 400 11px/1 system-ui, sans-serif; color: #8a7c5e; min-width: 22px; }
 .qa.card .card-close {
-  flex: 0 0 auto;
-  width: 30px;
-  height: 30px;
-  /* The global button rule floors every button at 40 px, which is taller than the head
-     and pushed this one out of the card. 30 pt is 45 CSS px at 1.5x, still a full tap. */
-  min-width: 0;
-  min-height: 0;
-  padding: 0;
   border: 0;
   background: transparent;
   color: #6d5c3b;
-  font-size: 15px;
+  font-size: 13px;
   line-height: 1;
+  padding: 5px 6px;
   cursor: pointer;
   border-radius: 5px;
 }
 .qa.card .card-close:hover { background: #eadfc7; }
-.qa.card .qa-in { top: var(--card-body, 64px); bottom: 6px; left: 6px; }
+.qa.card .qa-in { top: 34px; bottom: 6px; left: 6px; }
 .qa.card.scroll .qa-in { overflow: auto; }
-.qa.card .qa-bar { top: var(--card-body, 64px); bottom: 6px; }
+.qa.card .qa-bar { top: 34px; bottom: 6px; }
+
+
+/* ---------- answers cut from the ANS page (book.json "answerStamps") ----------
+   A fill-in book shows the teacher's red answer in its own blank: the PNG is the
+   ANS page cropped round one answer, drawn at the page point it came from. */
+.ans-stamp {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* A stamped answer: the key's red mark, hidden until the reader presses its Play button. */
+.qa.stamp { z-index: 4; pointer-events: none; }
+.qa.stamp .ln.stamp-line { position: absolute; padding: 0; margin: 0; display: block; min-width: 0; }
+.qa.stamp .ln.stamp-line.hid::before { display: none; }
+.qa.stamp .ans-stamp { display: block; width: 100%; height: 100%; pointer-events: none; }
+/* A stamped answer shows nothing until it is tapped: the printed blank is the cue,
+   so the usual red "tap" hint stays off. */
+.qa.stamp .ln.stamp-line.hid.next::after { content: none; }
+
+/* The Play button that opens a stamped answer (engine/viewer/answers.js).
+   It is the same button as the inline answer's Play (`.ctl button[data-act="next"]`):
+   one book shows one Play, so the box, corner, fill and glyph all match. The
+   min-width/min-height reset matters - the global `button` touch target is
+   40 x 40 and would otherwise blow the button up into a big circle. */
+.ans-play {
+  position: absolute;
+  width: 24px;
+  height: 22px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font: 14px/1 var(--font-ui);
+  cursor: pointer;
+  z-index: 10;
+  touch-action: manipulation;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+.ans-play:hover { filter: brightness(0.95); }
+/* Open: the answer is out, so the button inverts and reads as pressed. */
+.ans-play.on { background: #fff; color: var(--ink); }
+/* A stamped answer's interactive-picture button: the amber graphic button an
+   inline answer shows in its control column, at the Play's size, beside it. */
+.ans-play.ans-graphic { background: #fff4e0; border-color: #f0a030; color: #9a5b00; }
+.ans-play.ans-graphic svg { width: 15px; height: 15px; display: block; margin: auto; }
+
+.qa.stamp { pointer-events: none; }
 
 /* ---- the straight edge (maths reader) ---------------------------------- */
 .ink-ruler { position: absolute; z-index: 6; pointer-events: none; }
+/* Widget host is pointer-events:none; grips must still receive drags above the figure. */
+.sheet-widget > .ink-ruler { z-index: 30; }
+.sheet-widget .ink-ruler-grip,
+.sheet-widget .ink-ruler-knob {
+  pointer-events: auto;
+}
 .ink-ruler-body {
   position: absolute; inset: 0;
   background: rgba(255, 255, 255, 0.42);
@@ -1220,3 +1498,142 @@ body.embed-open { overflow: hidden; }
   pointer-events: auto; cursor: grab; touch-action: none;
 }
 .ink-ruler.busy .ink-ruler-grip, .ink-ruler.busy .ink-ruler-knob { cursor: grabbing; }
+
+/* ---------- a fill-in answer written on the printed line ----------
+   No card and no answer image: the answer is text, set just above the rule the
+   question printed, revealed by the same Play button as every other answer. */
+.qa.blank { background: transparent; border: 0; box-shadow: none; overflow: visible; }
+.qa.blank .qa-in { padding: 0; width: 100%; }
+.qa.blank .ln.blank-line {
+  position: absolute;
+  left: 2px;
+  top: 0;
+  font: 600 13px/1 var(--font-ui);
+  color: var(--ink);
+  white-space: nowrap;
+  width: max-content;
+  max-width: none;
+  overflow: visible;
+}
+/* The answer text is a text node, not a child element, so .ln.hid's rule for children
+   does not reach it: hide the line itself until its Play button is pressed. */
+.qa.blank .ln.blank-line.hid { visibility: hidden; }
+
+/* A book with plainAnswers shows no striped "tap" placeholder: the answer arrives
+   from the Play button, and the printed blank is the cue (as with the stamps). */
+.plain-answers .ln.hid::before { background: none; outline: 0; box-shadow: none; }
+.plain-answers .ln.hid.next::after { content: none; }
+
+
+/* ---------- pane-scoped widget fullpage (icon inside widget chrome) ---------- */
+
+.widget-fp-btn {
+  z-index: 30;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid #163a86;
+  background: #e8eefc;
+  color: #163a86;
+  cursor: pointer;
+  flex: none;
+}
+.widget-fp-btn .widget-fp-icon {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+.widget-fp-btn--inwidget {
+  /* Unified top-right of widget header, immediately before Close / 退出 */
+  order: 10;
+}
+/* Close must sort after the fullpage icon (both share the header flex row). */
+.drawer header #graphic-close,
+.gd-card header [data-gd="close"],
+.embed-card header .embed-close {
+  order: 11;
+}
+.drawer header,
+.gd-card header,
+.embed-card header,
+.pane-fp-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.drawer header strong,
+.gd-card header strong,
+.embed-card header strong,
+.pane-fp-title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.pane-fp {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  background: #fffdf9;
+  border: 0;
+  box-shadow: inset 0 0 0 1px rgba(22, 58, 134, 0.25);
+}
+.pane-fp[hidden] { display: none !important; }
+.pane-fp.open { display: flex; }
+.pane-fp-head {
+  flex: none;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  background: #f4f6fb;
+  color: var(--navy);
+  z-index: 2;
+}
+.pane-fp-title {
+  font: 600 14px/1.2 var(--font-ui);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pane-fp-exit {
+  flex: none;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid #163a86;
+  border-radius: 8px;
+  background: #163a86;
+  color: #fff;
+  font: 600 13px/1 var(--font-ui);
+  cursor: pointer;
+  z-index: 3;
+}
+.pane-fp-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px 14px 20px;
+  -webkit-user-select: none;
+  user-select: none;
+  position: relative;
+  z-index: 1;
+}
+.pane-fp-video,
+.pane-fp-frame {
+  display: block;
+  width: 100%;
+  height: calc(100% - 8px);
+  min-height: 240px;
+  border: 0;
+  background: #fff;
+}
+.pane-fp-sub {
+  margin: 0 0 8px;
+  color: #5a6575;
+  font: 600 13px/1.3 var(--font-ui);
+}

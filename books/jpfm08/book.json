@@ -729,6 +729,13 @@
       "src": "explainers/moment-balance/moment-balance.html"
     },
     {
+      "page": 3,
+      "q": "q4",
+      "title": "力矩平衡：木板與男孩（q4）",
+      "sub": "Moment of force · Q4",
+      "src": "explainers/jpfm08-q4-moment/jpfm08-q4-moment.html"
+    },
+    {
       "page": 5,
       "q": "q11",
       "title": "平衡條件：樑與支撐（q11）",

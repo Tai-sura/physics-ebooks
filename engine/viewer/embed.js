@@ -1,4 +1,4 @@
-import { openEmbedInPane, getLastPane, makeFullpageIconButton } from "./widget-fullpage.js";
+import { openEmbedInPane, getLastPane, makeFullpageIconButton, rememberPaneFromEvent, isSplitBoth } from "./widget-fullpage.js";
 import { BOOK } from "../book.js";
 
 /**
@@ -41,8 +41,8 @@ export function addEmbeds(page, overlay) {
     Object.assign(btn.style, { left: `${x}px`, top: `${y}px` });
     btn.addEventListener("click", (event) => {
       event.stopPropagation();
-      // pane remembered by app click wrappers / closest pane when opening fullpage later
-      openEmbed(i);
+      const pane = rememberPaneFromEvent(event);
+      openEmbed(i, pane);
     });
     overlay.append(btn);
   });
@@ -60,9 +60,9 @@ export function hasEmbed(id) {
 }
 
 /** Opens the explainer that belongs to question `id` (its own widget button). */
-export function openEmbedForQ(id) {
+export function openEmbedForQ(id, pane) {
   const i = EMBEDS.findIndex((item) => item.q === id);
-  if (i >= 0) openEmbed(i);
+  if (i >= 0) openEmbed(i, pane);
 }
 
 function build() {
@@ -108,9 +108,17 @@ function build() {
   return modal;
 }
 
-export function openEmbed(i) {
+export function openEmbed(i, pane) {
   const item = EMBEDS[i];
   if (!item) return;
+  const side = pane === "que" || pane === "ans" ? pane : getLastPane();
+  // Dual-screen: keep the explainer inside the originating page pane, not a
+  // viewport-centered modal that covers both pages.
+  if (isSplitBoth()) {
+    closeEmbed();
+    openEmbedInPane(item.src, item.title, item.sub, side);
+    return;
+  }
   currentEmbed = i;
   if (!modal) build();
   title.textContent = item.title || "互動示範";

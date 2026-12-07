@@ -330,7 +330,7 @@ function act(name, id, pane) {
   else if (name === "reset") setReveal(id, 0);
   else if (name === "stamp") setReveal(id, revealed(id) > 0 ? 0 : totalSteps(id));
   else if (name === "graphic") openGraphic(id, pane);
-  else if (name === "guide") openGuide(id, questionLabel(id));
+  else if (name === "guide") openGuide(id, questionLabel(id), pane);
   else if (name === "fullpage") openWidgetFullpage(id, pane || getLastPane());
 }
 
@@ -1296,7 +1296,7 @@ function openGraphic(id, pane) {
   // opens in the big panel; a widgets.js graphic opens in the drawer, pane-scoped
   // to the page that owns the button (EBO-8).
   if (hasEmbed(id)) {
-    openEmbedForQ(id);
+    openEmbedForQ(id, pane || getLastPane());
     return;
   }
   openGraphicPanel(id, `${questionLabel(id)}: interactive graphic`, pane || getLastPane());

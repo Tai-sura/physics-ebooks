@@ -1,5 +1,5 @@
 import { BOOK_DIR, GUIDE_BY_ID } from "../book.js";
-import { openGuideInPane, getLastPane, FULLPAGE_ICON } from "./widget-fullpage.js";
+import { openGuideInPane, getLastPane, FULLPAGE_ICON, isSplitBoth } from "./widget-fullpage.js";
 
 /**
  * Solution guides: the question's figure animated step by step, following the
@@ -138,9 +138,16 @@ function onKey(event) {
 }
 
 /** Opens the guide for question `id`; `label` is how the question is named in the title ("Q5"). */
-export function openGuide(id, label) {
+export function openGuide(id, label, pane) {
   const guide = GUIDE_BY_ID[id];
   if (!guide) return;
+  const side = pane === "que" || pane === "ans" ? pane : getLastPane();
+  // Dual-screen: play the guide inside the originating page pane.
+  if (isSplitBoth()) {
+    closeGuide();
+    openGuideInPane(id, label, side);
+    return;
+  }
   if (!modal) build();
   trigger = document.activeElement;
   currentGuideId = id;

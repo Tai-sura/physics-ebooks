@@ -239,6 +239,11 @@ export function getLastPane() {
   return lastPane;
 }
 
+/** True when both study panes are visible (QUE | ANS split). */
+export function isSplitBoth() {
+  return document.getElementById("workspace")?.dataset.mode === "both";
+}
+
 export function setLastPane(pane) {
   if (pane === "que" || pane === "ans") lastPane = pane;
 }

@@ -736,6 +736,34 @@
       "src": "explainers/jpfm08-q4-moment/jpfm08-q4-moment.html"
     },
     {
+      "page": 4,
+      "q": "q6",
+      "title": "力矩：樑的合力矩（q6）",
+      "sub": "Moment of force · Q6",
+      "src": "explainers/jpfm08-q6-moment/jpfm08-q6-moment.html"
+    },
+    {
+      "page": 4,
+      "q": "q7",
+      "title": "力矩：米尺合力矩（q7）",
+      "sub": "Moment of force · Q7",
+      "src": "explainers/jpfm08-q7-moment/jpfm08-q7-moment.html"
+    },
+    {
+      "page": 4,
+      "q": "q8",
+      "title": "力矩：自拍棍（q8）",
+      "sub": "Moment of force · Q8",
+      "src": "explainers/jpfm08-q8-moment/jpfm08-q8-moment.html"
+    },
+    {
+      "page": 4,
+      "q": "q9",
+      "title": "力矩：杆的平衡（q9）",
+      "sub": "Moment of force · Q9",
+      "src": "explainers/jpfm08-q9-moment/jpfm08-q9-moment.html"
+    },
+    {
       "page": 5,
       "q": "q11",
       "title": "平衡條件：樑與支撐（q11）",

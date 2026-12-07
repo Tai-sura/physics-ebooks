@@ -17,10 +17,15 @@
     var s = Number(v).toFixed(n);
     return s.replace(/\.0+$/, "").replace(/(\.\d*[1-9])0+$/, "$1");
   }
+  function approxPrintF2(v) {
+    // Printed option B is 19.3 N while exact is 19.25 — keep internal exact, label with ≈ when close.
+    if (Math.abs(v - 19.25) < 1e-6) return "19.25 ≈ 19.3";
+    return fmt(v);
+  }
 
   var state = {
     mode: "explore",
-    lang: "both", // both | en | zh
+    lang: "both",
     scenario: clone(pack.printed),
     showReaction: false,
     inspected: null,
@@ -31,7 +36,11 @@
     practiceOk: null,
     streak: 0,
     sandbox: makeSandboxDefaults(),
-    autoBalance: false
+    autoBalance: false,
+    teacherHideW: false,
+    tilt: 0,
+    tiltTarget: 0,
+    tiltRaf: 0
   };
 
   function makeSandboxDefaults() {
@@ -50,27 +59,38 @@
     if (pack.kind === "netMoment") {
       var L = src.L, xP = src.xP, W = src.W, F = src.F;
       var xCg = L / 2;
-      var dW = xP - xCg; // >0 means CG left of P
-      var dF = L - xP;   // right arm
-      var acw = r2(W * Math.abs(dW)); // CG left → ACW
-      var cw = r2(F * dF);
+      // Moments about P: downward force LEFT of P → ACW; RIGHT of P → CW.
+      var armCg = xCg - xP; // >0 CG right of P → CW
+      var armF = L - xP;    // end load assumed at right end → CW if >0
+      var acw = 0, cw = 0;
+      if (armCg < 0) acw += W * (-armCg);
+      else cw += W * armCg;
+      if (armF > 0) cw += F * armF;
+      else acw += F * (-armF);
+      acw = r2(acw); cw = r2(cw);
       var net = r2(cw - acw); // >0 CW, <0 ACW
       var R = r2(W + F);
       return {
         kind: "netMoment", L: L, xP: xP, xCg: xCg, W: W, F: F,
-        dW: Math.abs(dW), dF: dF, acw: acw, cw: cw, net: net,
+        dW: Math.abs(armCg), dF: Math.abs(armF),
+        cgSide: armCg < 0 ? "left" : (armCg > 0 ? "right" : "on"),
+        acw: acw, cw: cw, net: net,
         balanced: Math.abs(net) < 1e-6, R: R,
         dir: net > 1e-6 ? "CW" : (net < -1e-6 ? "ACW" : "BAL")
       };
     }
     if (pack.kind === "solveForce") {
       var L = src.L, dF2 = src.dF2, Ws = src.Ws, Wp = src.Wp;
-      var F2req = r2((Ws * (L / 2) + Wp * L) / dF2);
-      var F2 = state.mode === "sandbox" ? src.F2 : F2req;
-      var cw = r2(Ws * (L / 2) + Wp * L);
-      var acw = r2(F2 * dF2);
+      var F2req = (Ws * (L / 2) + Wp * L) / dF2;
+      F2req = r2(F2req);
+      var F2 = state.mode === "sandbox" ? src.F2 : (state.mode === "explore" && src.F2 != null ? src.F2 : F2req);
+      // Explore: allow trial F2 stored on scenario.F2Trial
+      if (state.mode === "explore" && src.F2Trial != null) F2 = src.F2Trial;
+      if (state.mode === "guided" || state.mode === "practice") F2 = F2req;
+      var cw = r2(Ws * (L / 2) + Wp * L); // weights about F1 (CW if stick to the right)
+      var acw = r2(F2 * dF2);             // F2 up about F1 → ACW
       var net = r2(cw - acw);
-      var F1 = r2(F2 - Ws - Wp); // vertical force balance, F2 up, others down + F1 down
+      var F1 = r2(F2 - Ws - Wp); // F2 up; Ws,Wp,F1 down → F1 = F2 − Ws − Wp
       return {
         kind: "solveForce", L: L, dF2: dF2, Ws: Ws, Wp: Wp,
         F2: F2, F2req: F2req, F1: F1, acw: acw, cw: cw, net: net,
@@ -81,16 +101,17 @@
     // solveWeight (Q9), L in ℓ units
     var L = src.L, xP = src.xP, F14 = src.F14, F3 = src.F3;
     var xCg = L / 2;
-    var d14 = xP; // left
-    var dW = xCg - xP; // right of P
+    var d14 = xP;
+    var dW = xCg - xP;
     var d3 = L - xP;
     var Wreq = r2((F14 * d14 - F3 * d3) / dW);
-    var W = state.mode === "sandbox" ? src.W : (state.mode === "explore" ? src.W : Wreq);
-    if (state.mode === "explore" || state.mode === "guided" || state.mode === "practice") {
-      // explore uses scenario.W which starts at answer; user can change in sandbox mainly
-      W = src.W;
+    var W = src.W;
+    if (state.mode === "sandbox" && state.teacherHideW && state.sandbox._testedW == null) {
+      W = Wreq; // hidden from labels but physics uses required for meter honesty? No — hide means unknown; show imbalance only after guess.
+      // Keep W as slider-hidden; use 0 for visual "?" until tested — actually Q4 uses null tested then equation with required. Simpler: use Wreq for balance display of meters only when auto; else use sandbox W.
+      W = state.sandbox.W;
     }
-    if (state.autoBalance && state.mode === "sandbox") {
+    if (state.autoBalance && state.mode === "sandbox" && !state.teacherHideW) {
       W = Math.max(0, r1(Wreq));
       state.sandbox.W = W;
     }
@@ -101,7 +122,8 @@
       kind: "solveWeight", L: L, xP: xP, xCg: xCg, F14: F14, F3: F3, W: W, Wreq: Wreq,
       d14: d14, dW: dW, d3: d3, acw: acw, cw: cw, net: net,
       balanced: Math.abs(net) < 0.05, R: r2(F14 + W + F3),
-      dir: net > 0.05 ? "CW" : (net < -0.05 ? "ACW" : "BAL")
+      dir: net > 0.05 ? "CW" : (net < -0.05 ? "ACW" : "BAL"),
+      hideW: state.mode === "sandbox" && state.teacherHideW
     };
   }
 
@@ -125,7 +147,7 @@
     '      <div id="qPromptEn"></div><div class="zh-block" id="qPromptZh"></div>',
     '      <div class="status-row"><span class="pill" id="statusPill">—</span><span class="pill warn" id="trapPill"></span></div>',
     '    </div></div>',
-    '    <div class="card"><svg id="simSvg" viewBox="0 0 760 320" xmlns="http://www.w3.org/2000/svg"></svg>',
+    '    <div class="card"><svg id="simSvg" viewBox="0 0 760 340" xmlns="http://www.w3.org/2000/svg"></svg>',
     '      <div class="inspector" style="margin-top:8px" id="inspBar"></div>',
     '      <div class="insp-detail" id="inspDetail"></div>',
     '    </div>',
@@ -185,7 +207,11 @@
       document.querySelectorAll(".mode-tab").forEach(function (b) { b.classList.toggle("on", b === btn); });
       if (state.mode === "explore" || state.mode === "guided") state.scenario = clone(pack.printed);
       if (state.mode === "practice") randomizePractice();
-      if (state.mode === "sandbox") state.sandbox = makeSandboxDefaults();
+      if (state.mode === "sandbox") {
+        state.sandbox = makeSandboxDefaults();
+        state.teacherHideW = false;
+        state.autoBalance = false;
+      }
       state.guidedStep = 1;
       state.guidedAnswers = {};
       state.exploreChoice = null;
@@ -208,52 +234,111 @@
     return left + (x / L) * (right - left);
   }
 
+  function updateTiltTarget(phys) {
+    state.tiltTarget = phys.dir === "CW" ? 5 : (phys.dir === "ACW" ? -5 : 0);
+    if (!state.tiltRaf) state.tiltRaf = requestAnimationFrame(stepSpring);
+  }
+  function stepSpring() {
+    var k = 0.18;
+    state.tilt += (state.tiltTarget - state.tilt) * k;
+    if (Math.abs(state.tiltTarget - state.tilt) < 0.05) {
+      state.tilt = state.tiltTarget;
+      state.tiltRaf = 0;
+    } else {
+      state.tiltRaf = requestAnimationFrame(stepSpring);
+    }
+    // Re-render SVG only (cheap path): call renderSvg with last phys via physics()
+    renderSvg(physics());
+  }
+
+  function hilite(id) {
+    return state.inspected === id ? ' filter="url(#glow)"' : "";
+  }
+
   function renderSvg(phys) {
     var L = phys.L;
-    var y = 150;
-    var tilt = phys.dir === "CW" ? 4 : (phys.dir === "ACW" ? -4 : 0);
+    var y = 155;
+    var tilt = state.tilt;
     var pivotX = pack.kind === "solveForce" ? mapX(0, L) : mapX(phys.xP != null ? phys.xP : 0, L);
-    if (pack.kind === "solveForce") pivotX = mapX(0, L); // visual left grip
     var parts = [];
-    parts.push('<defs><marker id="arrowDown" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#1f2933"/></marker></defs>');
-    parts.push('<text x="24" y="28" font-size="13" fill="#62748a">' + pack.id.toUpperCase() + ' · ' + pack.kind + '</text>');
+    parts.push('<defs>');
+    parts.push('<marker id="arrowDown" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#1f2933"/></marker>');
+    parts.push('<filter id="glow"><feDropShadow dx="0" dy="0" stdDeviation="2.2" flood-color="#1d4ed8" flood-opacity="0.85"/></filter>');
+    parts.push('</defs>');
+    parts.push('<text x="24" y="28" font-size="13" fill="#62748a">' + pack.id.toUpperCase() + ' · ' + (pack.body || pack.kind) + '</text>');
 
-    // plank group with slight tilt about pivot
-    parts.push('<g transform="rotate(' + tilt + ' ' + pivotX + ' ' + y + ')">');
-    var x0 = mapX(0, L), x1 = mapX(L, L);
-    parts.push('<rect x="' + x0 + '" y="' + (y - 8) + '" width="' + (x1 - x0) + '" height="16" rx="4" fill="#cbd5e1" stroke="#64748b"/>');
+    parts.push('<g transform="rotate(' + tilt.toFixed(2) + ' ' + pivotX + ' ' + y + ')">');
 
-    if (pack.kind === "netMoment") {
-      var xCg = mapX(phys.xCg, L), xF = mapX(L, L), xP = mapX(phys.xP, L);
-      // dimensions
-      parts.push(dim(x0, xP, y - 48, fmt(phys.xP) + ' ' + pack.lengthUnit));
-      parts.push(dim(xP, x1, y - 48, fmt(phys.dF) + ' ' + pack.lengthUnit));
-      parts.push(forceArrow(xCg, y, phys.W + ' ' + pack.forceUnit, '#0f766e'));
-      parts.push(forceArrow(xF, y, phys.F + ' ' + pack.forceUnit, '#b45309'));
-      parts.push('<text x="' + xCg + '" y="' + (y - 18) + '" text-anchor="middle" font-size="12" fill="#0f766e">C.G.</text>');
-    } else if (pack.kind === "solveForce") {
+    if (pack.kind === "solveForce") {
+      // Selfie stick: thin rod + phone block (NOT a plank/boy)
       var xF1 = mapX(0, L), xF2 = mapX(phys.dF2, L), xS = mapX(L / 2, L), xP = mapX(L, L);
-      parts.push(dim(xF1, xF2, y - 56, fmt(phys.dF2) + ' m'));
-      parts.push(dim(xF1, xP, y + 78, fmt(phys.L) + ' m'));
-      parts.push(forceArrow(xF1, y, 'F1 ↓', '#334155', 1));
-      parts.push(forceArrowUp(xF2, y, 'F2 ↑ ' + fmt(phys.F2) + ' N', '#1d4ed8'));
-      parts.push(forceArrow(xS, y, phys.Ws + ' N', '#0f766e'));
-      parts.push(forceArrow(xP, y, phys.Wp + ' N', '#b45309'));
-      parts.push('<text x="' + (xP + 8) + '" y="' + (y + 70) + '" font-size="12" fill="#64748b">phone</text>');
+      var x0 = xF1, x1 = xP;
+      parts.push('<rect x="' + x0 + '" y="' + (y - 4) + '" width="' + (x1 - x0) + '" height="8" rx="3" fill="#94a3b8" stroke="#475569"/>');
+      // phone at far end
+      parts.push('<rect x="' + (xP - 6) + '" y="' + (y - 22) + '" width="18" height="36" rx="3" fill="#1e293b" stroke="#0f172a"' + hilite("Wp") + '/>');
+      parts.push('<rect x="' + (xP - 2) + '" y="' + (y - 16) + '" width="10" height="16" rx="1" fill="#38bdf8"/>');
+      parts.push('<text x="' + (xP + 22) + '" y="' + (y - 8) + '" font-size="12" fill="#64748b">phone</text>');
+      // grip marks
+      parts.push('<rect x="' + (xF1 - 2) + '" y="' + (y - 10) + '" width="' + (xF2 - xF1 + 8) + '" height="20" rx="4" fill="#fde68a" fill-opacity="0.55" stroke="#b45309" stroke-dasharray="3 2"/>');
+      parts.push(dim(xF1, xF2, y - 58, fmt(phys.dF2) + ' m'));
+      parts.push(dim(xF1, xP, y + 86, fmt(phys.L) + ' m'));
+      parts.push(forceArrow(xF1, y, 'F₁ ↓', '#334155', 0.85, "F1"));
+      parts.push(forceArrowUp(xF2, y, 'F₂ ↑ ' + fmt(phys.F2) + ' N', '#1d4ed8', "F2"));
+      parts.push(forceArrow(xS, y, phys.Ws + ' N', '#0f766e', 1, "Ws"));
+      parts.push(forceArrow(xP, y, phys.Wp + ' N', '#b45309', 1, "Wp"));
+      parts.push('<text x="' + xS + '" y="' + (y - 18) + '" text-anchor="middle" font-size="11" fill="#0f766e">stick C.G.</text>');
+    } else if (pack.kind === "netMoment") {
+      var x0 = mapX(0, L), x1 = mapX(L, L);
+      var beamH = pack.printed.ruleTicks ? 14 : 16;
+      parts.push('<rect x="' + x0 + '" y="' + (y - beamH / 2) + '" width="' + (x1 - x0) + '" height="' + beamH + '" rx="3" fill="#cbd5e1" stroke="#64748b"/>');
+      if (pack.printed.ruleTicks) {
+        // meter-rule ticks every 10 cm
+        for (var cm = 0; cm <= 100; cm += 10) {
+          var xx = mapX(cm / 100 * L, L);
+          var major = cm % 50 === 0;
+          parts.push('<line x1="' + xx + '" y1="' + (y - beamH / 2) + '" x2="' + xx + '" y2="' + (y - beamH / 2 + (major ? 10 : 6)) + '" stroke="#475569" stroke-width="' + (major ? 1.6 : 1) + '"/>');
+          if (major) parts.push('<text x="' + xx + '" y="' + (y - beamH / 2 - 4) + '" text-anchor="middle" font-size="10" fill="#64748b">' + cm + '</text>');
+        }
+      }
+      var xCg = mapX(phys.xCg, L), xF = mapX(L, L), xPv = mapX(phys.xP, L);
+      // Print-style dims: left of P and right of P
+      var leftArm = phys.xP;
+      var rightArm = phys.L - phys.xP;
+      if (pack.printed.ruleTicks) {
+        parts.push(dim(x0, xPv, y - 52, Math.round(leftArm * 100) + ' cm'));
+        parts.push(dim(xPv, x1, y + 78, Math.round(rightArm * 100) + ' cm (= ' + fmt(rightArm) + ' m)'));
+      } else {
+        parts.push(dim(x0, xPv, y - 52, fmt(leftArm) + ' ' + pack.lengthUnit));
+        parts.push(dim(xPv, x1, y - 52, fmt(rightArm) + ' ' + pack.lengthUnit));
+      }
+      parts.push(forceArrow(xCg, y, phys.W + ' ' + pack.forceUnit, '#0f766e', 1, "W"));
+      parts.push(forceArrow(xF, y, phys.F + ' ' + pack.forceUnit, '#b45309', 1, "F"));
+      parts.push('<text x="' + xCg + '" y="' + (y - 18) + '" text-anchor="middle" font-size="12" fill="#0f766e">C.G.</text>');
+      // cm→m trap callout for Q7 when inspecting / guided mid steps
+      if (pack.printed.ruleTicks && (state.inspected === "F" || state.guidedStep >= 2)) {
+        parts.push('<rect x="' + ((xPv + xF) / 2 - 70) + '" y="' + (y + 96) + '" width="140" height="22" rx="6" fill="#ffedd5" stroke="#fdba74"/>');
+        parts.push('<text x="' + ((xPv + xF) / 2) + '" y="' + (y + 111) + '" text-anchor="middle" font-size="11" fill="#9a3412">30 cm = 0.3 m</text>');
+      }
     } else {
-      var xL = mapX(0, L), xP = mapX(phys.xP, L), xCg = mapX(phys.xCg, L), xR = mapX(L, L);
-      parts.push(dim(xL, xP, y - 48, 'ℓ/4'));
-      parts.push(dim(xL, xR, y + 78, 'ℓ'));
-      parts.push(forceArrow(xL, y, phys.F14 + ' N', '#0f766e'));
-      parts.push(forceArrow(xCg, y, 'W=' + fmt(phys.W) + ' N', '#1d4ed8'));
-      parts.push(forceArrow(xR, y, phys.F3 + ' N', '#b45309'));
+      // Q9 rod
+      var xL = mapX(0, L), xPv = mapX(phys.xP, L), xCg = mapX(phys.xCg, L), xR = mapX(L, L);
+      parts.push('<rect x="' + xL + '" y="' + (y - 7) + '" width="' + (xR - xL) + '" height="14" rx="3" fill="#cbd5e1" stroke="#64748b"/>');
+      parts.push(dim(xL, xPv, y - 52, 'ℓ/4'));
+      parts.push(dim(xL, xR, y + 86, 'ℓ'));
+      parts.push(forceArrow(xL, y, phys.F14 + ' N', '#0f766e', 1, "F14"));
+      var wLabel = phys.hideW ? '?' : ('W=' + fmt(phys.W) + ' N');
+      parts.push(forceArrow(xCg, y, wLabel, '#1d4ed8', 1, "W"));
+      parts.push(forceArrow(xR, y, phys.F3 + ' N', '#b45309', 1, "F3"));
+      parts.push('<text x="' + xCg + '" y="' + (y - 18) + '" text-anchor="middle" font-size="11" fill="#1d4ed8">C.G. (ℓ/2)</text>');
     }
     parts.push('</g>');
 
-    // pivot / hand support
+    // pivot / hand support (fixed, not tilting with beam excessively — still under pivot)
     if (pack.kind === "solveForce") {
-      parts.push('<ellipse cx="' + mapX(phys.dF2 / 2, L) + '" cy="' + (y + 36) + '" rx="28" ry="16" fill="#fde68a" stroke="#b45309"/>');
-      parts.push('<text x="' + mapX(phys.dF2 / 2, L) + '" y="' + (y + 40) + '" text-anchor="middle" font-size="11">hand</text>');
+      var hx = mapX(phys.dF2 / 2, L);
+      parts.push('<ellipse cx="' + hx + '" cy="' + (y + 42) + '" rx="32" ry="18" fill="#fde68a" stroke="#b45309"/>');
+      parts.push('<text x="' + hx + '" y="' + (y + 46) + '" text-anchor="middle" font-size="11" font-weight="700">hand</text>');
+      parts.push('<text x="' + hx + '" y="' + (y + 72) + '" text-anchor="middle" font-size="11" fill="#64748b">moments about F₁</text>');
     } else {
       var px = mapX(phys.xP, L);
       parts.push('<polygon points="' + px + ',' + y + ' ' + (px - 18) + ',' + (y + 36) + ' ' + (px + 18) + ',' + (y + 36) + '" fill="#93c5fd" stroke="#1d4ed8"/>');
@@ -277,16 +362,18 @@
       '<path d="M ' + xB + ' ' + (y - 5) + ' L ' + xB + ' ' + (y + 5) + '" stroke="#94a3b8"/>' +
       '<text x="' + mid + '" y="' + (y - 8) + '" text-anchor="middle" font-size="12" fill="#475569">' + label + '</text>';
   }
-  function forceArrow(x, y, label, color, scale) {
+  function forceArrow(x, y, label, color, scale, id) {
     scale = scale || 1;
     var len = 54 * scale;
-    return '<line x1="' + x + '" y1="' + (y + 10) + '" x2="' + x + '" y2="' + (y + 10 + len) + '" stroke="' + color + '" stroke-width="2.4" marker-end="url(#arrowDown)"/>' +
-      '<text x="' + (x + 8) + '" y="' + (y + 36) + '" font-size="12" font-weight="700" fill="' + color + '">' + label + '</text>';
+    var hi = id && state.inspected === id ? ' filter="url(#glow)"' : "";
+    return '<g' + hi + '><line x1="' + x + '" y1="' + (y + 10) + '" x2="' + x + '" y2="' + (y + 10 + len) + '" stroke="' + color + '" stroke-width="2.4" marker-end="url(#arrowDown)"/>' +
+      '<text x="' + (x + 8) + '" y="' + (y + 36) + '" font-size="12" font-weight="700" fill="' + color + '">' + label + '</text></g>';
   }
-  function forceArrowUp(x, y, label, color) {
-    return '<line x1="' + x + '" y1="' + (y - 10) + '" x2="' + x + '" y2="' + (y - 64) + '" stroke="' + color + '" stroke-width="2.4"/>' +
+  function forceArrowUp(x, y, label, color, id) {
+    var hi = id && state.inspected === id ? ' filter="url(#glow)"' : "";
+    return '<g' + hi + '><line x1="' + x + '" y1="' + (y - 10) + '" x2="' + x + '" y2="' + (y - 64) + '" stroke="' + color + '" stroke-width="2.4"/>' +
       '<polygon points="' + x + ',' + (y - 68) + ' ' + (x - 6) + ',' + (y - 56) + ' ' + (x + 6) + ',' + (y - 56) + '" fill="' + color + '"/>' +
-      '<text x="' + (x + 8) + '" y="' + (y - 40) + '" font-size="12" font-weight="700" fill="' + color + '">' + label + '</text>';
+      '<text x="' + (x + 8) + '" y="' + (y - 40) + '" font-size="12" font-weight="700" fill="' + color + '">' + label + '</text></g>';
   }
 
   function renderMeters(phys) {
@@ -296,30 +383,50 @@
     el.mAcwVal.textContent = fmt(phys.acw) + " " + pack.momentUnit;
     el.mCwVal.textContent = fmt(phys.cw) + " " + pack.momentUnit;
     if (phys.kind === "netMoment") {
-      el.eqBox.innerHTML = 'M<sub>ACW</sub> = ' + fmt(phys.W) + '×' + fmt(phys.dW) + ' = <b>' + fmt(phys.acw) + '</b> ' + pack.momentUnit + '<br>' +
-        'M<sub>CW</sub> = ' + fmt(phys.F) + '×' + fmt(phys.dF) + ' = <b>' + fmt(phys.cw) + '</b> ' + pack.momentUnit + '<br>' +
-        'Resultant = ' + fmt(Math.abs(phys.net)) + ' ' + pack.momentUnit + ' ' + (phys.dir === "BAL" ? "balanced" : (phys.dir === "ACW" ? "anti-clockwise" : "clockwise"));
+      var cgEq = phys.cgSide === "left"
+        ? ('M<sub>ACW</sub> = ' + fmt(phys.W) + '×' + fmt(phys.dW) + ' = <b>' + fmt(phys.acw) + '</b> ' + pack.momentUnit)
+        : ('M<sub>CW</sub>(weight) = ' + fmt(phys.W) + '×' + fmt(phys.dW) + ' = <b>' + fmt(phys.W * phys.dW) + '</b>');
+      el.eqBox.innerHTML = cgEq + '<br>' +
+        'M<sub>CW</sub>(end) = ' + fmt(phys.F) + '×' + fmt(phys.dF) + ' = <b>' + fmt(phys.F * phys.dF) + '</b> ' + pack.momentUnit + '<br>' +
+        'Resultant = <b>' + fmt(Math.abs(phys.net)) + ' ' + pack.momentUnit + ' ' +
+        (phys.dir === "BAL" ? "balanced" : (phys.dir === "ACW" ? "anti-clockwise" : "clockwise")) + '</b>';
     } else if (phys.kind === "solveForce") {
-      el.eqBox.innerHTML = fmt(phys.Ws) + '(' + fmt(phys.L/2) + ')+' + fmt(phys.Wp) + '(' + fmt(phys.L) + ') = F<sub>2</sub>(' + fmt(phys.dF2) + ')<br>' +
+      el.eqBox.innerHTML = fmt(phys.Ws) + '(' + fmt(phys.L / 2) + ')+' + fmt(phys.Wp) + '(' + fmt(phys.L) + ') = F<sub>2</sub>(' + fmt(phys.dF2) + ')<br>' +
         fmt(phys.cw) + ' = F<sub>2</sub>×' + fmt(phys.dF2) + '<br>' +
-        'F<sub>2</sub> = <b>' + fmt(phys.F2req) + '</b> N' + (Math.abs(phys.F2req - 19.25) < 1e-6 ? ' ≈ <b>19.3 N</b> (printed option B)' : '');
+        'F<sub>2</sub> = <b>' + approxPrintF2(phys.F2req) + '</b> N' +
+        (Math.abs(phys.F2req - 19.25) < 1e-6 ? ' <span class="zh">(印刷選項 B)</span>' : '');
     } else {
+      var wShow = phys.hideW ? '?' : fmt(phys.W);
       el.eqBox.innerHTML = '14(ℓ/4) = W(ℓ/4)+3(3ℓ/4)<br>' +
-        'ACW ' + fmt(phys.acw) + ' vs CW ' + fmt(phys.cw) + '<br>' +
+        'ACW ' + fmt(phys.acw) + ' vs CW ' + fmt(phys.cw) + ' (W=' + wShow + ')<br>' +
         'Equilibrium ⇒ W = <b>' + fmt(phys.Wreq) + '</b> N';
     }
   }
 
   function statusFor(phys) {
+    if (phys.kind === "netMoment") {
+      // Printed Q6/Q7: beam held horizontal; report net moment, not free-fall tilt jargon only.
+      if (phys.dir === "BAL") {
+        el.statusPill.className = "pill ok";
+        el.statusPill.textContent = "Net moment 0 ⚖ 合力矩為 0";
+      } else if (phys.dir === "ACW") {
+        el.statusPill.className = "pill bad";
+        el.statusPill.textContent = "Net ↺ ACW " + fmt(Math.abs(phys.net)) + " " + pack.momentUnit + " 合力矩逆時針";
+      } else {
+        el.statusPill.className = "pill bad";
+        el.statusPill.textContent = "Net ↻ CW " + fmt(Math.abs(phys.net)) + " " + pack.momentUnit + " 合力矩順時針";
+      }
+      return;
+    }
     if (phys.dir === "BAL") {
       el.statusPill.className = "pill ok";
       el.statusPill.textContent = "Balanced ⚖ 平衡";
     } else if (phys.dir === "ACW") {
       el.statusPill.className = "pill bad";
-      el.statusPill.textContent = "Tilts Left ↺ ACW (" + fmt(Math.abs(phys.net)) + " " + pack.momentUnit + ") 向左傾";
+      el.statusPill.textContent = "Net ↺ ACW (" + fmt(Math.abs(phys.net)) + " " + pack.momentUnit + ") 逆時針淨矩";
     } else {
       el.statusPill.className = "pill bad";
-      el.statusPill.textContent = "Tilts Right ↻ CW (" + fmt(Math.abs(phys.net)) + " " + pack.momentUnit + ") 向右傾";
+      el.statusPill.textContent = "Net ↻ CW (" + fmt(Math.abs(phys.net)) + " " + pack.momentUnit + ") 順時針淨矩";
     }
   }
 
@@ -332,14 +439,14 @@
       ];
     } else if (phys.kind === "solveForce") {
       chips = [
-        { id: "F2", label: "F2 " + fmt(phys.F2) + " N" },
+        { id: "F2", label: "F₂ " + fmt(phys.F2) + " N" },
         { id: "Ws", label: "Stick " + fmt(phys.Ws) + " N" },
         { id: "Wp", label: "Phone " + fmt(phys.Wp) + " N" }
       ];
     } else {
       chips = [
         { id: "F14", label: "14 N" },
-        { id: "W", label: "W " + fmt(phys.W) + " N" },
+        { id: "W", label: phys.hideW ? "W ?" : ("W " + fmt(phys.W) + " N") },
         { id: "F3", label: "3 N" }
       ];
     }
@@ -356,19 +463,22 @@
     });
     var detail = "Click a force to read its lever arm and moment. <span class=\"zh\">點選力以顯示力臂與力矩。</span>";
     if (state.inspected === "W" && phys.kind === "netMoment") {
-      detail = "Beam weight ↺ ACW · d = " + fmt(phys.dW) + " m · Moment = " + fmt(phys.W) + " × " + fmt(phys.dW) + " = <b>" + fmt(phys.acw) + "</b> " + pack.momentUnit;
+      var sense = phys.cgSide === "left" ? "↺ ACW" : "↻ CW";
+      detail = "Beam/rule weight " + sense + " · d = " + fmt(phys.dW) + " m · Moment = " + fmt(phys.W) + " × " + fmt(phys.dW) + " = <b>" + fmt(phys.W * phys.dW) + "</b> " + pack.momentUnit;
+      if (pack.printed.ruleTicks) detail += " <span class=\"zh\">（先 cm→m）</span>";
     } else if (state.inspected === "F" && phys.kind === "netMoment") {
-      detail = "End force ↻ CW · d = " + fmt(phys.dF) + " m · Moment = " + fmt(phys.F) + " × " + fmt(phys.dF) + " = <b>" + fmt(phys.cw) + "</b> " + pack.momentUnit;
+      detail = "End force ↻ CW · d = " + fmt(phys.dF) + " m · Moment = " + fmt(phys.F) + " × " + fmt(phys.dF) + " = <b>" + fmt(phys.F * phys.dF) + "</b> " + pack.momentUnit;
+      if (pack.printed.ruleTicks) detail += " · tip: " + Math.round(phys.dF * 100) + " cm = " + fmt(phys.dF) + " m";
     } else if (state.inspected === "F2") {
-      detail = "F2 ↺ about F1 · d = " + fmt(phys.dF2) + " m · Moment = " + fmt(phys.F2) + " × " + fmt(phys.dF2) + " = <b>" + fmt(phys.acw) + "</b> N m";
+      detail = "F₂ ↑ about F₁ · d = " + fmt(phys.dF2) + " m · Moment = " + fmt(phys.F2) + " × " + fmt(phys.dF2) + " = <b>" + fmt(phys.acw) + "</b> N m";
     } else if (state.inspected === "Ws") {
-      detail = "Stick weight about F1 · d = " + fmt(phys.L / 2) + " m · Moment = " + fmt(phys.Ws) + " × " + fmt(phys.L / 2) + " = <b>" + fmt(phys.Ws * phys.L / 2) + "</b> N m";
+      detail = "Stick weight about F₁ · d = " + fmt(phys.L / 2) + " m · Moment = " + fmt(phys.Ws) + " × " + fmt(phys.L / 2) + " = <b>" + fmt(r2(phys.Ws * phys.L / 2)) + "</b> N m";
     } else if (state.inspected === "Wp") {
-      detail = "Phone about F1 · d = " + fmt(phys.L) + " m · Moment = " + fmt(phys.Wp) + " × " + fmt(phys.L) + " = <b>" + fmt(phys.Wp * phys.L) + "</b> N m";
+      detail = "Phone about F₁ · d = " + fmt(phys.L) + " m · Moment = " + fmt(phys.Wp) + " × " + fmt(phys.L) + " = <b>" + fmt(r2(phys.Wp * phys.L)) + "</b> N m";
     } else if (state.inspected === "F14") {
       detail = "14 N ↺ ACW · d = ℓ/4 · Moment contribution 14(ℓ/4)";
     } else if (state.inspected === "W" && phys.kind === "solveWeight") {
-      detail = "Rod weight ↻ CW · d = ℓ/4 · Moment W(ℓ/4)";
+      detail = "Rod weight ↻ CW · d = ℓ/4 · Moment W(ℓ/4)" + (phys.hideW ? " · <b>hidden for exam mode</b>" : "");
     } else if (state.inspected === "F3") {
       detail = "3 N ↻ CW · d = 3ℓ/4 · Moment 3(3ℓ/4)";
     }
@@ -377,16 +487,21 @@
 
   function renderExplore(phys) {
     var html = '<h2>Explore <span class="zh">自由探索</span></h2>';
-    html += '<p style="margin:0 0 8px;color:#62748a;font-size:13px">Printed defaults loaded. Adjust in Sandbox; here check the MCQ. <span class="zh-block">已載入印刷預設；可到 Sandbox 調參，此處核對 MCQ。</span></p>';
-    html += '<label class="check"><input type="checkbox" id="chkR"' + (state.showReaction ? " checked" : "") + '> Show pivot reaction R <span class="zh">顯示支點反作用力 R</span></label>';
+    html += '<p style="margin:0 0 8px;color:#62748a;font-size:13px">Printed defaults loaded. Use the trial control, then check the MCQ. <span class="zh-block">已載入印刷預設；可調試探值後核對 MCQ。</span></p>';
+    if (pack.kind !== "solveForce") {
+      html += '<label class="check"><input type="checkbox" id="chkR"' + (state.showReaction ? " checked" : "") + '> Show pivot reaction R <span class="zh">顯示支點反作用力 R</span></label>';
+    }
     if (pack.kind === "solveWeight") {
       html += sliderRow("exploreW", "Trial W (N)", state.scenario.W, 0, 20, 0.5);
     }
     if (pack.kind === "solveForce") {
-      html += '<div class="feedback info">Required F2 ≈ <b>' + fmt(phys.F2req) + '</b> N (matches option B 19.3 N). <span class="zh">所需 F2 ≈ ' + fmt(phys.F2req) + ' N，對應選項 B。</span></div>';
+      var trial = state.scenario.F2Trial != null ? state.scenario.F2Trial : phys.F2req;
+      html += sliderRow("exploreF2", "Trial F₂ (N)", trial, 0, 40, 0.1);
+      html += '<div class="feedback info">Required F₂ = <b>' + approxPrintF2(phys.F2req) + '</b> N (option B). <span class="zh">所需 F₂ 對應選項 B。</span></div>';
     }
     if (pack.kind === "netMoment") {
-      html += '<div class="feedback info">Resultant = <b>' + fmt(Math.abs(phys.net)) + " " + pack.momentUnit + " " + (phys.dir === "ACW" ? "ACW" : (phys.dir === "CW" ? "CW" : "0")) + '</b></div>';
+      html += '<div class="feedback info">Resultant = <b>' + fmt(Math.abs(phys.net)) + " " + pack.momentUnit + " " + (phys.dir === "ACW" ? "ACW" : (phys.dir === "CW" ? "CW" : "0")) + '</b>' +
+        '<span class="zh-block">印刷題假設水平支撐；此為對 P 的合力矩。</span></div>';
     }
     html += '<div class="mcq" style="margin-top:8px">';
     pack.options.forEach(function (opt) {
@@ -398,19 +513,35 @@
     if (state.exploreChoice) {
       html += state.exploreChoice === pack.answerLetter
         ? '<div class="feedback ok">Correct — matches ANS / solutions.js. <span class="zh">正確，與 ANS 一致。</span></div>'
-        : '<div class="feedback bad">Not yet — revisit lever arms from the pivot. <span class="zh">未正確，請由支點重力量力臂。</span></div>';
+        : '<div class="feedback bad">Not yet — ' + pack.trapEn + ' <span class="zh-block">' + pack.trapZh + '</span></div>';
     }
     html += '<div class="btn-row"><button type="button" class="btn" id="btnResetPrinted">Reset printed <span class="zh">還原印刷</span></button></div>';
     el.panelExplore.innerHTML = html;
     var chk = document.getElementById("chkR");
     if (chk) chk.addEventListener("change", function () { state.showReaction = chk.checked; renderAll(); });
     var sw = document.getElementById("exploreW");
-    if (sw) sw.addEventListener("input", function () { state.scenario.W = Number(sw.value); renderAll(); });
+    if (sw) sw.addEventListener("input", function () {
+      state.scenario.W = Number(sw.value);
+      var out = sw.parentElement.querySelector("output");
+      if (out) out.textContent = sw.value;
+      renderAll();
+    });
+    var sf = document.getElementById("exploreF2");
+    if (sf) sf.addEventListener("input", function () {
+      state.scenario.F2Trial = Number(sf.value);
+      var out = sf.parentElement.querySelector("output");
+      if (out) out.textContent = sf.value;
+      renderAll();
+    });
     el.panelExplore.querySelectorAll("[data-opt]").forEach(function (b) {
       b.addEventListener("click", function () { state.exploreChoice = b.getAttribute("data-opt"); renderAll(); });
     });
     var br = document.getElementById("btnResetPrinted");
-    if (br) br.addEventListener("click", function () { state.scenario = clone(pack.printed); state.exploreChoice = null; renderAll(); });
+    if (br) br.addEventListener("click", function () {
+      state.scenario = clone(pack.printed);
+      state.exploreChoice = null;
+      renderAll();
+    });
   }
 
   function sliderRow(id, label, val, min, max, step) {
@@ -431,6 +562,11 @@
         html += '<button type="button" data-opt="' + opt.id + '" class="' + cls + '"><b>' + opt.id + '.</b> ' + opt.en + "</button>";
       });
       html += "</div>";
+      if (state.exploreChoice) {
+        html += state.exploreChoice === pack.answerLetter
+          ? '<div class="feedback ok">Correct. <span class="zh">正確。</span></div>'
+          : '<div class="feedback bad">Try again — ' + pack.trapEn + '</div>';
+      }
     }
     html += '<div class="btn-row">';
     html += '<button type="button" class="btn" id="gPrev"' + (state.guidedStep === 1 ? " disabled" : "") + '>Back</button>';
@@ -448,8 +584,8 @@
   function randomizePractice() {
     state.practiceInput = "";
     state.practiceOk = null;
+    state.guidedAnswers = {};
     if (pack.kind === "netMoment") {
-      // keep geometry; scale forces to nearby integers with clean net
       var base = clone(pack.printed);
       var choices = pack.id === "q6"
         ? [{ W: 4, F: 2 }, { W: 5, F: 3 }, { W: 6, F: 2 }, { W: 3, F: 1 }]
@@ -457,30 +593,51 @@
       var pick = choices[Math.floor(Math.random() * choices.length)];
       base.W = pick.W; base.F = pick.F;
       state.scenario = base;
-      state._practiceAns = null; // computed live
     } else if (pack.kind === "solveForce") {
       var L = 0.7, dF2 = [0.08, 0.1, 0.12][Math.floor(Math.random() * 3)];
       var Ws = 1.5, Wp = 2.0;
-      state.scenario = { L: L, dF2: dF2, Ws: Ws, Wp: Wp, F2: (Ws * L / 2 + Wp * L) / dF2 };
+      state.scenario = { L: L, dF2: dF2, Ws: Ws, Wp: Wp, F2: r2((Ws * L / 2 + Wp * L) / dF2) };
     } else {
-      // Q9-like: keep ℓ ratios, vary end forces with integer W
       var pairs = [{ F14: 14, F3: 3, W: 5 }, { F14: 11, F3: 2, W: 5 }, { F14: 17, F3: 4, W: 5 }, { F14: 10, F3: 1, W: 7 }];
       var p = pairs[Math.floor(Math.random() * pairs.length)];
       state.scenario = { L: 1, xP: 0.25, F14: p.F14, F3: p.F3, W: p.W };
     }
   }
 
+  function liveWorkedLines(phys) {
+    if (phys.kind === "netMoment") {
+      return [
+        "Weight arm about P = " + fmt(phys.dW) + " m (" + (phys.cgSide === "left" ? "ACW" : "CW") + ").",
+        "End force arm = " + fmt(phys.dF) + " m (CW).",
+        "M_ACW = " + fmt(phys.acw) + " " + pack.momentUnit + "; M_CW = " + fmt(phys.cw) + " " + pack.momentUnit + ".",
+        "Resultant = " + fmt(Math.abs(phys.net)) + " " + pack.momentUnit + " " + (phys.dir === "ACW" ? "anti-clockwise" : (phys.dir === "CW" ? "clockwise" : "0")) + "."
+      ];
+    }
+    if (phys.kind === "solveForce") {
+      return [
+        "Moments about F₁ (F₁ arm = 0).",
+        fmt(phys.Ws) + "(" + fmt(phys.L / 2) + ")+" + fmt(phys.Wp) + "(" + fmt(phys.L) + ") = F₂(" + fmt(phys.dF2) + ")",
+        "F₂ = " + approxPrintF2(phys.F2req) + " N."
+      ];
+    }
+    return [
+      "Take moments about the pivot.",
+      phys.F14 + "(ℓ/4) = W(ℓ/4)+" + phys.F3 + "(3ℓ/4)",
+      "W = " + fmt(phys.Wreq) + " N."
+    ];
+  }
+
   function practiceAnswer(phys) {
     if (phys.kind === "netMoment") return { value: Math.abs(phys.net), dir: phys.dir, label: fmt(Math.abs(phys.net)) + " " + pack.momentUnit + " " + (phys.dir === "ACW" ? "ACW" : "CW") };
-    if (phys.kind === "solveForce") return { value: phys.F2req, label: fmt(phys.F2req) + " N" };
+    if (phys.kind === "solveForce") return { value: phys.F2req, label: approxPrintF2(phys.F2req) + " N" };
     return { value: phys.Wreq, label: fmt(phys.Wreq) + " N" };
   }
 
   function renderPractice(phys) {
     var ans = practiceAnswer(phys);
     var html = '<h2>Variation <span class="zh">變式挑戰</span></h2>';
-    html += '<p style="margin:0 0 8px;color:#62748a;font-size:13px">Same geometry family, fresh numbers. Enter the printed-style answer. <span class="zh-block">同族幾何、新數值；輸入答案。</span></p>';
-    html += '<div class="row"><label>Your answer</label><input type="number" id="pracIn" step="0.1" value="' + (state.practiceInput || "") + '"><span style="color:#8492a6;font-size:12px">' + (phys.kind === "netMoment" ? pack.momentUnit + " (+ dir in check)" : pack.forceUnit) + "</span></div>";
+    html += '<p style="margin:0 0 8px;color:#62748a;font-size:13px">Same geometry family, fresh numbers. Enter the answer. <span class="zh-block">同族幾何、新數值；輸入答案。</span></p>';
+    html += '<div class="row"><label>Your answer</label><input type="number" id="pracIn" step="0.1" value="' + (state.practiceInput || "") + '"><span style="color:#8492a6;font-size:12px">' + (phys.kind === "netMoment" ? pack.momentUnit + " (+ dir)" : pack.forceUnit) + "</span></div>";
     if (phys.kind === "netMoment") {
       html += '<div class="choice-pills" style="margin-bottom:8px">';
       html += '<button type="button" class="choice-pill' + (state.guidedAnswers.dir === "ACW" ? " ok" : "") + '" data-dir="ACW">↺ ACW</button>';
@@ -492,7 +649,7 @@
     if (state.practiceOk === true) html += '<div class="feedback ok">Correct: ' + ans.label + '</div>';
     if (state.practiceOk === false) html += '<div class="feedback bad">Not yet. Hint: ' + pack.trapEn + '</div>';
     if (state.practiceOk === "reveal") {
-      html += '<div class="feedback info">' + pack.worked.map(function (s, i) { return (i + 1) + ". " + s; }).join("<br>") + "</div>";
+      html += '<div class="feedback info">' + liveWorkedLines(phys).map(function (s, i) { return (i + 1) + ". " + s; }).join("<br>") + "</div>";
     }
     el.panelPractice.innerHTML = html;
     document.getElementById("pracIn").addEventListener("input", function (e) { state.practiceInput = e.target.value; });
@@ -515,59 +672,99 @@
     var html = '<h2>Sandbox Lab <span class="zh">自訂實驗</span></h2>';
     html += '<div class="btn-row"><button type="button" class="btn" id="sbReset">Q' + pack.id.slice(1) + ' 還原</button>';
     if (pack.kind !== "netMoment") html += '<button type="button" class="btn primary" id="sbBalance">Balance 一鍵平衡</button>';
+    if (pack.kind === "solveWeight") {
+      html += '<button type="button" class="btn' + (state.teacherHideW ? ' primary' : '') + '" id="sbHideW">' +
+        (state.teacherHideW ? 'Show W 顯示 W' : 'Hide W (exam) 隱藏 W') + '</button>';
+    }
     html += "</div>";
-    html += '<label class="check"><input type="checkbox" id="sbAuto"' + (state.autoBalance ? " checked" : "") + '> Auto-Balance <span class="zh">自動維持平衡</span></label>';
-    html += '<label class="check"><input type="checkbox" id="sbR"' + (state.showReaction ? " checked" : "") + '> Show pivot reaction R <span class="zh">顯示支點反作用力 R</span></label>';
+    if (!(pack.kind === "solveWeight" && state.teacherHideW)) {
+      html += '<label class="check"><input type="checkbox" id="sbAuto"' + (state.autoBalance ? " checked" : "") + '> Auto-Balance <span class="zh">自動維持平衡</span></label>';
+    }
+    if (pack.kind !== "solveForce") {
+      html += '<label class="check"><input type="checkbox" id="sbR"' + (state.showReaction ? " checked" : "") + '> Show pivot reaction R <span class="zh">顯示支點反作用力 R</span></label>';
+    }
     var sb = state.sandbox;
     if (pack.kind === "netMoment") {
       html += '<h3 style="font-size:13px;margin:10px 0 6px">Forces (' + pack.forceUnit + ')</h3>';
-      html += sliderRow("sbW", "Beam / rule weight", sb.W, pack.id === "q6" ? 1 : 0.5, pack.id === "q6" ? 10 : 8, pack.id === "q6" ? 0.5 : 0.5);
-      html += sliderRow("sbF", "End load", sb.F, pack.id === "q6" ? 0 : 0, pack.id === "q6" ? 8 : 10, 0.5);
+      html += sliderRow("sbW", "Beam / rule weight", sb.W, pack.id === "q6" ? 1 : 0.5, pack.id === "q6" ? 10 : 8, 0.5);
+      html += sliderRow("sbF", "End load", sb.F, 0, pack.id === "q6" ? 8 : 10, 0.5);
       html += '<h3 style="font-size:13px;margin:10px 0 6px">Positions (' + pack.lengthUnit + ')</h3>';
       html += sliderRow("sbL", "Length L", sb.L, pack.id === "q6" ? 2 : 0.8, pack.id === "q6" ? 6 : 1.2, pack.id === "q6" ? 0.5 : 0.05);
       html += sliderRow("sbP", "Pivot from left", sb.xP, 0.2, sb.L - 0.2, pack.id === "q6" ? 0.1 : 0.05);
+      html += '<p class="cap">Moving P past the midpoint correctly flips the weight\'s sense (ACW ↔ CW). <span class="zh">支點越过中點時，自重轉向會正確對調。</span></p>';
     } else if (pack.kind === "solveForce") {
-      html += sliderRow("sbF2", "F2 (N)", sb.F2, 0, 40, 0.1);
-      html += sliderRow("sbDF2", "F1–F2 distance (m)", sb.dF2, 0.05, 0.25, 0.01);
+      html += sliderRow("sbF2", "F₂ (N)", sb.F2, 0, 40, 0.1);
+      html += sliderRow("sbDF2", "F₁–F₂ distance (m)", sb.dF2, 0.05, 0.25, 0.01);
       html += sliderRow("sbWs", "Stick weight (N)", sb.Ws, 0.5, 3, 0.1);
       html += sliderRow("sbWp", "Phone weight (N)", sb.Wp, 0.5, 4, 0.1);
       html += sliderRow("sbL", "Stick length L (m)", sb.L, 0.4, 1.0, 0.05);
+      html += '<p class="cap">Keep F₁↓ / F₂↑ — this is a selfie stick + phone, not a plank. <span class="zh">保持 F₁↓／F₂↑；這是自拍棍＋手機，不是木板。</span></p>';
     } else {
-      html += sliderRow("sbW", "Rod weight W (N)", sb.W, 0, 20, 0.5);
+      if (!state.teacherHideW) html += sliderRow("sbW", "Rod weight W (N)", sb.W, 0, 20, 0.5);
+      else {
+        html += '<div class="feedback info">Exam mode: W is hidden. Balance or enter a trial after revealing. Required W = <b>' + fmt(phys.Wreq) + '</b> N once you check. <span class="zh-block">出題模式：已隱藏 W。</span></div>';
+        html += '<div class="row"><label>Trial W (N)</label><input type="number" id="sbTrialW" step="0.5" value=""><button type="button" class="btn" id="sbApplyTrial">Apply</button></div>';
+      }
       html += sliderRow("sb14", "Left force (N)", sb.F14, 1, 30, 1);
       html += sliderRow("sb3", "Right force (N)", sb.F3, 0, 20, 1);
-      html += '<p class="cap">Pivot fixed at ℓ/4; length shown in units of ℓ (L=1 means one ℓ). <span class="zh">支點固定在 ℓ/4；長度以 ℓ 為單位。</span></p>';
+      html += '<p class="cap">Pivot fixed at ℓ/4; length in units of ℓ. <span class="zh">支點固定在 ℓ/4；長度以 ℓ 為單位。</span></p>';
     }
     el.panelSandbox.innerHTML = html;
-    function bind(id, key, scale) {
+    function bind(id, key) {
       var node = document.getElementById(id);
       if (!node) return;
       node.addEventListener("input", function () {
-        state.sandbox[key] = Number(node.value) * (scale || 1);
+        state.sandbox[key] = Number(node.value);
         if (key === "L" && state.sandbox.xP != null) state.sandbox.xP = clamp(state.sandbox.xP, 0.2, state.sandbox.L - 0.2);
+        var out = node.parentElement.querySelector("output");
+        if (out) out.textContent = node.value;
         renderAll();
       });
       var out = node.parentElement.querySelector("output");
-      if (out) node.addEventListener("input", function () { out.textContent = node.value; });
       if (out) out.textContent = node.value;
     }
     bind("sbW", "W"); bind("sbF", "F"); bind("sbL", "L"); bind("sbP", "xP");
     bind("sbF2", "F2"); bind("sbDF2", "dF2"); bind("sbWs", "Ws"); bind("sbWp", "Wp");
     bind("sb14", "F14"); bind("sb3", "F3");
-    document.getElementById("sbReset").addEventListener("click", function () { state.sandbox = makeSandboxDefaults(); state.autoBalance = false; renderAll(); });
+    document.getElementById("sbReset").addEventListener("click", function () {
+      state.sandbox = makeSandboxDefaults();
+      state.autoBalance = false;
+      state.teacherHideW = false;
+      renderAll();
+    });
     var bal = document.getElementById("sbBalance");
     if (bal) bal.addEventListener("click", function () {
       var p = physics();
       if (p.kind === "solveForce") state.sandbox.F2 = p.F2req;
-      if (p.kind === "solveWeight") state.sandbox.W = Math.max(0, p.Wreq);
+      if (p.kind === "solveWeight") {
+        state.sandbox.W = Math.max(0, p.Wreq);
+        state.teacherHideW = false;
+      }
       renderAll();
     });
-    document.getElementById("sbAuto").addEventListener("change", function (e) { state.autoBalance = e.target.checked; renderAll(); });
-    document.getElementById("sbR").addEventListener("change", function (e) { state.showReaction = e.target.checked; renderAll(); });
+    var hideBtn = document.getElementById("sbHideW");
+    if (hideBtn) hideBtn.addEventListener("click", function () {
+      state.teacherHideW = !state.teacherHideW;
+      if (state.teacherHideW) state.autoBalance = false;
+      renderAll();
+    });
+    var trial = document.getElementById("sbApplyTrial");
+    if (trial) trial.addEventListener("click", function () {
+      var v = Number(document.getElementById("sbTrialW").value);
+      if (!isNaN(v)) {
+        state.sandbox.W = v;
+        state.teacherHideW = false;
+        renderAll();
+      }
+    });
+    var auto = document.getElementById("sbAuto");
+    if (auto) auto.addEventListener("change", function (e) { state.autoBalance = e.target.checked; renderAll(); });
+    var sbR = document.getElementById("sbR");
+    if (sbR) sbR.addEventListener("change", function (e) { state.showReaction = e.target.checked; renderAll(); });
   }
 
   function renderAll() {
-    if (state.autoBalance && state.mode === "sandbox") {
+    if (state.autoBalance && state.mode === "sandbox" && !state.teacherHideW) {
       var probe = physics();
       if (probe.kind === "solveWeight") state.sandbox.W = Math.max(0, r1(probe.Wreq));
       if (probe.kind === "solveForce") state.sandbox.F2 = probe.F2req;
@@ -577,6 +774,7 @@
     el.panelGuided.classList.toggle("hidden", state.mode !== "guided");
     el.panelPractice.classList.toggle("hidden", state.mode !== "practice");
     el.panelSandbox.classList.toggle("hidden", state.mode !== "sandbox");
+    updateTiltTarget(phys);
     renderSvg(phys);
     renderMeters(phys);
     statusFor(phys);
@@ -586,6 +784,9 @@
     if (state.mode === "practice") renderPractice(phys);
     if (state.mode === "sandbox") renderSandbox(phys);
   }
+
+  // Seed explore trial F2 for selfie stick at printed required value
+  if (pack.kind === "solveForce") state.scenario.F2Trial = pack.printed.F2;
 
   renderAll();
 })();

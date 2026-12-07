@@ -37,14 +37,14 @@ and nothing physics is authored there.
 
 `books/catalog.json` decides what the site shows. Physics only:
 
-| code | title | form |
-|---|---|---|
-| phy11 | Projectile Motion | S4 |
-| phy06-force2 | Force II | S4 |
-| spem02 | Electric Circuits | S5 |
-| jpfm08 | Moment of force | S4 |
-| spem05 | Magnetic force on current-carrying wires | S5 |
-| jpwm01 | Nature of waves | S4 |
+| code | title | form | status | pages / Qs | `widgets.js` | `embeds` | `media` | `endPages` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `phy11` | Projectile Motion | S4 | live | 10p / 20 | `q6, q14` | — | 4 | — |
+| `phy06-force2` | Force II | S4 | live | 16p / 35 | `q9, q18, q35` | — | 4 | — |
+| `spem02` | Electric Circuits | S5 | live | 20p / 58 | `q2, q3, q6, q9, q16, q19, q20, q32, q36, q41, q46, q56` | — | 9 | — |
+| `jpfm08` | Moment of force | S4 | live | 16p / 32 | `q1, q2, p1, q26, q30, q32` | `q3, q4, q11` | 7 | — |
+| `spem05` | Magnetic force on current-carrying wires | S5 | draft | 12p / 19 | `q3, q4, q10, q11, q12, q13, q16, q17, q18, q19` | p3 tab | 2 | `commutator` |
+| `jpwm01` | Nature of waves | S4 | live | 17p / 36 | `q22, q26` | p1×2, p4, p8 tabs | 2 | — |
 
 A code belongs to this repository when it starts with `phy`, `spem`, `jpfm` or `jpwm`.
 Anything else in the catalogue is a mistake. **`node tools/qa/check_subject.mjs` fails on it.**
@@ -156,5 +156,48 @@ repository.
 `docs/topics/consistency.md` was deliberately **not** copied: it is a generated report over
 every book of the old combined tree, and it lists the 15 frozen maths books as
 "CODE NOT IN LIST". That is the maths tidy-up, not this repository's business.
+
+---
+
+## 8. Reader & Engine Feature Map (`engine/`)
+
+| Module | Capability | Notes |
+| --- | --- | --- |
+| `engine/viewer/answers.js` | Step-by-step KaTeX working, MC answer square/ring, answer cards, page cuts (`space`), `canGraphic(id)` | Combines `hasGraphic(id) || hasEmbed(id)` |
+| `engine/viewer/links.js` | Interactive review links from question stem keywords to worked lines | Styled by `--reason: #1f5fbf` |
+| `engine/viewer/panel.js` + `engine/widgets/kit.js` | Slide-out graphic drawer (`#graphic`) for `books/<id>/widgets.js` | Loaded when `hasGraphic(id)` and no `embed` overrides `id` |
+| `engine/viewer/embed.js` | Full-panel `.embed-modal` iframe host for `/explainers/` | Opens from margin `.emb-btn` (`at`) or question graphic button (`q`) |
+| `engine/viewer/media.js` | Inline Manim `.mp4` + frame-0 poster overlays on printed concept panels | Optional `"widget"` link beside ▶ |
+| `engine/viewer/guide.js` | Worked-solution walkthrough videos (`book.json "guides"`) | Film icon on `.ctl` strip |
+| `engine/ink/` (`ink.js`, `render.js`, `ruler.js`, `shapes.js`) | IndexedDB Apple Pencil ink, geometric shapes, translucent straight-edge ruler (`ruler.js`) | Keyed by `book.json` `storage` |
+| `engine/viewer/endpages.js` + `engine/deck/` | Post-chapter summary sheets and landscape flashcard decks (`book.json "endPages"`) | Excluded from PDF export & ink |
+| `engine/export/export.js` | Client-side PDF export combining page JPEGs and saved ink | Uses `vendor/pdf-lib` |
+| `sw.js` | Offline PWA cache (`physics-ebooks-v<N>`) with byte-range `.mp4` slicing | Bump `CACHE` on reader/book/explainer releases only |
+
+## 9. Explainers Inventory (`/explainers/`)
+
+Catalog index: [`explainers/index.html`](explainers/index.html). Shared design tokens in [`engine/styles.css`](engine/styles.css): `--navy: #12326e`, `--ink: #163a86`, `--paper: #e9e4da`, `--surface: #fffdf9`, `--canvas: #fbf8f2`, `--red: #e00000`.  
+All embeds opened inside `.embed-modal` must satisfy `tools/qa/check_embed.mjs`: zero outer document overflow (`scrollH <= clientH + 1`, `scrollW <= clientW + 1`) at iPad `1180×820`.
+
+| Explainer Path | Book / Page | Trigger | Summary |
+| --- | --- | --- | --- |
+| `explainers/moment-balance/moment-balance.html` | `jpfm08` p3 | `q3` button | p5.js seesaw moment balance (`q3`, `q5` presets) |
+| `explainers/jpfm08-q4-moment/jpfm08-q4-moment.html` | `jpfm08` p3 | `q4` button | 4-mode interactive lab (`Explore`, `Step-by-Step`, `Variation`, `Sandbox` with SVG drag, Auto-Balance, Hide-W, EN/繁中, `is-embed` fit) |
+| `explainers/equilibrium-beam/equilibrium-beam.html` | `jpfm08` p5 | `q11` button | p5.js beam support reaction & equilibrium (`q11`) |
+| `explainers/couple/couple.html` | `jpfm08` p7 | Index link | p5.js couple torque independence from pivot |
+| `explainers/centroid-hang/centroid-hang.html` | `jpfm08` p7 | Index link | p5.js plumb-line centre-of-gravity experiment |
+| `explainers/spem05-force-factors/spem05-force-factors.html` | `spem05` p3 | Tab `[563.7, 107]` | Factors affecting magnetic force on wire |
+| `explainers/jpwm01-p01-3d/index.html` | `jpwm01` p1 | Tab `[566, 100]` | 3D wave particle oscillation demo |
+| `explainers/jpwm01-p01-longitudinal/jpwm01-p01-longitudinal.html` | `jpwm01` p1 | Tab `[558.3, 465.3]` | Longitudinal wave compression/rarefaction |
+| `explainers/jpwm01-p04-period/jpwm01-p04-period.html` | `jpwm01` p4 | Tab `[546.3, 367.7]` | Period & frequency wave simulation |
+| `explainers/jpwm01-p08-phase/jpwm01-p08-phase.html` | `jpwm01` p8 | Tab `[568, 400]` | Phase difference interactive graph |
+
+## 10. Recent Release & Cache Log
+
+| `sw.js` CACHE | Commit | Tag | Scope |
+| --- | --- | --- | --- |
+| `physics-ebooks-v205` | `da8066d` / `27cb258` | `pre-ruler-v205` | Ported translucent straight-edge ruler to `engine/ink/ruler.js` |
+| `physics-ebooks-v206` | `34727d8` | `pre-jpfm08-v206` | Added `explainers/jpfm08-q4-moment/jpfm08-q4-moment.html`, wired `q4` in `books/jpfm08/book.json` & `explainers/index.html` |
+
 
 

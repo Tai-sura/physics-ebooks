@@ -194,3 +194,25 @@ little more height because of the added lines.
   - This check is now part of the standing QA gate: see `docs/05-engine-notes.md` -> "Page numbers"
     and `.cursor/skills/build-ebook/SKILL.md` -> "6. QA". Run it on every book after any engine
     change and whenever a book's page images or `layout.json` are rebuilt.
+
+## Current Inventory & Interactive Updates (2026-12)
+
+- **Scale (`book.json`)**: 16 pages, 32 questions (`q1`–`q32`), 3 sections (`moment`, `principle`, `couples`).
+- **Inline `widgets.js` (`REGISTRY`)**: `q1`, `q2`, `p1`, `q26`, `q30`, `q32` (6 inline drawer graphics).
+- **Panel `media` films**: 7 MP4 + poster pairs across p1, p3, p5, p7, p10 (`q25`), p15 (`q31`).
+- **Full-panel `embeds`**:
+  - `q3` (p3): `explainers/moment-balance/moment-balance.html`
+  - `q4` (p3): `explainers/jpfm08-q4-moment/jpfm08-q4-moment.html` (added `34727d8`, `CACHE v206`, tag `pre-jpfm08-v206`)
+  - `q11` (p5): `explainers/equilibrium-beam/equilibrium-beam.html`
+
+### Q4 Explainer Notes (`explainers/jpfm08-q4-moment/jpfm08-q4-moment.html`)
+
+- **Architecture**: Single-file, zero-dependency HTML/CSS/SVG/JS; matches `engine/styles.css` warm-paper/navy palette and auto-enables `body.is-embed` when inside an `<iframe>` or `?embed=1` (fixed `100vh` flex shell with internal column scrolling so `tools/qa/check_embed.mjs` passes with zero outer document scroll).
+- **4 Interactive Modes**:
+  1. **Explore**: Weight slider (`100–1500 N`), `±50 N` nudges, MCQ diagnostic feedback for `A (350 N)` / `B (500 N)` / `C (700 N)` / `D (1400 N)`, pivot-anchored lever-arm ruler, `1 m vs 1.5 m` trap overlay, pivot reaction `R`, and light-plank toggle.
+  2. **Step-by-Step**: 4-step scaffolded problem solving (turning directions → distances from pivot → moment equation → solve `W`).
+  3. **Variation**: Clean-integer variation generator with balance test, streak counter, and misconception diagnosis.
+  4. **Sandbox**: Full general lever lab supporting **Uniform Plank** (C.G. locked at `L/2`, automatic ACW/CW flip when pivot crosses midpoint) and **Free Distances**, 6 force/distance sliders, **Auto-Balance** lock, direct horizontal SVG pointer dragging, and **Hide W** teacher mode.
+- **Bilingual**: Topbar toggle between `EN + 繁中` and `EN Only`.
+- **Entry points**: Question graphic button on `q4` (`books/jpfm08/book.json` `"embeds"`) and card in `explainers/index.html`.
+

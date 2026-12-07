@@ -198,6 +198,18 @@ All embeds opened inside `.embed-modal` must satisfy `tools/qa/check_embed.mjs`:
 | --- | --- | --- | --- |
 | `physics-ebooks-v205` | `da8066d` / `27cb258` | `pre-ruler-v205` | Ported translucent straight-edge ruler to `engine/ink/ruler.js` |
 | `physics-ebooks-v206` | `34727d8` | `pre-jpfm08-v206` | Added `explainers/jpfm08-q4-moment/jpfm08-q4-moment.html`, wired `q4` in `books/jpfm08/book.json` & `explainers/index.html` |
+| docs-only (no cache bump) | `6c34d4b` | — | Added `AGENTS.md`; `REPO.md` catalogue/engine/explainer inventory; `docs/chapters/jpfm08.md` Q4 notes |
+
+**Live verification of `v206` — 2026-12-07 (HKT), measured on the published site**
+
+| Check | Result |
+| --- | --- |
+| Live `sw.js` | 2,749 B, md5 `DB23B5A4A3D17722BD87BC8BC523C359`, `CACHE = PREFIX + "v206"` |
+| `check_live.mjs jpfm08 --expect-cache physics-ebooks-v206` | **OK** — status `live`, reader/layout/solutions all `200` |
+| `check_embed.mjs jpfm08` | **PASS** — 3 embeds (`q3`, `q4`, `q11`), iframe scroll `1148x729 / 1148x729` (zero overflow) at iPad 1180×820 |
+| Live explainer asset | `explainers/jpfm08-q4-moment/jpfm08-q4-moment.html` → `200` |
+| Tag `pre-jpfm08-v206` | lightweight, peeled commit `34727d8a4f2ac77fcade1d394aff66f71c8cba34` (matches the widget commit) |
+| Local `deploy-phy11` | fast-forwarded `f635e58` → `6c34d4b`, worktree clean |
 
 
 

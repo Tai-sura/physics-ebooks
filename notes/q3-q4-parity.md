@@ -7,7 +7,7 @@ Q3 explainer (`explainers/jpfm08-q3-moment/`) forks the Q4 sandbox chrome (true-
 - Auto-Balance / Snap / Teacher-hide target **F** (not W).
 - ADR-0006 rules kept: world-vertical forces; LoA/arms outside rotating `plankGroup`; button wording **d sinθ**.
 
-q5 stays on `explainers/moment-balance/moment-balance.html` (optional `?q=5`).
+q5 moved to `explainers/jpfm08-q5-moment/` (Q3-family chrome; see `notes/q5-q4-parity.md`). Old `moment-balance/` kept for other callers.
 
 
 ## Boot / click-smoke（必做）

@@ -1,6 +1,6 @@
 # Explainer click-smoke（防「掣完全沒反應」）
 
-適用：`explainers/**/*.html` 大型 inline script（尤其 JPFM08 Q3／Q4／往後 fork）。
+適用：`explainers/**/*.html` 大型 inline script（尤其 JPFM08 Q3／Q4／Q5／往後 fork）以及 `jpfm08-moment-lab` 入口（Q6–Q9）。
 
 ## 失敗模式（已見／可預見）
 
@@ -43,3 +43,10 @@ Fork Q4→Qn：**改完先跑呢條，再開 PR**。唔好等「請上線」先�
 - ADR-0007
 - `notes/q3-q4-parity.md`
 - Q4 PR #5；Q3 typo fix PR（本分支）
+
+### Lab entries (Q6–Q9)
+
+```bash
+node tools/qa/check_explainer_boot.mjs explainers/jpfm08-q6-moment/jpfm08-q6-moment.html
+```
+Checker loads packs.js+lab.js, asserts `#btnDsin` + mode-tab listeners.

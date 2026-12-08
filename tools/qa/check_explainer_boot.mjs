@@ -55,19 +55,55 @@ else ok("no el.fooel.foo concat typos");
 if (!/<\/script>/i.test(html)) bad("missing </script>");
 else ok("has </script>");
 
-const scriptMatch = html.match(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/i);
-if (!scriptMatch) bad("no inline <script> found");
-else ok(`inline script ${scriptMatch[1].length} chars`);
+const isLab = /jpfm08-moment-lab\/lab\.js/i.test(html) || /MOMENT_LAB_Q/i.test(html);
+const htmlDir = path.dirname(htmlPath);
 
-const KEY_IDS = [
-  "btnSbUniform",
-  "btnSbFree",
-  "btnSbReset",
-  "btnDsin",
-  "btnSbSnapW",
-  "chkSbDsin",
-  "btnLang",
-];
+let scriptMatch = html.match(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/i);
+let labPacksSrc = null;
+let labJsSrc = null;
+if (isLab) {
+  const srcs = [...html.matchAll(/<script[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)].map((m) => m[1]);
+  labPacksSrc = srcs.find((s) => /packs\.js$/i.test(s));
+  labJsSrc = srcs.find((s) => /lab\.js$/i.test(s));
+  if (!labJsSrc) bad("lab page missing lab.js script src");
+  else ok(`lab entry scripts: ${srcs.join(", ")}`);
+  // Source concat-typo gate on shared lab sources too
+  for (const rel of [labPacksSrc, labJsSrc].filter(Boolean)) {
+    const abs = path.resolve(htmlDir, rel);
+    if (!fs.existsSync(abs)) {
+      bad(`missing lab source ${rel}`);
+      continue;
+    }
+    const src = fs.readFileSync(abs, "utf8");
+    const c2 = [...src.matchAll(concatRe)].map((m) => m[0]);
+    if (c2.length) bad(`concat typo in ${rel}: ${[...new Set(c2)].join(", ")}`);
+    else ok(`no concat typos in ${path.basename(rel)}`);
+  }
+  // Build combined boot script: inline Q id + packs + lab
+  const qInline = scriptMatch ? scriptMatch[1] : 'window.MOMENT_LAB_Q="q6";';
+  const packsTxt = labPacksSrc ? fs.readFileSync(path.resolve(htmlDir, labPacksSrc), "utf8") : "";
+  const labTxt = labJsSrc ? fs.readFileSync(path.resolve(htmlDir, labJsSrc), "utf8") : "";
+  scriptMatch = { 1: qInline + "\n" + packsTxt + "\n" + labTxt };
+  ok(`lab combined script ${scriptMatch[1].length} chars`);
+} else if (!scriptMatch) {
+  bad("no inline <script> found");
+} else {
+  ok(`inline script ${scriptMatch[1].length} chars`);
+}
+
+const KEY_IDS = isLab
+  ? ["btnDsin", "app"]
+  : [
+      "btnSbUniform",
+      "btnSbFree",
+      "btnSbReset",
+      "btnDsin",
+      "btnSbSnapW",
+      "chkSbDsin",
+      "btnLang",
+    ];
+
+let ingestHtmlForBoot = null;
 
 function makeStubEl(id) {
   const listeners = [];
@@ -154,6 +190,16 @@ function makeStubEl(id) {
         .forEach((c) => classSet.add(c));
     },
   });
+  let _html = "";
+  Object.defineProperty(el, "innerHTML", {
+    get() {
+      return _html;
+    },
+    set(v) {
+      _html = String(v || "");
+      if (typeof ingestHtmlForBoot === "function") ingestHtmlForBoot(el, _html);
+    },
+  });
   return el;
 }
 
@@ -167,6 +213,54 @@ if (scriptMatch) {
   for (const id of ids) byId[id] = makeStubEl(id);
 
   // Prefer real SVG-ish stubs for createElementNS consumers
+  ingestHtmlForBoot = function (host, htmlStr) {
+    const s = String(htmlStr || "");
+    for (const m of s.matchAll(/\bid=["']([^"']+)["']/g)) {
+      const el = makeStubEl(m[1]);
+      byId[m[1]] = el;
+      el.ownerDocument = stubDoc;
+    }
+    // class tokens on elements that also have id
+    for (const m of s.matchAll(/<([a-zA-Z0-9]+)([^>]*?)>/g)) {
+      const attrs = m[2];
+      const idM = /\bid=["']([^"']+)["']/.exec(attrs);
+      const classM = /\bclass=["']([^"']+)["']/.exec(attrs);
+      if (!idM) continue;
+      const el = byId[idM[1]] || makeStubEl(idM[1]);
+      byId[idM[1]] = el;
+      el.ownerDocument = stubDoc;
+      if (classM) el.className = classM[1];
+      const dm = /\bdata-mode=["']([^"']+)["']/.exec(attrs);
+      if (dm) el.dataset.mode = dm[1];
+      const dl = /\bdata-lang=["']([^"']+)["']/.exec(attrs);
+      if (dl) el.dataset.lang = dl[1];
+    }
+    // Also register class-only buttons by synthesizing ids
+    let anon = 0;
+    for (const m of s.matchAll(/<(button|div|span)([^>]*class=["']([^"']+)["'][^>]*)>/gi)) {
+      const attrs = m[2];
+      if (/\bid=/.test(attrs)) continue;
+      const classes = m[3].split(/\s+/).filter(Boolean);
+      const id = `anon-${m[1]}-${anon++}`;
+      const el = makeStubEl(id);
+      el.className = classes.join(" ");
+      const dm = /\bdata-mode=["']([^"']+)["']/.exec(attrs);
+      if (dm) {
+        el.dataset.mode = dm[1];
+        el.getAttribute = (k) => (k === "data-mode" ? dm[1] : (k in el.attributes ? el.attributes[k] : null));
+      }
+      const dl = /\bdata-lang=["']([^"']+)["']/.exec(attrs);
+      if (dl) {
+        el.dataset.lang = dl[1];
+        const prev = el.getAttribute.bind(el);
+        el.getAttribute = (k) => (k === "data-lang" ? dl[1] : prev(k));
+      }
+      byId[id] = el;
+      el.ownerDocument = stubDoc;
+      el._classes = new Set(classes);
+    }
+  }
+
   const stubDoc = {
     getElementById(id) {
       if (!byId[id]) byId[id] = makeStubEl(id);
@@ -174,9 +268,20 @@ if (scriptMatch) {
     },
     querySelector(sel) {
       const m = /^#([\w-]+)$/.exec(sel);
-      return m ? this.getElementById(m[1]) : null;
+      if (m) return this.getElementById(m[1]);
+      const all = this.querySelectorAll(sel);
+      return all[0] || null;
     },
-    querySelectorAll() {
+    querySelectorAll(sel) {
+      const s = String(sel || "");
+      if (s.startsWith(".")) {
+        const cls = s.slice(1).split(/[\s.>:#[]/)[0];
+        return Object.values(byId).filter((el) => el.classList && el.classList.contains(cls));
+      }
+      if (s.startsWith("#")) {
+        const el = this.getElementById(s.slice(1));
+        return el ? [el] : [];
+      }
       return [];
     },
     createElement(tag) {
@@ -270,17 +375,31 @@ if (scriptMatch) {
     }
   }
 
-  for (const id of KEY_IDS) {
-    const el = byId[id];
-    const clicks = (el?.listeners || []).filter((l) => l.type === "click" || l.type === "change" || l.type === "input");
-    if (!el) bad(`missing stub el #${id}`);
-    else if (clicks.length === 0 && id !== "chkSbDsin") {
-      // chk may use change; still count any
-      const any = el.listeners.length;
-      if (!any) bad(`#${id} has 0 listeners after boot (wire aborted?)`);
-      else ok(`#${id} listeners=${any}`);
-    } else {
-      ok(`#${id} listeners=${el.listeners.length}`);
+  if (isLab) {
+    const dsin = byId["btnDsin"];
+    if (!dsin) bad("lab missing #btnDsin after boot");
+    else if (!(dsin.listeners || []).length) bad("#btnDsin has 0 listeners after lab boot");
+    else ok(`#btnDsin listeners=${dsin.listeners.length}`);
+    const modeTabs = Object.values(byId).filter((el) => el.classList && el.classList.contains("mode-tab"));
+    const wired = modeTabs.filter((el) => (el.listeners || []).length > 0);
+    if (wired.length < 4) bad(`lab mode-tab listeners wired=${wired.length} (expected >=4)`);
+    else ok(`lab mode-tabs wired=${wired.length}`);
+    const langs = Object.values(byId).filter((el) => el.classList && el.classList.contains("lang-btn"));
+    const langWired = langs.filter((el) => (el.listeners || []).length > 0);
+    if (langWired.length < 1) bad("lab lang-btn listeners missing");
+    else ok(`lab lang-btns wired=${langWired.length}`);
+  } else {
+    for (const id of KEY_IDS) {
+      const el = byId[id];
+      const clicks = (el?.listeners || []).filter((l) => l.type === "click" || l.type === "change" || l.type === "input");
+      if (!el) bad(`missing stub el #${id}`);
+      else if (clicks.length === 0 && id !== "chkSbDsin") {
+        const any = el.listeners.length;
+        if (!any) bad(`#${id} has 0 listeners after boot (wire aborted?)`);
+        else ok(`#${id} listeners=${any}`);
+      } else {
+        ok(`#${id} listeners=${el.listeners.length}`);
+      }
     }
   }
 }
@@ -342,6 +461,31 @@ async function runChrome() {
     const page = await browser.newPage();
     page.on("pageerror", (e) => pageErrors.push(String(e)));
     await page.goto(`${base}${urlPath}`, { waitUntil: "networkidle0", timeout: 60000 });
+    if (isLab) {
+      await page.waitForSelector("#btnDsin", { timeout: 15000 });
+      const beforeLab = await page.evaluate(() => ({
+        dsin: document.getElementById("btnDsin")?.getAttribute("aria-pressed"),
+        modeOn: document.querySelector(".mode-tab.on")?.getAttribute("data-mode"),
+      }));
+      await page.evaluate(() => document.getElementById("btnDsin")?.click());
+      await page.evaluate(() => document.querySelector('.mode-tab[data-mode="sandbox"]')?.click());
+      await page.evaluate(() => document.querySelector('.mode-tab[data-mode="explore"]')?.click());
+      const afterLab = await page.evaluate(() => ({
+        dsin: document.getElementById("btnDsin")?.getAttribute("aria-pressed"),
+        modeOn: document.querySelector(".mode-tab.on")?.getAttribute("data-mode"),
+        err: window.__bootErr || null,
+      }));
+      if (pageErrors.length) bad(`lab pageerrors: ${pageErrors.slice(0, 5).join(" | ")}`);
+      else ok("lab chrome pageerrors=0");
+      if (beforeLab.dsin === afterLab.dsin) {
+        // still OK if aria flipped via class
+        const on = await page.evaluate(() => document.getElementById("btnDsin")?.classList.contains("on"));
+        if (!on && afterLab.dsin !== "true") bad("lab #btnDsin click did not toggle");
+        else ok("lab #btnDsin toggled");
+      } else ok(`lab #btnDsin aria ${beforeLab.dsin}→${afterLab.dsin}`);
+      console.log("lab chrome", { beforeLab, afterLab });
+      return;
+    }
     await page.waitForSelector("#btnSbUniform", { timeout: 15000 });
 
     const before = await page.evaluate(() => {

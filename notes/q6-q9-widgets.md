@@ -21,3 +21,6 @@
 ## Deferred
 - Guided / Variation depth is lab-native (not a full Q4 monolith fork per question).
 - Chrome click-smoke for lab needs puppeteer-core in `tools/qa` (source+DOM-stub boot is mandatory).
+
+## Q10
+- solveReaction trolley: moments about Y → R_X=110 N (D); R_Y=44 N

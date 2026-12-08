@@ -1,4 +1,4 @@
-/* Question packs for jpfm08 Q6–Q9 moment lab. Numbers locked to solutions.js / ANS. */
+/* Question packs for jpfm08 Q6–Q10 moment lab. Numbers locked to solutions.js / ANS. */
 window.MOMENT_LAB_PACKS = {
   q6: {
     id: "q6",
@@ -147,5 +147,43 @@ window.MOMENT_LAB_PACKS = {
     ],
     trapEn: "Cancel ℓ throughout; the weight acts at the midpoint (ℓ/2), which is ℓ/4 to the right of the pivot — not at the pivot.",
     trapZh: "ℓ 可約去；杆重作用於中點 ℓ/2，即支點右側 ℓ/4，不是在支點上。"
+  },
+  q10: {
+    id: "q10",
+    page: 4,
+    kind: "solveReaction",
+    body: "trolley",
+    titleEn: "Moment of Force — Supermarket Trolley (Q10)",
+    titleZh: "力矩平衡互動模擬：超市手推車",
+    promptEn: "A supermarket trolley rests on wheels X and Y 0.7 m apart. Loaded weight 154 N; centre of gravity G is 0.5 m horizontally from Y. Find the reaction at wheel X.",
+    promptZh: "超市手推車輪距 X–Y 為 0.7 m；載重後總重 154 N，重心 G 距 Y 水平 0.5 m。求輪 X 所受地面反作用力。",
+    forceUnit: "N",
+    momentUnit: "N m",
+    lengthUnit: "m",
+    answerLetter: "D",
+    options: [
+      { id: "A", en: "44 N", zh: "44 N" },
+      { id: "B", en: "62 N", zh: "62 N" },
+      { id: "C", en: "92 N", zh: "92 N" },
+      { id: "D", en: "110 N", zh: "110 N" }
+    ],
+    // G is 0.5 m from Y → 0.2 m from X. Moments about Y: R_X(0.7)=154(0.5) ⇒ R_X=110 N; R_Y=44 N.
+    printed: { L: 0.7, dGY: 0.5, W: 154, RX: 110 },
+    signsNoteEn: "Take moments about Y so R_Y has no moment. Weight left of Y → ACW; R_X upward at X → CW. Vertical: R_X + R_Y = W.",
+    signsNoteZh: "對 Y 取矩使 R_Y 力矩為 0。G 在 Y 左側向下 → 逆時針；X 處向上 R_X → 順時針。鉛直：R_X + R_Y = W。",
+    worked: [
+      "Take moments about wheel Y (R_Y arm = 0).",
+      "R_X(0.7) = 154(0.5)",
+      "R_X = 77 / 0.7 = 110 N → D.",
+      "Vertical force balance: R_Y = 154 − 110 = 44 N (option A is R_Y, not R_X)."
+    ],
+    workedZh: [
+      "對輪 Y 取矩（R_Y 力臂 = 0）。",
+      "R_X(0.7)=154(0.5)",
+      "R_X=77/0.7=110 N → D。",
+      "鉛直力平衡：R_Y=154−110=44 N（選 A 是 R_Y，不是 R_X）。"
+    ],
+    trapEn: "Option A (44 N) is the reaction at Y, not X. Do not swap which wheel you take moments about.",
+    trapZh: "選 A（44 N）是輪 Y 的反作用力，不是 X。取矩支點不要搞錯。"
   }
 };

@@ -553,91 +553,130 @@
     margin: 0;
   }
 
-  .meter-rows {
+  /* Opposing moment compare bar (same metaphor as explainers/moment-balance seesaw):
+     blue ACW bar grows LEFT from the centre spine, amber CW bar grows RIGHT.
+     Both halves share one scale = max(ACW, CW), so equal moments give equal lengths. */
+  .cmp-bar {
+    --cmp-blue: #2f6fbf;
+    --cmp-amber: #b47a17;
+    --cmp-spine: #3a3832;
+    --cmp-base: #d8d2c6;
+    --cmp-ink2: #63635a;
+    --cmp-green: #2e7d5b;
+    --cmp-red: #b03c2c;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 2px;
+    padding: 2px 4px 0;
   }
 
-  .meter-row {
-    display: grid;
-    grid-template-columns: 128px minmax(0, 1fr) 86px;
-    align-items: center;
-    gap: 10px;
-  }
-
-  @media (max-width: 520px) {
-    .meter-row {
-      grid-template-columns: 102px minmax(0, 1fr) 74px;
-      gap: 6px;
-    }
-  }
-
-  .meter-lbl {
-    font-size: 12px;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    gap: 5px;
-  }
-
-  .meter-lbl.acw { color: var(--ink); }
-  .meter-lbl.cw { color: var(--amber-text); }
-
-  .meter-track {
-    height: 18px;
-    background: var(--slider-bg);
-    border: 1px solid var(--border-warm);
-    border-radius: 999px;
+  .cmp-labels,
+  .cmp-plot {
     position: relative;
-    overflow: hidden;
-    display: flex;
+    margin: 0 4px;
   }
 
-  .meter-track.balanced {
-    box-shadow: 0 0 0 2px rgba(29, 138, 74, 0.26);
-    border-color: var(--ok-border);
-  }
-
-  .meter-fill-acw {
-    height: 100%;
-    background: linear-gradient(90deg, #2557b8, var(--ink));
-    transition: width 0.22s ease;
-    border-radius: 999px 0 0 999px;
-  }
-
-  .meter-fill-cw-plank {
-    height: 100%;
-    background: #f59e0b;
-    transition: width 0.22s ease;
-  }
-
-  .meter-fill-cw-right {
-    height: 100%;
-    background: #d97706;
-    border-left: 1px solid rgba(255, 255, 255, 0.65);
-    transition: width 0.22s ease;
-  }
-
-  .target-line {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 2px;
-    border-left: 2px dashed rgba(18, 50, 110, 0.55);
-    pointer-events: none;
-    z-index: 2;
-  }
-
-  .meter-val {
-    font-size: 13px;
-    font-weight: 700;
-    text-align: right;
+  .cmp-labels {
+    height: 20px;
+    font-size: 12.5px;
+    line-height: 20px;
     font-variant-numeric: tabular-nums;
   }
 
-  .meter-val.acw { color: var(--ink); }
-  .meter-val.cw { color: var(--amber-text); }
+  .cmp-lbl {
+    position: absolute;
+    top: 0;
+    white-space: nowrap;
+    font-weight: 500;
+    transition: left 0.22s ease, right 0.22s ease;
+  }
+
+  /* Labels sit at the OUTER end of each bar (as in moment-balance), and are
+     clamped by JS so they never run off the edge or cross the centre spine. */
+  .cmp-lbl.acw { color: var(--cmp-blue); left: 0; }
+  .cmp-lbl.cw { color: var(--cmp-amber); right: 0; }
+
+  .cmp-plot {
+    height: 40px;
+  }
+
+  .cmp-labels { order: 1; }
+  .cmp-plot { order: 2; }
+  .cmp-caption { order: 3; }
+  .cmp-state { order: 4; }
+
+  .cmp-baseline {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 1px;
+    background: var(--cmp-base);
+  }
+
+  .cmp-side {
+    position: absolute;
+    top: 10px;
+    bottom: 10px;
+    width: calc(50% - 1.5px);
+    display: flex;
+  }
+
+  .cmp-side-acw { right: calc(50% + 1.5px); justify-content: flex-end; }
+  .cmp-side-cw { left: calc(50% + 1.5px); justify-content: flex-start; }
+
+  .cmp-fill {
+    height: 100%;
+    width: 0%;
+    transition: width 0.22s ease;
+  }
+
+  .cmp-fill-acw { background: var(--cmp-blue); border-radius: 2px 0 0 2px; }
+  .cmp-fill-cw { background: var(--cmp-amber); border-radius: 0 2px 2px 0; }
+
+  .cmp-spine {
+    position: absolute;
+    left: 50%;
+    top: 1px;
+    bottom: 1px;
+    width: 3px;
+    margin-left: -1.5px;
+    background: var(--cmp-spine);
+    border-radius: 1px;
+    z-index: 2;
+  }
+
+  .cmp-caption {
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--cmp-ink2);
+    margin-top: 6px;
+  }
+
+  .cmp-state {
+    text-align: center;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--cmp-red);
+    min-height: 22px;
+    margin-top: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cmp-state.ok { color: var(--cmp-green); }
+
+  /* Bilingual: one language per line so the EN and 繁中 sentences never interleave mid-wrap */
+  body.bilingual .cmp-caption .cmp-en,
+  body.bilingual .cmp-state .cmp-en { display: block; }
+
+  /* Narrow card: labels pinned to the outer edges, below the bar (moment-balance narrow mode) */
+  .cmp-bar.narrow .cmp-plot { order: 1; }
+  .cmp-bar.narrow .cmp-labels { order: 2; margin-top: 4px; }
+  .cmp-bar.narrow .cmp-caption { order: 4; }
+  .cmp-bar.narrow .cmp-state { order: 5; }
+  .cmp-bar.narrow .cmp-lbl { transition: none; }
+  .cmp-bar.narrow .cmp-lbl.acw { left: 0 !important; }
+  .cmp-bar.narrow .cmp-lbl.cw { right: 0 !important; }
 
   .cw-breakdown {
     display: flex;
@@ -1123,13 +1162,6 @@
   }
 
   /* Sandbox Mode */
-  .meter-fill-acw-f1 {
-    height: 100%;
-    background: #3b82f6;
-    border-left: 1px solid rgba(255, 255, 255, 0.65);
-    transition: width 0.22s ease;
-  }
-
   .sandbox-toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -1467,25 +1499,19 @@
             </h2>
           </div>
 
-          <div class="meter-rows">
-            <div class="meter-row">
-              <div class="meter-lbl acw">↺ ACW <span class="zh">逆時針</span></div>
-              <div class="meter-track" id="trackAcw">
-                <div class="meter-fill-acw" id="fillAcw" style="width:50%;"></div>
-                <div class="meter-fill-acw-f1" id="fillAcwF1" style="width:0%;"></div>
-                <div class="target-line" id="targetLine" style="left:50%;"></div>
-              </div>
-              <div class="meter-val acw" id="valAcw">350 N m</div>
+          <div class="cmp-bar" id="cmpBar">
+            <div class="cmp-labels" id="cmpLabels">
+              <div class="cmp-lbl acw" id="cmpLblAcw">↺ ACW <span class="zh">逆時針</span> <span id="cmpValAcw">350 N m</span></div>
+              <div class="cmp-lbl cw" id="cmpLblCw"><span id="cmpValCw">350 N m</span> ↻ CW <span class="zh">順時針</span></div>
             </div>
-
-            <div class="meter-row">
-              <div class="meter-lbl cw">↻ CW <span class="zh">順時針</span></div>
-              <div class="meter-track" id="trackCw">
-                <div class="meter-fill-cw-plank" id="fillCwPlank" style="width:7%;"></div>
-                <div class="meter-fill-cw-right" id="fillCwRight" style="width:43%;"></div>
-              </div>
-              <div class="meter-val cw" id="valCw">350 N m</div>
+            <div class="cmp-plot" id="cmpPlot" role="img" aria-label="Counterclockwise vs clockwise moment compare bar">
+              <div class="cmp-baseline" aria-hidden="true"></div>
+              <div class="cmp-side cmp-side-acw"><div class="cmp-fill cmp-fill-acw" id="cmpFillAcw" style="width:100%;"></div></div>
+              <div class="cmp-side cmp-side-cw"><div class="cmp-fill cmp-fill-cw" id="cmpFillCw" style="width:100%;"></div></div>
+              <div class="cmp-spine" aria-hidden="true"></div>
             </div>
+            <div class="cmp-caption"><span class="cmp-en">Bar length = force × distance</span> <span class="zh">力矩條長度 = 力 × 距離</span></div>
+            <div class="cmp-state ok" id="cmpState" aria-live="polite"><span class="cmp-en">Balanced —— Clockwise = Counterclockwise = 350 N m</span> <span class="zh">平衡 —— 順時針 = 逆時針 = 350 N m</span></div>
           </div>
 
           <div class="cw-breakdown" id="cwBreakdown">
@@ -1995,15 +2021,15 @@
     inspDetail: document.getElementById("inspDetail"),
 
     // Moment meter & equation
-    trackAcw: document.getElementById("trackAcw"),
-    trackCw: document.getElementById("trackCw"),
-    fillAcw: document.getElementById("fillAcw"),
-    fillAcwF1: document.getElementById("fillAcwF1"),
-    targetLine: document.getElementById("targetLine"),
-    fillCwPlank: document.getElementById("fillCwPlank"),
-    fillCwRight: document.getElementById("fillCwRight"),
-    valAcw: document.getElementById("valAcw"),
-    valCw: document.getElementById("valCw"),
+    cmpBar: document.getElementById("cmpBar"),
+    cmpLabels: document.getElementById("cmpLabels"),
+    cmpLblAcw: document.getElementById("cmpLblAcw"),
+    cmpLblCw: document.getElementById("cmpLblCw"),
+    cmpValAcw: document.getElementById("cmpValAcw"),
+    cmpValCw: document.getElementById("cmpValCw"),
+    cmpFillAcw: document.getElementById("cmpFillAcw"),
+    cmpFillCw: document.getElementById("cmpFillCw"),
+    cmpState: document.getElementById("cmpState"),
     cwBreakdown: document.getElementById("cwBreakdown"),
     txtCwPlank: document.getElementById("txtCwPlank"),
     txtCwRight: document.getElementById("txtCwRight"),
@@ -2448,6 +2474,83 @@
     }
   }
 
+  // Opposing moment compare bar (moment-balance seesaw style):
+  // blue ACW extends left from the centre spine, amber CW extends right.
+  function renderCompareBar(phys) {
+    var acw = Math.max(0, phys.acw || 0);
+    var cw = Math.max(0, phys.cwTotal || 0);
+    var maxM = Math.max(acw, cw, 1e-6);
+    var fracAcw = acw / maxM;
+    var fracCw = cw / maxM;
+
+    el.cmpFillAcw.style.width = (fracAcw * 100).toFixed(2) + "%";
+    el.cmpFillCw.style.width = (fracCw * 100).toFixed(2) + "%";
+    el.cmpValAcw.textContent = fmt(phys.acw) + " N m";
+    el.cmpValCw.textContent = fmt(phys.cwTotal) + " N m";
+
+    // Status line under the bar (mirrors moment-balance wording); #statusPill on the diagram is unchanged
+    var netCW = phys.cwTotal - phys.acw;
+    el.cmpState.classList.toggle("ok", phys.balanced);
+    if (phys.balanced) {
+      el.cmpState.innerHTML =
+        '<span class="cmp-en">Balanced —— Clockwise = Counterclockwise = ' + fmt(phys.acw) + ' N m</span>' +
+        ' <span class="zh">平衡 —— 順時針 = 逆時針 = ' + fmt(phys.acw) + ' N m</span>';
+    } else if (netCW > 0) {
+      el.cmpState.innerHTML =
+        '<span class="cmp-en">Right side down (Clockwise larger by ' + fmt(netCW) + ' N m)</span>' +
+        ' <span class="zh">右邊下沉（順時針大 ' + fmt(netCW) + ' N m）</span>';
+    } else {
+      el.cmpState.innerHTML =
+        '<span class="cmp-en">Left side down (Counterclockwise larger by ' + fmt(-netCW) + ' N m)</span>' +
+        ' <span class="zh">左邊下沉（逆時針大 ' + fmt(-netCW) + ' N m）</span>';
+    }
+
+    cmpLastFracs.a = fracAcw;
+    cmpLastFracs.c = fracCw;
+    positionCompareLabels(fracAcw, fracCw);
+  }
+
+  // Place each label at the OUTER end of its bar; clamp so labels stay inside
+  // the row and never overlap across the centre spine. Narrow rows fall back to
+  // fixed outer-edge labels below the bar (moment-balance narrow mode).
+  function positionCompareLabels(fracAcw, fracCw) {
+    var row = el.cmpLabels;
+    var W = row.clientWidth;
+    if (!W) return;
+    var wA = el.cmpLblAcw.offsetWidth;
+    var wC = el.cmpLblCw.offsetWidth;
+    var gap = 12;
+    var narrow = (wA + wC + gap > W) || (W < 300);
+    el.cmpBar.classList.toggle("narrow", narrow);
+    if (narrow) {
+      el.cmpLblAcw.style.left = "";
+      el.cmpLblCw.style.right = "";
+      return;
+    }
+    var half = W / 2;
+    // outer end of the ACW bar (distance from left edge)
+    var endA = half - fracAcw * half;
+    var leftA = Math.min(endA, half - gap / 2 - wA);
+    leftA = Math.max(0, leftA);
+    // outer end of the CW bar (distance from right edge)
+    var endC = half - fracCw * half;
+    var rightC = Math.min(endC, half - gap / 2 - wC);
+    rightC = Math.max(0, rightC);
+    el.cmpLblAcw.style.left = leftA.toFixed(1) + "px";
+    el.cmpLblCw.style.right = rightC.toFixed(1) + "px";
+  }
+
+  var cmpLastFracs = { a: 1, c: 1 };
+  var cmpResizeQueued = false;
+  window.addEventListener("resize", function () {
+    if (cmpResizeQueued) return;
+    cmpResizeQueued = true;
+    requestAnimationFrame(function () {
+      cmpResizeQueued = false;
+      positionCompareLabels(cmpLastFracs.a, cmpLastFracs.c);
+    });
+  });
+
   // Render Moment Balance Bars & Synced Equation
   function renderMetersAndEquation(phys) {
     var sc = state.scenario;
@@ -2466,25 +2569,8 @@
       el.statusText.innerHTML = 'Tilts Left ↺ ACW (+' + fmt(-phys.netCW) + ' N m) <span class="zh">向左傾覆</span>';
     }
 
-    // Progress bars scaled against max(acw, cwTotal, 100) * 1.12
-    var maxScale = Math.max(phys.acw, phys.cwTotal, 100) * 1.12;
-    var pctAcwBoy = Math.min(100, (phys.acwBoy / maxScale) * 100);
-    var pctAcwF1 = Math.min(100 - pctAcwBoy, (phys.acwF1 / maxScale) * 100);
-    var pctCwPlank = Math.min(100, (phys.cwPlank / maxScale) * 100);
-    var pctCwRight = Math.min(100 - pctCwPlank, (phys.cwRight / maxScale) * 100);
-    var pctTarget = Math.min(99, (phys.cwTotal / maxScale) * 100);
-
-    el.fillAcw.style.width = pctAcwBoy.toFixed(1) + "%";
-    el.fillAcwF1.style.width = pctAcwF1.toFixed(1) + "%";
-    el.fillCwPlank.style.width = pctCwPlank.toFixed(1) + "%";
-    el.fillCwRight.style.width = pctCwRight.toFixed(1) + "%";
-    el.targetLine.style.left = pctTarget.toFixed(1) + "%";
-
-    el.trackAcw.classList.toggle("balanced", phys.balanced);
-    el.trackCw.classList.toggle("balanced", phys.balanced);
-
-    el.valAcw.textContent = fmt(phys.acw) + " N m";
-    el.valCw.textContent = fmt(phys.cwTotal) + " N m";
+    // Opposing compare bar: one shared scale = max(ACW, CW) so equal moments -> equal lengths
+    renderCompareBar(phys);
 
     if (phys.isSandbox) {
       var f1Tag = phys.dF1 < -0.001
@@ -3060,6 +3146,7 @@
     document.body.classList.toggle("bilingual", state.bilingual);
     el.btnLang.classList.toggle("on", state.bilingual);
     el.btnLang.textContent = state.bilingual ? "EN + 繁中" : "EN Only";
+    positionCompareLabels(cmpLastFracs.a, cmpLastFracs.c); // zh spans change label widths
   });
 
   // Mode tabs removed — sandbox only.

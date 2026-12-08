@@ -724,9 +724,16 @@
     {
       "page": 3,
       "q": "q3",
-      "title": "力矩平衡：蹺蹺板（q3、q5）",
-      "sub": "Moment balance",
-      "src": "explainers/moment-balance/moment-balance.html"
+      "title": "力矩平衡：蹺蹺板（q3）",
+      "sub": "Moment balance · Q3",
+      "src": "explainers/jpfm08-q3-moment/jpfm08-q3-moment.html"
+    },
+    {
+      "page": 3,
+      "q": "q5",
+      "title": "力矩平衡：蹺蹺板（q5）",
+      "sub": "Moment balance · Q5",
+      "src": "explainers/moment-balance/moment-balance.html?q=5"
     },
     {
       "page": 3,

@@ -771,6 +771,13 @@
       "src": "explainers/jpfm08-q9-moment/jpfm08-q9-moment.html"
     },
     {
+      "page": 4,
+      "q": "q10",
+      "title": "力矩：超市手推車（q10）",
+      "sub": "Moment of force · Q10",
+      "src": "explainers/jpfm08-q10-moment/jpfm08-q10-moment.html"
+    },
+    {
       "page": 5,
       "q": "q11",
       "title": "平衡條件：樑與支撐（q11）",

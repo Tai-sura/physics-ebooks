@@ -54,6 +54,9 @@
     if (pack.kind === "solveForce") {
       return { L: p.L, dF2: p.dF2, Ws: p.Ws, Wp: p.Wp, F2: p.F2 };
     }
+    if (pack.kind === "solveReaction") {
+      return { L: p.L, dGY: p.dGY, W: p.W, RX: p.RX };
+    }
     return { L: p.L, xP: p.xP, F14: p.F14, F3: p.F3, W: p.W };
   }
 
@@ -98,6 +101,11 @@
     }
     if (pack.kind === "netMoment") {
       balanceNetMoment(state.sandbox);
+      return;
+    }
+    if (pack.kind === "solveReaction") {
+      var probeR = physics();
+      state.sandbox.RX = r1(probeR.RXreq);
     }
   }
 
@@ -142,6 +150,31 @@
         kind: "solveForce", L: L, dF2: dF2, Ws: Ws, Wp: Wp,
         F2: F2, F2req: F2req, F1: F1, acw: acw, cw: cw, net: net,
         balanced: Math.abs(net) < 0.05, R: 0,
+        dir: net > 0.05 ? "CW" : (net < -0.05 ? "ACW" : "BAL")
+      };
+    }
+    if (pack.kind === "solveReaction") {
+      // Moments about Y (right wheel). G is dGY left of Y; X is L left of Y.
+      var L = src.L, dGY = src.dGY, W = src.W;
+      dGY = clamp(dGY, 0.05, Math.max(0.05, L - 0.05));
+      var xG = L - dGY; // from X
+      var RXreq = L > 1e-9 ? r2(W * dGY / L) : 0;
+      var RYreq = r2(W - RXreq);
+      var RX = src.RX != null ? src.RX : RXreq;
+      if (state.autoBalance && state.mode === "sandbox") {
+        RX = r1(RXreq);
+        state.sandbox.RX = RX;
+        state.sandbox.dGY = dGY;
+      }
+      var RY = r2(W - RX);
+      var acw = r2(W * dGY);   // weight about Y
+      var cw = r2(RX * L);     // R_X about Y
+      var net = r2(cw - acw);
+      return {
+        kind: "solveReaction", L: L, dGY: dGY, xG: xG, xP: L, W: W,
+        RX: RX, RY: RY, RXreq: RXreq, RYreq: RYreq,
+        acw: acw, cw: cw, net: net,
+        balanced: Math.abs(net) < 0.05, R: r2(RX + RY),
         dir: net > 0.05 ? "CW" : (net < -0.05 ? "ACW" : "BAL")
       };
     }
@@ -316,7 +349,8 @@
     var L = phys.L;
     var y = 155;
     var tilt = state.tilt;
-    var pivotX = pack.kind === "solveForce" ? mapX(0, L) : mapX(phys.xP != null ? phys.xP : 0, L);
+    var pivotX = pack.kind === "solveForce" ? mapX(0, L)
+      : (pack.kind === "solveReaction" ? mapX(L, L) : mapX(phys.xP != null ? phys.xP : 0, L));
     var parts = [];
     parts.push('<defs>');
     parts.push('<marker id="arrowDown" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#1f2933"/></marker>');
@@ -376,6 +410,41 @@
       }
       forceSpecs.push({ id: "W", localX: xCg, label: phys.W + " " + pack.forceUnit, color: "#0f766e", up: false, ansD: phys.dW });
       forceSpecs.push({ id: "F", localX: xF, label: phys.F + " " + pack.forceUnit, color: "#b45309", up: false, ansD: phys.dF });
+    } else if (pack.kind === "solveReaction") {
+      // Supermarket trolley — readable silhouette; wheels X (left) / Y (right)
+      var xX = mapX(0, L), xY = mapX(L, L), xG = mapX(phys.xG, L);
+      var groundY = y + 28;
+      var basketTop = y - 48;
+      var basketBot = y - 6;
+      parts.push('<path d="M ' + (xX - 18) + ' ' + basketBot +
+        ' L ' + (xX - 8) + ' ' + basketTop +
+        ' L ' + (xY + 10) + ' ' + basketTop +
+        ' L ' + (xY + 22) + ' ' + basketBot +
+        ' Z" fill="#dbe4f0" stroke="none"/>');
+      parts.push('<path d="M ' + (xX - 18) + ' ' + basketBot +
+        ' L ' + (xX - 8) + ' ' + basketTop +
+        ' L ' + (xY + 10) + ' ' + basketTop +
+        ' L ' + (xY + 22) + ' ' + basketBot +
+        ' Z" fill="none" stroke="#475569" stroke-width="2"/>');
+      parts.push('<line x1="' + (xX - 2) + '" y1="' + (basketTop + 10) + '" x2="' + (xY + 4) + '" y2="' + (basketTop + 10) + '" stroke="#94a3b8" stroke-width="1"/>');
+      parts.push('<line x1="' + (xX + 4) + '" y1="' + (basketTop + 22) + '" x2="' + (xY + 8) + '" y2="' + (basketTop + 22) + '" stroke="#94a3b8" stroke-width="1"/>');
+      parts.push('<path d="M ' + (xX - 8) + ' ' + basketTop + ' L ' + (xX - 36) + ' ' + (basketTop - 18) +
+        ' L ' + (xX - 44) + ' ' + (basketTop - 10) + '" fill="none" stroke="#334155" stroke-width="3" stroke-linecap="round"/>');
+      parts.push('<line x1="' + xX + '" y1="' + y + '" x2="' + xY + '" y2="' + y + '" stroke="#64748b" stroke-width="4" stroke-linecap="round"/>');
+      parts.push('<circle cx="' + xX + '" cy="' + groundY + '" r="16" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>');
+      parts.push('<circle cx="' + xX + '" cy="' + groundY + '" r="6" fill="#94a3b8"/>');
+      parts.push('<circle cx="' + xY + '" cy="' + groundY + '" r="16" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>');
+      parts.push('<circle cx="' + xY + '" cy="' + groundY + '" r="6" fill="#94a3b8"/>');
+      parts.push('<text x="' + xX + '" y="' + (groundY + 34) + '" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">X</text>');
+      parts.push('<text x="' + xY + '" y="' + (groundY + 34) + '" text-anchor="middle" font-size="13" font-weight="700" fill="#b45309">Y</text>');
+      parts.push('<line x1="40" y1="' + (groundY + 16) + '" x2="720" y2="' + (groundY + 16) + '" stroke="#94a3b8" stroke-width="2"/>');
+      parts.push('<circle cx="' + xG + '" cy="' + (y - 28) + '" r="5" fill="#0f766e" stroke="#fff" stroke-width="1.5"/>');
+      parts.push('<text x="' + xG + '" y="' + (y - 38) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e">G</text>');
+      parts.push(dim(xX, xY, groundY + 52, fmt(phys.L) + ' m'));
+      parts.push(dim(xG, xY, y + 58, fmt(phys.dGY) + ' m'));
+      forceSpecs.push({ id: "W", localX: xG, label: fmt(phys.W) + " N", color: "#0f766e", up: false, ansD: phys.dGY });
+      forceSpecs.push({ id: "RX", localX: xX, label: "R_X=" + fmt(phys.RX) + " N", color: "#1d4ed8", up: true, ansD: phys.L });
+      forceSpecs.push({ id: "RY", localX: xY, label: "R_Y=" + fmt(phys.RY) + " N", color: "#b45309", up: true, ansD: 0 });
     } else {
       // Q9 rod
       var xL = mapX(0, L), xPv = mapX(phys.xP, L), xCg = mapX(phys.xCg, L), xR = mapX(L, L);
@@ -430,6 +499,15 @@
       parts.push('<ellipse cx="' + hx + '" cy="' + (y + 42) + '" rx="32" ry="18" fill="#fde68a" stroke="#b45309"/>');
       parts.push('<text x="' + hx + '" y="' + (y + 46) + '" text-anchor="middle" font-size="11" font-weight="700">hand</text>');
       parts.push('<text x="' + hx + '" y="' + (y + 72) + '" text-anchor="middle" font-size="11" fill="#64748b">moments about F₁</text>');
+    } else if (pack.kind === "solveReaction") {
+      var xYcap = mapX(L, L);
+      parts.push('<text x="' + xYcap + '" y="28" text-anchor="end" font-size="12" fill="#64748b">moments about Y</text>');
+      if (phys.dir !== "BAL") {
+        parts.push('<text x="380" y="318" text-anchor="middle" font-size="12" fill="' + (phys.dir === "ACW" ? "#0f766e" : "#b45309") + '">' +
+          (phys.dir === "ACW" ? "↺ net ACW about Y (raise X)" : "↻ net CW about Y") + "</text>");
+      } else {
+        parts.push('<text x="380" y="318" text-anchor="middle" font-size="12" fill="#15803d">⚖ R_X(L)=W(d_GY) · balanced</text>');
+      }
     } else {
       var px = mapX(phys.xP, L);
       parts.push('<polygon points="' + px + "," + y + " " + (px - 18) + "," + (y + 36) + " " + (px + 18) + "," + (y + 36) + '" fill="#93c5fd" stroke="#1d4ed8"/>');
@@ -546,6 +624,12 @@
         fmt(phys.cw) + ' = F<sub>2</sub>×' + fmt(phys.dF2) + '<br>' +
         'F<sub>2</sub> = <b>' + approxPrintF2(phys.F2req) + '</b> N' +
         (Math.abs(phys.F2req - 19.25) < 1e-6 ? ' <span class="zh">(印刷選項 B)</span>' : '');
+    } else if (phys.kind === "solveReaction") {
+      el.eqBox.innerHTML = 'Take moments about Y:<br>' +
+        'R<sub>X</sub>(' + fmt(phys.L) + ') = ' + fmt(phys.W) + '(' + fmt(phys.dGY) + ')<br>' +
+        'R<sub>X</sub> = <b>' + fmt(phys.RXreq) + '</b> N' +
+        (Math.abs(phys.RXreq - 110) < 1e-6 ? ' <span class="zh">(印刷選項 D)</span>' : '') + '<br>' +
+        'R<sub>Y</sub> = W − R<sub>X</sub> = <b>' + fmt(phys.RYreq) + '</b> N · trial R<sub>X</sub>=' + fmt(phys.RX) + ' N';
     } else {
       var wShow = phys.hideW ? '?' : fmt(phys.W);
       el.eqBox.innerHTML = '14(ℓ/4) = W(ℓ/4)+3(3ℓ/4)<br>' +
@@ -594,6 +678,12 @@
         { id: "Ws", label: "Stick " + fmt(phys.Ws) + " N" },
         { id: "Wp", label: "Phone " + fmt(phys.Wp) + " N" }
       ];
+    } else if (phys.kind === "solveReaction") {
+      chips = [
+        { id: "W", label: "Weight " + fmt(phys.W) + " N" },
+        { id: "RX", label: "R_X " + fmt(phys.RX) + " N" },
+        { id: "RY", label: "R_Y " + fmt(phys.RY) + " N" }
+      ];
     } else {
       chips = [
         { id: "F14", label: "14 N" },
@@ -640,11 +730,23 @@
       detail = "Rod weight ↻ CW · d = ℓ/4 · Moment W(ℓ/4)" + (phys.hideW ? " · <b>hidden for exam mode</b>" : "");
     } else if (state.inspected === "F3") {
       detail = "3 N ↻ CW · d = 3ℓ/4 · Moment 3(3ℓ/4)";
+    } else if (state.inspected === "W" && phys.kind === "solveReaction") {
+      detail = "Weight ↺ ACW about Y · d = " + fmt(phys.dGY) + " m · Moment = " + fmt(phys.W) + " × " + fmt(phys.dGY) + " = <b>" + fmt(phys.acw) + "</b> N m";
+    } else if (state.inspected === "RX") {
+      detail = "R_X ↑ ↻ CW about Y · d = " + fmt(phys.L) + " m · Moment = " + fmt(phys.RX) + " × " + fmt(phys.L) + " = <b>" + fmt(phys.cw) + "</b> N m · required <b>" + fmt(phys.RXreq) + "</b> N";
+    } else if (state.inspected === "RY") {
+      detail = "R_Y ↑ at Y · arm about Y = 0 · vertical: R_Y = W − R_X = <b>" + fmt(phys.RY) + "</b> N (required " + fmt(phys.RYreq) + " N)";
     }
     el.inspDetail.innerHTML = detail;
   }
 
   function setTiltTarget(phys) {
+    // Trolley rests on both wheels — keep level; imbalance shown via meters / caption only.
+    if (pack.kind === "solveReaction") {
+      state.tiltTarget = 0;
+      state.tilt = 0;
+      return;
+    }
     state.tiltTarget = phys.dir === "CW" ? 5 : (phys.dir === "ACW" ? -5 : 0);
     if (!state.tiltRaf) state.tiltRaf = requestAnimationFrame(stepSpring);
   }
@@ -681,6 +783,12 @@
       wLive.innerHTML = 'Trial W = <b>' + fmt(phys.W) + '</b> N · required <b>' + fmt(phys.Wreq) +
         '</b> N · ' + (phys.balanced ? "⚖ balanced" : ("net " + phys.dir));
     }
+    var rxLive = document.getElementById("exploreRXLive");
+    if (rxLive && phys.kind === "solveReaction") {
+      rxLive.innerHTML = 'Required R_X = <b>' + fmt(phys.RXreq) + '</b> N · R_Y = <b>' + fmt(phys.RYreq) +
+        '</b> N · trial R_X=<b>' + fmt(phys.RX) + '</b> N · ' + (phys.balanced ? "⚖ balanced" : ("net " + phys.dir)) +
+        '. Printed: R_X(0.7)=154(0.5)⇒110 N. <span class="zh-block">印刷：對 Y 取矩得 R_X=110 N；R_Y=44 N。</span>';
+    }
   }
 
   function syncSliderOutputs() {
@@ -701,6 +809,8 @@
       if (sF && state.sandbox.F != null) sF.value = String(state.sandbox.F);
       var sP = document.getElementById("sbP");
       if (sP && state.sandbox.xP != null) sP.value = String(state.sandbox.xP);
+      var sRX = document.getElementById("sbRX");
+      if (sRX && state.sandbox.RX != null) sRX.value = String(state.sandbox.RX);
     }
     var phys = physics();
     setTiltTarget(phys);
@@ -751,9 +861,10 @@
       html += '<label class="check"><input type="checkbox" id="sbAuto"' + (state.autoBalance ? " checked" : "") + '> Auto-Balance' +
         (pack.kind === "netMoment" ? ' (solve end load) <span class="zh">自動維持平衡（調末端力）</span>' :
           (pack.kind === "solveForce" ? ' (solve F₂) <span class="zh">自動維持平衡</span>' :
-            ' (solve W) <span class="zh">自動維持平衡</span>')) + '</label>';
+            (pack.kind === "solveReaction" ? ' (solve R_X) <span class="zh">自動維持平衡（求 R_X）</span>' :
+              ' (solve W) <span class="zh">自動維持平衡</span>'))) + '</label>';
     }
-    if (pack.kind !== "solveForce") {
+    if (pack.kind !== "solveForce" && pack.kind !== "solveReaction") {
       html += '<label class="check"><input type="checkbox" id="sbR"' + (state.showReaction ? " checked" : "") + '> Show pivot reaction R <span class="zh">顯示支點反作用力 R</span></label>';
     }
     var sb = state.sandbox;
@@ -772,6 +883,15 @@
       html += sliderRow("sbWp", "Phone weight (N)", sb.Wp, 0.5, 4, 0.1);
       html += sliderRow("sbL", "Stick length L (m)", sb.L, 0.4, 1.0, 0.05);
       html += '<p class="cap">Keep F₁↓ / F₂↑ — this is a selfie stick + phone, not a plank. <span class="zh">保持 F₁↓／F₂↑；這是自拍棍＋手機，不是木板。</span></p>';
+    } else if (pack.kind === "solveReaction") {
+      html += '<h3 style="font-size:13px;margin:10px 0 6px">Load &amp; geometry</h3>';
+      html += sliderRow("sbW", "Total weight W (N)", sb.W, 40, 300, 2);
+      html += sliderRow("sbL", "Wheel span X–Y (m)", sb.L, 0.4, 1.2, 0.05);
+      html += sliderRow("sbDGY", "G from Y (m)", sb.dGY, 0.1, Math.max(0.15, sb.L - 0.1), 0.05);
+      html += '<h3 style="font-size:13px;margin:10px 0 6px">Reactions</h3>';
+      html += sliderRow("sbRX", "Trial R_X (N)", sb.RX, 0, 300, 1);
+      html += '<p class="cap" id="exploreRXLive">Required R_X = <b>' + fmt(phys.RXreq) + '</b> N · R_Y = <b>' + fmt(phys.RYreq) +
+        '</b> N. Printed: R_X(0.7)=154(0.5)⇒110 N. <span class="zh-block">印刷：對 Y 取矩得 R_X=110 N；R_Y=44 N。</span></p>';
     } else {
       if (!state.teacherHideW) html += sliderRow("sbW", "Rod weight W (N)", sb.W, 0, 20, 0.5);
       else {
@@ -809,6 +929,22 @@
     bind("sbW", "W"); bind("sbF", "F"); bind("sbL", "L"); bind("sbP", "xP");
     bind("sbF2", "F2"); bind("sbDF2", "dF2"); bind("sbWs", "Ws"); bind("sbWp", "Wp");
     bind("sb14", "F14"); bind("sb3", "F3");
+    bind("sbDGY", "dGY"); bind("sbRX", "RX");
+    if (pack.kind === "solveReaction") {
+      var sbLnode = document.getElementById("sbL");
+      if (sbLnode) {
+        sbLnode.addEventListener("input", function () {
+          state.sandbox.dGY = clamp(state.sandbox.dGY, 0.05, Math.max(0.05, state.sandbox.L - 0.05));
+          var dNode = document.getElementById("sbDGY");
+          if (dNode) {
+            dNode.max = String(Math.max(0.15, state.sandbox.L - 0.1));
+            dNode.value = String(state.sandbox.dGY);
+            var out = dNode.parentElement && dNode.parentElement.querySelector("output");
+            if (out) out.textContent = dNode.value;
+          }
+        });
+      }
+    }
     if (pack.kind === "netMoment" && state.autoBalance) {
       var lockF = document.getElementById("sbF");
       if (lockF) lockF.disabled = true;
@@ -820,6 +956,10 @@
     if (pack.kind === "solveWeight" && state.autoBalance && !state.teacherHideW) {
       var lockW = document.getElementById("sbW");
       if (lockW) lockW.disabled = true;
+    }
+    if (pack.kind === "solveReaction" && state.autoBalance) {
+      var lockRX = document.getElementById("sbRX");
+      if (lockRX) lockRX.disabled = true;
     }
     var resetBtn = document.getElementById("sbReset");
     if (resetBtn) resetBtn.addEventListener("click", function () {
@@ -839,6 +979,7 @@
           state.sandbox.W = Math.max(0, p.Wreq);
           state.teacherHideW = false;
         }
+        if (p.kind === "solveReaction") state.sandbox.RX = r1(p.RXreq);
       }
       renderAll();
     });

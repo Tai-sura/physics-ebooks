@@ -316,6 +316,14 @@ document.getElementById('p3').addEventListener('click', () => {
 document.getElementById('p5').addEventListener('click', () => {
   setState(500, 5, 300, 5);     // 10 m 樑、兩邊各 5 m；重的要移入 2 m（3 m）才平衡
 });
+// Deep-link: ?q=5 or #q5 opens the q5 preset (q3 page now has its own explainer)
+(function () {
+  try {
+    var q = new URLSearchParams(location.search).get('q') || (location.hash || '').replace(/^#/, '');
+    if (q === '5' || q === 'q5') document.getElementById('p5').click();
+    else if (q === '3' || q === 'q3') document.getElementById('p3').click();
+  } catch (e) {}
+})();
 </script>
 </body>
 </html>

@@ -1,0 +1,4110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JPFM08 Q3 · Moment Balance — Seesaw (Sandbox)</title>
+<style>
+  :root {
+    --ink: #163a86;
+    --navy: #12326e;
+    --paper: #e9e4da;
+    --surface: #fffdf9;
+    --card: #ffffff;
+    --canvas: #fbf8f2;
+    --slider-bg: #f4f1ea;
+    --check-bg: #f6f3ec;
+    --line: #d9d1c3;
+    --border-warm: #e4dccd;
+    --border-svg: #ece4d6;
+    --border-ui: #d5d9e2;
+    --btn-sec: #f2f4f9;
+    --btn-sec-hover: #e3e9f6;
+    --amber-bg: #fff4e0;
+    --amber-border: #f0a030;
+    --amber-text: #9a5b00;
+    --amber-solid: #d97706;
+    --blue-bg: #e3edfc;
+    --blue-border: #2f6fd0;
+    --reason: #1f5fbf;
+    --ok-bg: #e3f5e9;
+    --ok-border: #1d8a4a;
+    --ok-text: #12703a;
+    --red: #e00000;
+    --bad-bg: #fde4e1;
+    --bad-text: #b42318;
+    --text: #1c1c1c;
+    --text-sub: #3d4757;
+    --text-muted: #5c6570;
+    --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-serif: "Times New Roman", Times, Tinos, "Liberation Serif", serif;
+    --radius-card: 14px;
+    --radius-box: 12px;
+    --radius-btn: 10px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--paper);
+    color: var(--text);
+    font-family: var(--font-ui);
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    padding: 18px;
+  }
+
+  body.is-embed {
+    padding: 0;
+    background: var(--surface);
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .widget-shell {
+    max-width: 1120px;
+    margin: 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(40, 32, 16, 0.16);
+    overflow: hidden;
+  }
+
+  body.is-embed .widget-shell {
+    max-width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  body.is-embed .topbar {
+    padding: 7px 14px;
+    flex: 0 0 auto;
+  }
+
+  body.is-embed .main-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 10px 14px;
+    gap: 10px;
+    overflow: hidden;
+  }
+
+  body.is-embed .q-card {
+    padding: 9px 14px;
+    flex: 0 0 auto;
+  }
+
+  body.is-embed .grid-layout {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    align-items: stretch;
+  }
+
+  body.is-embed .col-left,
+  body.is-embed .col-right {
+    min-height: 0;
+    max-height: 100%;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+
+  @media (max-width: 919px) {
+    body.is-embed .grid-layout { overflow-y: auto; }
+    body.is-embed .col-left,
+    body.is-embed .col-right { max-height: none; overflow-y: visible; }
+  }
+
+  /* Topbar matching physics-ebooks .topbar */
+  .topbar {
+    background: var(--navy);
+    color: #fff;
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .brand-badge {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    padding: 3px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .brand-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .brand-zh {
+    font-size: 12px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.84);
+    margin-left: 6px;
+  }
+
+  .topbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .mode-tabs {
+    display: inline-flex;
+    background: rgba(255, 255, 255, 0.13);
+    padding: 3px;
+    border-radius: var(--radius-btn);
+    gap: 3px;
+  }
+
+  .mode-tabs button {
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.88);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .mode-tabs button:hover {
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+  }
+
+  .mode-tabs button.on {
+    background: #fff;
+    color: var(--navy);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+  }
+
+  .lang-btn {
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    background: rgba(255, 255, 255, 0.13);
+    color: #fff;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .lang-btn:hover {
+    background: rgba(255, 255, 255, 0.24);
+  }
+
+  .lang-btn.on {
+    background: #fff;
+    color: var(--navy);
+    border-color: #fff;
+  }
+
+  /* Bilingual visibility */
+  .zh { display: none; }
+  body.bilingual .zh { display: inline; }
+  body.bilingual .zh-block { display: block; }
+  .zh-block { display: none; }
+
+  /* Main layout */
+  .main-body {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Question Header Card (.g-q) */
+  .q-card {
+    background: var(--card);
+    border: 1px solid var(--border-warm);
+    border-radius: var(--radius-btn);
+    padding: 13px 16px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    box-shadow: 0 1px 2px rgba(40, 32, 16, 0.04);
+  }
+
+  .q-text {
+    font-family: var(--font-serif);
+    font-size: 17px;
+    line-height: 1.48;
+    color: #111;
+    flex: 1;
+  }
+
+  .q-num {
+    font-weight: 700;
+    margin-right: 6px;
+  }
+
+  .q-zh-sub {
+    font-family: var(--font-ui);
+    font-size: 13px;
+    color: var(--text-sub);
+    margin-top: 5px;
+  }
+
+  .q-badge-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .ans-box {
+    width: 38px;
+    height: 38px;
+    border: 2px solid #222;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-serif);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--red);
+    opacity: 0.16;
+    transition: opacity 0.2s, transform 0.2s;
+    user-select: none;
+  }
+
+  .ans-box.revealed {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+
+  .q-tag {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--blue-bg);
+    color: var(--ink);
+    border: 1px solid #bfd4f7;
+    white-space: nowrap;
+  }
+
+  /* 2-column grid on desktop */
+  .grid-layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+
+  @media (min-width: 920px) {
+    .grid-layout {
+      grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.98fr);
+    }
+  }
+
+  .col-left, .col-right {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  /* Diagram Stage (.g-svg) */
+  .stage-card {
+    background: var(--card);
+    border: 1px solid var(--border-warm);
+    border-radius: var(--radius-box);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .stage-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border-ui);
+    background: var(--btn-sec);
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .status-pill.ok {
+    background: var(--ok-bg);
+    border-color: var(--ok-border);
+    color: var(--ok-text);
+  }
+
+  .status-pill.cw {
+    background: var(--amber-bg);
+    border-color: var(--amber-border);
+    color: var(--amber-text);
+  }
+
+  .status-pill.acw {
+    background: var(--blue-bg);
+    border-color: var(--blue-border);
+    color: var(--ink);
+  }
+
+  .stage-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .trap-btn {
+    border: 1px solid var(--amber-border);
+    background: var(--amber-bg);
+    color: var(--amber-text);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    transition: all 0.15s;
+  }
+
+  .trap-btn:hover {
+    background: #ffe8c2;
+  }
+
+  .trap-btn.on {
+    background: #b42318;
+    border-color: #b42318;
+    color: #fff;
+  }
+
+  .dsin-btn {
+    border: 1px solid #f0a030;
+    background: #fff8eb;
+    color: #9a5b00;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    transition: all 0.15s;
+  }
+
+  .dsin-btn:hover {
+    background: #ffe8c2;
+  }
+
+  .dsin-btn.on {
+    background: #d97706;
+    border-color: #b45309;
+    color: #fff;
+  }
+
+  .dsin-tip {
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 700;
+    color: #7c4a03;
+    background: #fff4dc;
+    border: 1px dashed #d97706;
+    border-radius: 12px;
+    padding: 4px 10px;
+    white-space: normal;
+    max-width: min(420px, 52vw);
+    line-height: 1.35;
+  }
+
+  .svg-wrap {
+    background: var(--canvas);
+    border: 1px solid var(--border-svg);
+    border-radius: var(--radius-box);
+    overflow: hidden;
+    position: relative;
+  }
+
+  #simSvg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+
+  .force-hit {
+    cursor: pointer;
+  }
+
+  .force-hit:hover .force-halo {
+    opacity: 0.35;
+  }
+
+  .force-halo {
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .force-hit.active .force-halo {
+    opacity: 0.45;
+  }
+
+  /* Inspector chips bar */
+  .inspector-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .insp-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-right: 2px;
+  }
+
+  .insp-chip {
+    border: 1px solid var(--border-ui);
+    background: var(--btn-sec);
+    color: var(--navy);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .insp-chip:hover {
+    background: var(--btn-sec-hover);
+  }
+
+  .insp-chip.on {
+    background: var(--ink);
+    color: #fff;
+    border-color: var(--ink);
+  }
+
+  .insp-chip.cw.on {
+    background: var(--amber-solid);
+    border-color: var(--amber-solid);
+    color: #fff;
+  }
+
+  .insp-chip.react.on {
+    background: var(--ok-border);
+    border-color: var(--ok-border);
+    color: #fff;
+  }
+
+  .insp-detail {
+    background: var(--slider-bg);
+    border: 1px solid var(--border-warm);
+    border-radius: var(--radius-sm);
+    padding: 8px 11px;
+    font-size: 13px;
+    color: var(--text-sub);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 38px;
+  }
+
+  .insp-detail strong {
+    color: var(--text);
+  }
+
+  /* Moment Balance Meter & Equation Card (.g-read) */
+  .meter-card {
+    background: var(--card);
+    border: 1px solid var(--border-warm);
+    border-radius: var(--radius-box);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .card-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--navy);
+    letter-spacing: 0.01em;
+    margin: 0;
+  }
+
+  /* Opposing moment compare bar (same metaphor as explainers/moment-balance seesaw):
+     blue ACW bar grows LEFT from the centre spine, amber CW bar grows RIGHT.
+     Both halves share one scale = max(ACW, CW), so equal moments give equal lengths. */
+  .cmp-bar {
+    --cmp-blue: #2f6fbf;
+    --cmp-amber: #b47a17;
+    --cmp-spine: #3a3832;
+    --cmp-base: #d8d2c6;
+    --cmp-ink2: #63635a;
+    --cmp-green: #2e7d5b;
+    --cmp-red: #b03c2c;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 2px 4px 0;
+  }
+
+  .cmp-labels,
+  .cmp-plot {
+    position: relative;
+    margin: 0 4px;
+  }
+
+  .cmp-labels {
+    height: 20px;
+    font-size: 12.5px;
+    line-height: 20px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cmp-lbl {
+    position: absolute;
+    top: 0;
+    white-space: nowrap;
+    font-weight: 500;
+    transition: left 0.22s ease, right 0.22s ease;
+  }
+
+  /* Labels sit at the OUTER end of each bar (as in moment-balance), and are
+     clamped by JS so they never run off the edge or cross the centre spine. */
+  .cmp-lbl.acw { color: var(--cmp-blue); left: 0; }
+  .cmp-lbl.cw { color: var(--cmp-amber); right: 0; }
+
+  .cmp-plot {
+    height: 40px;
+  }
+
+  .cmp-labels { order: 1; }
+  .cmp-plot { order: 2; }
+  .cmp-caption { order: 3; }
+  .cmp-state { order: 4; }
+
+  .cmp-baseline {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 1px;
+    background: var(--cmp-base);
+  }
+
+  .cmp-side {
+    position: absolute;
+    top: 10px;
+    bottom: 10px;
+    width: calc(50% - 1.5px);
+    display: flex;
+  }
+
+  .cmp-side-acw { right: calc(50% + 1.5px); justify-content: flex-end; }
+  .cmp-side-cw { left: calc(50% + 1.5px); justify-content: flex-start; }
+
+  .cmp-fill {
+    height: 100%;
+    width: 0%;
+    transition: width 0.22s ease;
+  }
+
+  .cmp-fill-acw { background: var(--cmp-blue); border-radius: 2px 0 0 2px; }
+  .cmp-fill-cw { background: var(--cmp-amber); border-radius: 0 2px 2px 0; }
+
+  .cmp-spine {
+    position: absolute;
+    left: 50%;
+    top: 1px;
+    bottom: 1px;
+    width: 3px;
+    margin-left: -1.5px;
+    background: var(--cmp-spine);
+    border-radius: 1px;
+    z-index: 2;
+  }
+
+  .cmp-caption {
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--cmp-ink2);
+    margin-top: 6px;
+  }
+
+  .cmp-state {
+    text-align: center;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--cmp-red);
+    min-height: 22px;
+    margin-top: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cmp-state.ok { color: var(--cmp-green); }
+
+  /* Bilingual: one language per line so the EN and 繁中 sentences never interleave mid-wrap */
+  body.bilingual .cmp-caption .cmp-en,
+  body.bilingual .cmp-state .cmp-en { display: block; }
+
+  /* Narrow card: labels pinned to the outer edges, below the bar (moment-balance narrow mode) */
+  .cmp-bar.narrow .cmp-plot { order: 1; }
+  .cmp-bar.narrow .cmp-labels { order: 2; margin-top: 4px; }
+  .cmp-bar.narrow .cmp-caption { order: 4; }
+  .cmp-bar.narrow .cmp-state { order: 5; }
+  .cmp-bar.narrow .cmp-lbl { transition: none; }
+  .cmp-bar.narrow .cmp-lbl.acw { left: 0 !important; }
+  .cmp-bar.narrow .cmp-lbl.cw { right: 0 !important; }
+
+  .cw-breakdown {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 11.5px;
+    color: var(--text-sub);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+
+  .eq-box {
+    background: var(--canvas);
+    border: 1px solid var(--border-svg);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-family: var(--font-serif);
+    font-size: 17px;
+    line-height: 1.65;
+    color: #111;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .eq-acw { color: var(--ink); font-weight: 700; }
+  .eq-cw1 { color: #b45309; font-weight: 700; }
+  .eq-cw2 { color: #9a3412; font-weight: 700; }
+  .eq-op { font-weight: 700; margin: 0 5px; }
+  .eq-op.ok { color: var(--ok-text); }
+  .eq-op.bad { color: var(--red); }
+
+  .eq-sub {
+    font-family: var(--font-ui);
+    font-size: 12.5px;
+    color: var(--reason);
+    font-style: italic;
+    margin-top: 2px;
+  }
+
+  /* Right Column Controls */
+  .panel-card {
+    background: var(--card);
+    border: 1px solid var(--border-warm);
+    border-radius: var(--radius-box);
+    padding: 13px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+
+  .hidden { display: none !important; }
+
+  /* Slider Box (.g-slider) */
+  .slider-box {
+    background: var(--slider-bg);
+    border: 1px solid var(--border-warm);
+    border-radius: var(--radius-box);
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .slider-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .slider-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--navy);
+  }
+
+  .w-readout {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--ink);
+    cursor: pointer;
+    height: 6px;
+  }
+
+  .nudge-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .btn-group {
+    display: flex;
+    gap: 6px;
+  }
+
+  .btn-nudge {
+    border: 1px solid var(--border-ui);
+    background: #fff;
+    color: var(--navy);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .btn-nudge:hover { background: var(--btn-sec); }
+
+  .btn-primary {
+    border: 1px solid var(--ink);
+    background: var(--ink);
+    color: #fff;
+    font-family: var(--font-ui);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+    transition: opacity 0.15s;
+  }
+
+  .btn-primary:hover { opacity: 0.92; }
+  .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .btn-secondary {
+    border: 1px solid var(--border-ui);
+    background: var(--btn-sec);
+    color: var(--navy);
+    font-family: var(--font-ui);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 6px 11px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+  }
+
+  .btn-secondary:hover { background: var(--btn-sec-hover); }
+  .btn-secondary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* MCQ Options (.g-option) */
+  .mcq-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .mcq-opt {
+    border: 1px solid var(--border-ui);
+    background: var(--btn-sec);
+    color: var(--text);
+    border-radius: var(--radius-btn);
+    padding: 9px 12px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    cursor: pointer;
+    font-family: var(--font-serif);
+    font-size: 16px;
+    font-weight: 600;
+    text-align: left;
+    transition: all 0.15s;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mcq-opt:hover {
+    background: var(--btn-sec-hover);
+  }
+
+  .mcq-letter {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: #fff;
+    border: 1px solid #c9cfdb;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--navy);
+    flex-shrink: 0;
+  }
+
+  .mcq-opt.selected-wrong {
+    background: var(--bad-bg);
+    border-color: var(--red);
+    color: var(--bad-text);
+  }
+
+  .mcq-opt.selected-wrong .mcq-letter {
+    background: var(--red);
+    border-color: var(--red);
+    color: #fff;
+  }
+
+  .mcq-opt.selected-correct {
+    background: var(--ok-bg);
+    border-color: var(--ok-border);
+    color: var(--ok-text);
+  }
+
+  .mcq-opt.selected-correct .mcq-letter {
+    background: var(--ok-border);
+    border-color: var(--ok-border);
+    color: #fff;
+  }
+
+  /* Diagnostic Feedback Box */
+  .feedback-box {
+    border-radius: var(--radius-btn);
+    padding: 10px 12px;
+    font-size: 13px;
+    line-height: 1.5;
+    border: 1px solid var(--border-warm);
+    background: var(--slider-bg);
+    color: var(--text-sub);
+  }
+
+  .feedback-box.bad {
+    background: var(--bad-bg);
+    border-color: #f3b4ac;
+    color: var(--bad-text);
+  }
+
+  .feedback-box.ok {
+    background: var(--ok-bg);
+    border-color: #9ad8b2;
+    color: var(--ok-text);
+  }
+
+  .feedback-box.info {
+    background: var(--blue-bg);
+    border-color: #bfd4f7;
+    color: var(--navy);
+  }
+
+  .feedback-actions {
+    margin-top: 7px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  /* Concept Deep-Dive Toggles (.g-check) */
+  .check-card {
+    background: var(--check-bg);
+    border: 1px solid var(--border-warm);
+    border-radius: var(--radius-box);
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .toggle-row input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    margin-top: 2px;
+    accent-color: var(--ink);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .toggle-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--navy);
+  }
+
+  .toggle-desc {
+    font-size: 12px;
+    color: var(--text-sub);
+    margin-top: 2px;
+  }
+
+  /* Worked Solution box (.abox) */
+  .worked-box {
+    background: #fffefb;
+    border: 1px solid #d8c9a8;
+    border-left: 4px solid var(--ink);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-family: var(--font-serif);
+    font-size: 16px;
+    line-height: 1.65;
+    color: #111;
+  }
+
+  .worked-box .reason-note {
+    font-family: var(--font-ui);
+    font-size: 12px;
+    color: var(--reason);
+    font-style: italic;
+  }
+
+  /* Step-by-Step Guided Mode */
+  .step-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .step-pill {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--ink);
+    background: var(--blue-bg);
+    border: 1px solid #bfd4f7;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .step-prompt {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--navy);
+    margin: 0;
+  }
+
+  .step-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .step-item {
+    background: var(--slider-bg);
+    border: 1px solid var(--border-warm);
+    border-radius: var(--radius-sm);
+    padding: 9px 11px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .step-item-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .choice-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .choice-pill {
+    border: 1px solid var(--border-ui);
+    background: #fff;
+    color: var(--navy);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.14s;
+  }
+
+  .choice-pill:hover { background: var(--btn-sec); }
+  .choice-pill.ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-text); }
+  .choice-pill.bad { background: var(--bad-bg); border-color: var(--red); color: var(--bad-text); }
+
+  .eq-candidates {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .eq-cand-btn {
+    border: 1px solid var(--border-ui);
+    background: var(--btn-sec);
+    color: #111;
+    font-family: var(--font-serif);
+    font-size: 16px;
+    text-align: left;
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .eq-cand-btn:hover { background: var(--btn-sec-hover); }
+  .eq-cand-btn.ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-text); font-weight: 700; }
+  .eq-cand-btn.bad { background: var(--bad-bg); border-color: var(--red); color: var(--bad-text); }
+
+  .step-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 4px;
+    border-top: 1px solid var(--border-warm);
+  }
+
+  /* Practice Mode */
+  .practice-stats {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--slider-bg);
+    border: 1px solid var(--border-warm);
+    border-radius: var(--radius-sm);
+    padding: 8px 11px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--navy);
+  }
+
+  .streak-badge {
+    background: var(--amber-bg);
+    border: 1px solid var(--amber-border);
+    color: var(--amber-text);
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .practice-input-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .num-input {
+    flex: 1;
+    min-width: 120px;
+    padding: 8px 11px;
+    border: 1px solid #b8c0cf;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-ui);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    background: #fff;
+  }
+
+  .num-input:focus {
+    outline: 2px solid rgba(22, 58, 134, 0.25);
+    border-color: var(--ink);
+  }
+
+  .practice-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  /* Sandbox Mode */
+  .sandbox-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .seg-toggle {
+    display: inline-flex;
+    background: var(--slider-bg);
+    border: 1px solid var(--border-warm);
+    padding: 3px;
+    border-radius: var(--radius-sm);
+    gap: 3px;
+  }
+
+  .seg-toggle button {
+    border: none;
+    background: transparent;
+    color: var(--navy);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.14s;
+  }
+
+  .seg-toggle button.on {
+    background: var(--ink);
+    color: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  }
+
+  .sb-group-card {
+    background: var(--slider-bg);
+    border: 1px solid var(--border-warm);
+    border-radius: var(--radius-box);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .sb-slider-row {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .sb-slider-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .sb-val {
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  .sb-val.cw { color: var(--amber-text); }
+  .sb-val.ok { color: var(--ok-text); }
+
+  .sb-dir-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid var(--border-ui);
+    background: #fff;
+    color: var(--navy);
+    margin-left: 4px;
+  }
+
+  .sb-dir-badge.acw { background: var(--blue-bg); border-color: #bfd4f7; color: var(--ink); }
+  .sb-dir-badge.cw { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber-text); }
+  .sb-dir-badge.zero { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-text); }
+
+  input[type="range"].cw-range { accent-color: var(--amber-solid); }
+  input[type="range"].neutral-range { accent-color: var(--navy); }
+
+  .sb-grip { opacity: 0; transition: opacity 0.15s; pointer-events: none; }
+  body.is-sandbox .sb-grip { opacity: 0.9; }
+  body.is-sandbox .sb-drag { cursor: ew-resize; }
+  body.is-sandbox #simSvg { touch-action: none; }
+</style>
+</head>
+<body>
+<div class="widget-shell">
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">S4 JPFM08 · Q3</span>
+      <h1 class="brand-title">
+        Moment Balance — Seesaw
+        <span class="brand-zh">力矩平衡 · 蹺蹺板（Q3）</span>
+      </h1>
+    </div>
+    <div class="topbar-actions">
+      <div class="mode-tabs" role="tablist" aria-label="Sandbox only">
+        <span class="mode-tab on" id="tabSandboxLabel" style="cursor:default">Sandbox <span class="zh">自訂實驗</span></span>
+      </div>
+      <button type="button" id="btnLang" class="lang-btn on" title="Toggle English / Bilingual">
+        EN + 繁中
+      </button>
+    </div>
+  </header>
+
+  <main class="main-body">
+    <!-- Question Card -->
+    <section class="q-card" aria-label="Question statement">
+      <div class="q-text">
+        <span class="q-num" id="qNum">3.</span>
+        <span id="qPrompt">A seesaw is initially balanced. A boy weighted <b>600 N</b> sits <b>6 m</b> away from the pivot as shown. What force <i>F</i>, <b>9 m</b> from the pivot, is needed to balance the seesaw?</span>
+        <div class="q-zh-sub zh-block" id="qPromptZh">
+          蹺蹺板最初平衡。重 <b>600 N</b> 的男孩坐在支點左方 <b>6 m</b>。支點右方 <b>9 m</b> 需多大的力 <i>F</i> 才能再平衡？
+        </div>
+      </div>
+      <div class="q-badge-wrap">
+        <div class="ans-box" id="ansBox" title="Answer">B</div>
+        <span class="q-tag" id="qModeTag">Original Q3 <span class="zh">原題</span></span>
+      </div>
+    </section>
+
+    <div class="grid-layout">
+      <!-- Left Column: SVG Simulation + Moment Bars & Equation -->
+      <div class="col-left">
+        <section class="stage-card">
+          <div class="stage-header">
+            <div class="status-pill" id="statusPill">
+              <span id="statusDot">●</span>
+              <span id="statusText">Balanced (Net Moment = 0 N m)</span>
+            </div>
+            <div class="stage-tools">
+              <button type="button" id="btnTrap" class="trap-btn" style="display:none" aria-hidden="true">
+                ⚠ Beam weight neglected <span class="zh">忽略樑重</span>
+              </button>
+              <button type="button" id="btnDsin" class="dsin-btn" aria-pressed="false" title="Show or hide d sinθ moment arms (true gravity: vertical F, horizontal ⊥ arm; stays visible while tilted)">
+                Show d sinθ <span class="zh">顯示 d sinθ</span>
+              </button>
+              <span id="dsinThetaLegend" class="dsin-tip hidden" role="status">θ = ∠(F, plank) = 90° · at level d sinθ = d <span class="zh">θ＝力與木板夾角；水平時 d sinθ = d</span></span>
+              <span id="dsinTiltTip" class="dsin-tip hidden" role="status">True-gravity arms: vertical LoA, horizontal ⊥ from pivot; drawn arm = d·|cos α| = d sinθ. ANS equation still uses along-plank d. <span class="zh">真重力力臂：鉛直作用線、由支點水平垂足；圖上臂長 = d·|cos α| = d sinθ。ANS 方程仍用沿板距離 d。</span></span>
+            </div>
+          </div>
+
+          <div class="svg-wrap">
+            <svg id="simSvg" viewBox="0 0 760 400" role="img" aria-label="Seesaw moment balance diagram">
+              <defs>
+                <marker id="arrDim" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 1 2 L 9 5 L 1 8 z" fill="#4b5563" />
+                </marker>
+                <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 1 2 L 9 5 L 1 8 z" fill="#163a86" />
+                </marker>
+                <marker id="arrAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 1 2 L 9 5 L 1 8 z" fill="#d97706" />
+                </marker>
+                <marker id="arrTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 1 2 L 9 5 L 1 8 z" fill="#0f766e" />
+                </marker>
+                <marker id="arrGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 1 2 L 9 5 L 1 8 z" fill="#1d8a4a" />
+                </marker>
+                <marker id="arrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 1 2 L 9 5 L 1 8 z" fill="#e00000" />
+                </marker>
+                <linearGradient id="plankGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#f3deb8" />
+                  <stop offset="100%" stop-color="#dfbf8a" />
+                </linearGradient>
+              </defs>
+
+              <!-- Subtle reference grid -->
+              <g opacity="0.28" stroke="#d9d1c3" stroke-width="1">
+                <line x1="40" y1="322" x2="720" y2="322" />
+              </g>
+
+              <!-- Top Static Dimension Guides (representing horizontal plank dimensions) -->
+              <g id="dimGroup" font-family="Times New Roman, serif" font-size="16" fill="#222">
+                <!-- Extension lines -->
+                <g stroke="#8c8374" stroke-width="1.1" stroke-dasharray="3 3">
+                  <line id="extBoy" x1="115" y1="36" x2="115" y2="145" />
+                  <line id="extPivot" x1="250" y1="36" x2="250" y2="178" />
+                  <line id="extMid" x1="385" y1="36" x2="385" y2="178" />
+                  <line id="extRight" x1="655" y1="36" x2="655" y2="178" />
+                </g>
+                <!-- Segment 1: d1 (boy to pivot) -->
+                <line id="dimLine1" x1="117" y1="48" x2="248" y2="48" stroke="#4b5563" stroke-width="1.3" marker-start="url(#arrDim)" marker-end="url(#arrDim)" />
+                <text id="dimLbl1" x="182.5" y="40" text-anchor="middle" font-weight="bold">0.5 m</text>
+                <!-- Segment 2: d2 (pivot to C.G.) -->
+                <line id="dimLine2" x1="252" y1="48" x2="383" y2="48" stroke="#4b5563" stroke-width="1.3" marker-start="url(#arrDim)" marker-end="url(#arrDim)" />
+                <text id="dimLbl2" x="317.5" y="40" text-anchor="middle" font-weight="bold">0.5 m</text>
+                <!-- Segment 3: d3 (C.G. to right end) -->
+                <line id="dimLine3" x1="387" y1="48" x2="653" y2="48" stroke="#4b5563" stroke-width="1.3" marker-start="url(#arrDim)" marker-end="url(#arrDim)" />
+                <text id="dimLbl3" x="520" y="40" text-anchor="middle" font-weight="bold">1 m</text>
+              </g>
+
+              <!-- 1 m vs 1.5 m Trap Overlay -->
+              <g id="trapOverlay" class="hidden">
+                <!-- Wrong bracket: d3 segment -->
+                <path id="trapWrongPath" d="" fill="none" stroke="#e00000" stroke-width="2.2" stroke-dasharray="5 4" />
+                <rect id="trapWrongBg" x="425" y="57" width="190" height="23" rx="6" fill="#fde4e1" stroke="#e00000" stroke-width="1.2" />
+                <text id="trapWrongTxt" x="520" y="73" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="700" fill="#b42318">✗ 1 m is NOT from pivot!</text>
+
+                <!-- Correct bracket: from pivot to right end -->
+                <path id="trapRightPath" d="" fill="none" stroke="#1d8a4a" stroke-width="2.6" />
+                <rect id="trapRightBg" x="332" y="88" width="242" height="25" rx="6" fill="#e3f5e9" stroke="#1d8a4a" stroke-width="1.4" />
+                <text id="trapRightTxt" x="453" y="105" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#12703a">✓ From pivot = 0.5 + 1.0 = 1.5 m</text>
+              </g>
+
+              <!-- Active Pivot-Anchored Lever Arm Ruler -->
+              <g id="leverRuler" class="hidden">
+                <line id="rulerLine" x1="250" y1="126" x2="655" y2="126" stroke="#163a86" stroke-width="2.8" marker-start="url(#arrBlue)" marker-end="url(#arrBlue)" />
+                <line id="rulerDropA" x1="250" y1="120" x2="250" y2="180" stroke="#163a86" stroke-width="1.5" stroke-dasharray="4 3" />
+                <line id="rulerDropB" x1="655" y1="120" x2="655" y2="180" stroke="#163a86" stroke-width="1.5" stroke-dasharray="4 3" />
+                <rect id="rulerPill" x="385" y="112" width="136" height="24" rx="12" fill="#163a86" />
+                <text id="rulerPillTxt" x="453" y="128" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#fff">d = 1.5 m</text>
+              </g>
+
+              <!-- Fixed Ground & Pivot Support -->
+              <g id="pivotSupport" class="sb-drag" data-drag="pivot">
+                <line x1="70" y1="226" x2="690" y2="226" stroke="#d9d1c3" stroke-width="1.5" stroke-dasharray="4 4" />
+                <polygon id="pivotTri" points="250,192 234,226 266,226" fill="#f7f0e1" stroke="#2c3a55" stroke-width="2" stroke-linejoin="round" />
+                <line id="pivotBase" x1="224" y1="226" x2="276" y2="226" stroke="#2c3a55" stroke-width="2.5" stroke-linecap="round" />
+                <text id="pivotLbl" x="250" y="164" text-anchor="middle" font-family="Times New Roman, serif" font-size="15" font-weight="bold" fill="#2c3a55">pivot</text>
+                <rect id="pivotHit" x="224" y="150" width="52" height="82" fill="transparent" />
+                <text id="pivotGrip" class="sb-grip" x="250" y="242" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#163a86">⇄ drag</text>
+              </g>
+
+              <!-- Curved Moment Direction Arc around Pivot -->
+              <g id="momentArcGroup" class="hidden">
+                <path id="momentArcPath" d="" fill="none" stroke="#163a86" stroke-width="2.8" stroke-linecap="round" marker-end="url(#arrBlue)" />
+                <rect id="momentArcBg" x="195" y="234" width="110" height="22" rx="11" fill="#e3edfc" stroke="#2f6fd0" stroke-width="1.2" />
+                <text id="momentArcTxt" x="250" y="249" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="700" fill="#163a86">↺ ACW</text>
+              </g>
+
+              <!-- Rotating Plank Assembly (rotates around pivotX, pivotY) -->
+              <g id="plankGroup" transform="rotate(0 250 189)">
+                <!-- Wooden Plank -->
+                <rect id="plankRect" x="115" y="180" width="540" height="11" rx="2" fill="url(#plankGrad)" stroke="#5c4727" stroke-width="1.8" />
+                <!-- C.G. midpoint tick -->
+                <line id="cgTick" x1="385" y1="178" x2="385" y2="193" stroke="#9a5b00" stroke-width="1.8" />
+                <circle id="cgDot" cx="385" cy="185.5" r="3" fill="#9a5b00" />
+
+                <!-- Boy sitting at left end -->
+                <g id="boyFigure" class="sb-drag" data-drag="boy" transform="translate(115, 180)">
+                  <!-- legs hanging off edge -->
+                  <path d="M -5 0 L 13 -1 L 16 18" fill="none" stroke="#1f2a3d" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+                  <ellipse cx="18" cy="19" rx="4.5" ry="2.5" fill="#1f2a3d" />
+                  <!-- torso -->
+                  <path d="M -6 -1 L -3 -26 L 6 -26 L 4 -1 Z" fill="#dbeafe" stroke="#1f2a3d" stroke-width="1.7" stroke-linejoin="round" />
+                  <!-- arm -->
+                  <path d="M 2 -22 L 10 -12 L 13 -3" fill="none" stroke="#1f2a3d" stroke-width="2.5" stroke-linecap="round" />
+                  <!-- head -->
+                  <circle cx="0" cy="-35" r="7.5" fill="#fde6d2" stroke="#1f2a3d" stroke-width="1.6" />
+                  <!-- hair -->
+                  <path d="M -7 -36 C -7 -44, 6 -44, 7 -36 C 4 -39, -3 -39, -7 -36 Z" fill="#2c3a55" />
+                </g>
+
+              </g><!-- /plankGroup: plank + boy only; forces/RA/dsin are world-space -->
+
+                <!-- Force 1: Boy Weight W (ACW) — WORLD space (true gravity: stays vertical) -->
+                <g id="forceBoy" class="force-hit sb-drag" data-force="boy" data-drag="boy">
+                  <rect id="haloBoy" class="force-halo" x="92" y="191" width="46" height="86" rx="10" fill="#163a86" />
+                  <line id="vecBoy" x1="115" y1="191" x2="115" y2="266" stroke="#163a86" stroke-width="3.2" marker-end="url(#arrBlue)" />
+                  <text id="lblBoy" x="102" y="252" text-anchor="end" font-family="Times New Roman, serif" font-size="16" font-style="italic" font-weight="bold" fill="#163a86">600 N</text>
+                </g>
+
+                <!-- Force 2: Plank Weight Wp at C.G. (CW) — WORLD space -->
+                <g id="forcePlank" class="force-hit sb-drag" data-force="plank" data-drag="plank">
+                  <rect id="haloPlank" class="force-halo" x="362" y="191" width="46" height="68" rx="10" fill="#d97706" />
+                  <line id="vecPlank" x1="385" y1="191" x2="385" y2="246" stroke="#d97706" stroke-width="3" marker-end="url(#arrAmber)" />
+                  <text id="lblPlank" x="396" y="242" text-anchor="start" font-family="Times New Roman, serif" font-size="15" font-weight="bold" fill="#9a5b00">0 N</text>
+                </g>
+
+                <!-- Force 3: Right Load F2 (CW) — WORLD space; teal pairs with d sinθ -->
+                <g id="forceRight" class="force-hit sb-drag" data-force="right" data-drag="right">
+                  <rect id="haloRight" class="force-halo" x="632" y="191" width="46" height="82" rx="10" fill="#0f766e" />
+                  <line id="vecRight" x1="655" y1="191" x2="655" y2="262" stroke="#0f766e" stroke-width="3.2" marker-end="url(#arrTeal)" />
+                  <text id="lblRight" x="665" y="256" text-anchor="start" font-family="Times New Roman, serif" font-size="15" font-weight="bold" fill="#0f766e">400 N</text>
+                </g>
+
+              <!-- Right-angle marks (true gravity): foot = horizontal ⊥ from pivot onto
+                   world-vertical LoA through each application point. Legs = horizontal + vertical
+                   in world frame. Hidden while dsin overlay shows the same feet. -->
+              <g id="rightAngleMarks" pointer-events="none" fill="none" stroke-linejoin="miter">
+                <path id="raBoyHalo" stroke="#fffdf8" stroke-width="4.2" d="" />
+                <path id="raF1Halo" stroke="#fffdf8" stroke-width="4.2" d="" />
+                <path id="raF2Halo" stroke="#fffdf8" stroke-width="4.2" d="" />
+                <path id="raBoy" stroke="#163a86" stroke-width="1.7" d="" />
+                <path id="raF1" stroke="#d97706" stroke-width="1.7" d="" />
+                <path id="raF2" stroke="#0f766e" stroke-width="1.7" d="" />
+              </g>
+
+              <!-- d sinθ overlay (TRUE GRAVITY; A2 + E; Q2-aligned strokes) in SVG ROOT space:
+                   Per force Q1 triangle in world coords (OUTSIDE plankGroup):
+                     d  = pivot → application along the plank (thin grey SOLID),
+                     LoA = grey dashed WORLD-VERTICAL through application,
+                     arm = thick coloured DASHED horizontal ⊥ from pivot onto LoA (+ Y offset so arms do not stack),
+                     end ticks on each arm; right-angle at drawn foot (H+V, 8–9 px),
+                     θ = ∠(F, plank); level → θ=90° so d sinθ = d.
+                   Labels: coloured d sinθ_W / d sinθ₁ / d sinθ₂ = drawn arm (m);
+                           grey d = along-plank ANS. Shared HTML θ legend (no per-arrow θ=0°).
+                   E: stay visible while tilted. Inspect filter. Colours: W blue, F1, F2 teal. -->
+              <g id="dsinLayer" class="hidden" pointer-events="none">
+                <!-- F2 / right — teal. Drawn first so shorter arms stay on top. -->
+                <line id="dsinHypF2" x1="250" y1="191" x2="655" y2="191" stroke="#8a8f98" stroke-width="1.1" stroke-opacity="0.55" />
+                <line id="dsinLoaF2" x1="655" y1="150" x2="655" y2="300" stroke="#8a8f98" stroke-width="1.1" stroke-dasharray="7 5" stroke-opacity="0.8" />
+                <line id="dsinArmF2" x1="250" y1="202" x2="655" y2="202" stroke="#0f766e" stroke-width="2.2" stroke-dasharray="8 5" stroke-opacity="0.95" />
+                <line id="dsinTickPF2" x1="250" y1="197" x2="250" y2="207" stroke="#0f766e" stroke-width="2" stroke-linecap="round" />
+                <line id="dsinTickFF2" x1="655" y1="197" x2="655" y2="207" stroke="#0f766e" stroke-width="2" stroke-linecap="round" />
+                <path id="dsinRaF2" d="" fill="none" stroke="#0f766e" stroke-width="1.6" stroke-linejoin="miter" />
+                <path id="dsinThF2" d="" fill="none" stroke="#0f766e" stroke-width="1.4" stroke-opacity="0.9" visibility="hidden" />
+                <text id="dsinThLabF2" x="0" y="0" text-anchor="middle" font-family="Times New Roman, serif" font-size="11" font-style="italic" font-weight="700" fill="#0f766e" visibility="hidden">θ</text>
+                <text id="dsinRLabF2" x="452" y="220" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#5b6470" stroke="#fffdf8" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round">d = — m</text>
+                <text id="dsinLabF2" x="452" y="196" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#0f766e" stroke="#fffdf8" stroke-width="3.6" paint-order="stroke" stroke-linejoin="round">d sinθ_R = — m</text>
+                <!-- F1 / plank -->
+                <line id="dsinHypF1" x1="250" y1="191" x2="385" y2="191" stroke="#8a8f98" stroke-width="1.1" stroke-opacity="0.55" />
+                <line id="dsinLoaF1" x1="385" y1="150" x2="385" y2="300" stroke="#8a8f98" stroke-width="1.1" stroke-dasharray="7 5" stroke-opacity="0.8" />
+                <line id="dsinArmF1" x1="250" y1="197" x2="385" y2="197" stroke="#d97706" stroke-width="2.2" stroke-dasharray="8 5" stroke-opacity="0.95" />
+                <line id="dsinTickPF1" x1="250" y1="192" x2="250" y2="202" stroke="#d97706" stroke-width="2" stroke-linecap="round" />
+                <line id="dsinTickFF1" x1="385" y1="192" x2="385" y2="202" stroke="#d97706" stroke-width="2" stroke-linecap="round" />
+                <path id="dsinRaF1" d="" fill="none" stroke="#d97706" stroke-width="1.6" stroke-linejoin="miter" />
+                <path id="dsinThF1" d="" fill="none" stroke="#d97706" stroke-width="1.4" stroke-opacity="0.9" visibility="hidden" />
+                <text id="dsinThLabF1" x="0" y="0" text-anchor="middle" font-family="Times New Roman, serif" font-size="11" font-style="italic" font-weight="700" fill="#d97706" visibility="hidden">θ</text>
+                <text id="dsinRLabF1" x="317" y="215" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#5b6470" stroke="#fffdf8" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round">d = — m</text>
+                <text id="dsinLabF1" x="317" y="191" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#d97706" stroke="#fffdf8" stroke-width="3.6" paint-order="stroke" stroke-linejoin="round">d sinθ₁ = — m</text>
+                <!-- Boy W — blue; arm above -->
+                <line id="dsinHypBoy" x1="250" y1="191" x2="115" y2="191" stroke="#8a8f98" stroke-width="1.1" stroke-opacity="0.55" />
+                <line id="dsinLoaBoy" x1="115" y1="150" x2="115" y2="300" stroke="#8a8f98" stroke-width="1.1" stroke-dasharray="7 5" stroke-opacity="0.8" />
+                <line id="dsinArmBoy" x1="250" y1="185" x2="115" y2="185" stroke="#163a86" stroke-width="2.2" stroke-dasharray="8 5" stroke-opacity="0.95" />
+                <line id="dsinTickPBoy" x1="250" y1="180" x2="250" y2="190" stroke="#163a86" stroke-width="2" stroke-linecap="round" />
+                <line id="dsinTickFBoy" x1="115" y1="180" x2="115" y2="190" stroke="#163a86" stroke-width="2" stroke-linecap="round" />
+                <path id="dsinRaBoy" d="" fill="none" stroke="#163a86" stroke-width="1.6" stroke-linejoin="miter" />
+                <path id="dsinThBoy" d="" fill="none" stroke="#163a86" stroke-width="1.4" stroke-opacity="0.9" visibility="hidden" />
+                <text id="dsinThLabBoy" x="0" y="0" text-anchor="middle" font-family="Times New Roman, serif" font-size="11" font-style="italic" font-weight="700" fill="#163a86" visibility="hidden">θ</text>
+                <text id="dsinRLabBoy" x="182" y="203" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#5b6470" stroke="#fffdf8" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round">d = — m</text>
+                <text id="dsinLabBoy" x="182" y="179" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#163a86" stroke="#fffdf8" stroke-width="3.6" paint-order="stroke" stroke-linejoin="round">d sinθ_L = — m</text>
+              </g>
+
+              <!-- Upward Pivot Reaction R (optional concept deep-dive) -->
+              <g id="forceReaction" class="force-hit hidden" data-force="reaction">
+                <rect id="haloReaction" class="force-halo" x="228" y="106" width="44" height="80" rx="10" fill="#1d8a4a" />
+                <line id="vecReaction" x1="250" y1="184" x2="250" y2="112" stroke="#1d8a4a" stroke-width="3.2" marker-end="url(#arrGreen)" />
+                <rect id="lblReactionBg" x="260" y="108" width="108" height="22" rx="6" fill="#e3f5e9" stroke="#1d8a4a" stroke-width="1.2" />
+                <text id="lblReaction" x="314" y="123" text-anchor="middle" font-family="Times New Roman, serif" font-size="14" font-weight="bold" fill="#12703a">R = 1000 N</text>
+              </g>
+
+              <!-- Tilt Indicator Banner inside SVG bottom -->
+              <g id="svgFooterInfo" font-family="system-ui, sans-serif" font-size="12" fill="#5c6570">
+                <text id="svgHintTxt" x="380" y="385" text-anchor="middle">
+                  Click or hover any force arrow to inspect its distance from the pivot · 點擊或懸停力箭頭可量度力臂
+                </text>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Force Inspector Chips -->
+          <div class="inspector-bar">
+            <span class="insp-label">Inspect Force <span class="zh">檢視力臂</span>:</span>
+            <button type="button" class="insp-chip" data-force="boy" id="chipBoy">600 N (Left)</button>
+            <button type="button" class="insp-chip cw hidden" data-force="plank" id="chipPlank">0 N (Beam)</button>
+            <button type="button" class="insp-chip cw" data-force="right" id="chipRight">F (Right)</button>
+            <button type="button" class="insp-chip react hidden" data-force="reaction" id="chipReaction">R (Pivot)</button>
+            <button type="button" class="insp-chip" data-force="none" id="chipClear" style="margin-left:auto;">Clear <span class="zh">清除</span></button>
+          </div>
+
+          <div class="insp-detail" id="inspDetail">
+            <span>Select a force arrow above to measure its perpendicular distance from the <b>pivot</b>. <span class="zh">點選上方任一力，查看它由支點量度的力臂與力矩。</span></span>
+          </div>
+        </section>
+
+        <!-- Dual Moment Balance Bar & Synced Equation -->
+        <section class="meter-card">
+          <div class="card-title-row">
+            <h2 class="card-title">
+              Moment Balance &amp; Synced Equation
+              <span class="zh" style="font-weight:500;color:var(--text-sub);">力矩儀表與算式聯動</span>
+            </h2>
+          </div>
+
+          <div class="cmp-bar" id="cmpBar">
+            <div class="cmp-labels" id="cmpLabels">
+              <div class="cmp-lbl acw" id="cmpLblAcw">↺ ACW <span class="zh">逆時針</span> <span id="cmpValAcw">350 N m</span></div>
+              <div class="cmp-lbl cw" id="cmpLblCw"><span id="cmpValCw">350 N m</span> ↻ CW <span class="zh">順時針</span></div>
+            </div>
+            <div class="cmp-plot" id="cmpPlot" role="img" aria-label="Counterclockwise vs clockwise moment compare bar">
+              <div class="cmp-baseline" aria-hidden="true"></div>
+              <div class="cmp-side cmp-side-acw"><div class="cmp-fill cmp-fill-acw" id="cmpFillAcw" style="width:100%;"></div></div>
+              <div class="cmp-side cmp-side-cw"><div class="cmp-fill cmp-fill-cw" id="cmpFillCw" style="width:100%;"></div></div>
+              <div class="cmp-spine" aria-hidden="true"></div>
+            </div>
+            <div class="cmp-caption"><span class="cmp-en">Bar length = force × distance</span> <span class="zh">力矩條長度 = 力 × 距離</span></div>
+            <div class="cmp-state ok" id="cmpState" aria-live="polite"><span class="cmp-en">Balanced —— Clockwise = Counterclockwise = 3600 N m</span> <span class="zh">平衡 —— 順時針 = 逆時針 = 3600 N m</span></div>
+          </div>
+
+          <div class="cw-breakdown" id="cwBreakdown">
+            <span><i class="dot" style="background:#f59e0b;"></i>Plank <span class="zh">木板</span>: <b id="txtCwPlank">100 × 0.5 = 50 N m</b></span>
+            <span><i class="dot" style="background:#0f766e;"></i>Right load <span class="zh">右端</span>: <b id="txtCwRight">200 × 1.5 = 300 N m</b></span>
+          </div>
+
+          <div class="eq-box" id="eqBox">
+            <div id="eqLine1"></div>
+            <div id="eqLine2"></div>
+            <div class="eq-sub" id="eqSub"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Mode-Specific Interactive Panels -->
+      <div class="col-right">
+        <!-- MODE: SANDBOX LAB ONLY (Explore/Guided/Variation removed) -->
+        <!-- MODE 4: SANDBOX LAB -->
+        <section class="panel-card" id="panelSandbox">
+          <div class="sandbox-toolbar">
+            <div class="seg-toggle" role="group" aria-label="Sandbox physics mode">
+              <button type="button" id="btnSbUniform" class="on">Uniform beam <span class="zh">均勻樑</span></button>
+              <button type="button" id="btnSbFree">Free Distances <span class="zh">自由力臂</span></button>
+            </div>
+            <div class="btn-group">
+              <button type="button" class="btn-secondary" id="btnSbReset">↺ Q3 <span class="zh">還原</span></button>
+              <button type="button" class="btn-secondary" id="btnSbTeacherToggle">👁 Hide F <span class="zh">出題</span></button>
+            </div>
+          </div>
+
+          <div class="slider-box hidden" id="sbTeacherBox">
+            <div class="slider-top">
+              <span class="slider-label">Teacher Challenge: Find <i>F</i> <span class="zh">老師出題模式：求 <i>F</i></span></span>
+            </div>
+            <div class="practice-input-row">
+              <input type="number" class="num-input" id="sbTeacherInput" placeholder="Enter F (N)" min="0" max="5000" step="1">
+              <button type="button" class="btn-primary" id="btnSbTeacherTest">Test <span class="zh">驗證平衡</span></button>
+              <button type="button" class="btn-secondary" id="btnSbTeacherReveal">Reveal <span class="zh">揭曉</span></button>
+            </div>
+            <div class="feedback-box info" id="sbTeacherFeedback" style="padding:7px 10px;">
+              Target <i>F</i> is hidden on the diagram and equation. Ask students to calculate <i>F</i>, then test!
+              <span class="zh-block">已隱藏圖中與算式上的 <i>F</i>。請學生計算後輸入驗證，或按「揭曉」直接平衡。</span>
+            </div>
+          </div>
+
+          <div class="check-card" style="padding:9px 12px;gap:7px;">
+            <label class="toggle-row">
+              <input type="checkbox" id="chkSbAutoBalance">
+              <div>
+                <div class="toggle-title">🔒 Auto-Balance (auto-solve <i>F</i>) <span class="zh">自動維持平衡鎖</span></div>
+                <div class="toggle-desc">
+                  Automatically updates right-side <i>F</i> whenever the left load or distances change so the seesaw stays level.
+                  <span class="zh-block">開啟後，調較左方載荷或距離時會自動計算右方 <i>F</i>，方便觀察力臂與力的反比關係。</span>
+                </div>
+              </div>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" id="chkSbReaction">
+              <div>
+                <div class="toggle-title">Show pivot reaction force <i>R</i> <span class="zh">顯示支點反作用力 <i>R</i></span></div>
+              </div>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" id="chkSbDsin">
+              <div>
+                <div class="toggle-title">Show <i>d</i> sinθ moment arms <span class="zh">顯示力臂 <i>d</i> sinθ 虛線</span></div>
+                <div class="toggle-desc">
+                  True gravity: grey dashed vertical LoA + coloured horizontal ⊥ arm from the pivot (θ = ∠(F, plank); level → θ=90° so d sinθ = d). Drawn arm length follows tilt; grey d keeps along-plank ANS. Stays visible while tilted.
+                  <span class="zh-block">真重力：灰虛線鉛直作用線 + 由支點水平落到作用線的彩色力臂（θ＝力與木板夾角；水平時 θ=90° 故 d sinθ = d）。圖上臂長隨傾角；灰色 d 保留沿板 ANS。傾斜時仍顯示。</span>
+                </div>
+              </div>
+            </label>
+          </div>
+
+          <!-- Forces Sliders -->
+          <div class="sb-group-card">
+            <div class="card-title-row">
+              <span class="card-title">Forces <span class="zh">調整各力大小 (N)</span></span>
+              <button type="button" class="btn-primary" id="btnSbSnapW" style="padding:4px 10px;font-size:12px;">Balance F <span class="zh">一鍵平衡</span></button>
+            </div>
+
+            <div class="sb-slider-row" id="sbRowW">
+              <div class="sb-slider-head">
+                <span>Left load (boy) <i>W</i> <span class="zh">左方載荷（男孩）</span></span>
+                <span class="sb-val" id="sbValW">600 N</span>
+              </div>
+              <input type="range" id="sbSliderW" min="0" max="1200" step="10" value="600">
+            </div>
+
+            <div class="sb-slider-row hidden" id="sbRowF1" aria-hidden="true">
+              <div class="sb-slider-head">
+                <span>Beam / mid load <i>F</i><sub>1</sub> (neglected) <span class="zh">樑重 F₁（本題忽略）</span></span>
+                <span class="sb-val cw" id="sbValF1">0 N</span>
+              </div>
+              <input type="range" id="sbSliderF1" class="cw-range" min="0" max="400" step="10" value="0">
+            </div>
+
+            <div class="sb-slider-row">
+              <div class="sb-slider-head">
+                <span>Right force <i>F</i> <span class="zh">右方力 F</span></span>
+                <span class="sb-val cw" id="sbValF2">400 N</span>
+              </div>
+              <input type="range" id="sbSliderF2" class="cw-range" min="0" max="1200" step="10" value="400">
+            </div>
+          </div>
+
+          <!-- Distances Sliders -->
+          <div class="sb-group-card">
+            <div class="card-title-row">
+              <span class="card-title">Positions &amp; Lever Arms <span class="zh">位置與力臂距離 (m)</span></span>
+              <span class="sb-dir-badge cw" id="sbF1DirBadge">F₁: ↻ CW (0.5 m)</span>
+            </div>
+
+            <!-- Uniform Plank Controls -->
+            <div id="sbDistUniform" style="display:flex;flex-direction:column;gap:8px;">
+              <div class="sb-slider-row">
+                <div class="sb-slider-head">
+                  <span>Plank Length <i>L</i> (C.G. locked at <i>L</i>/2) <span class="zh">木板總長</span></span>
+                  <span class="sb-val ok" id="sbValL">15 m</span>
+                </div>
+                <input type="range" id="sbSliderL" class="neutral-range" min="10" max="20" step="0.5" value="15">
+              </div>
+
+              <div class="sb-slider-row">
+                <div class="sb-slider-head">
+                  <span>Pivot Position from Left <span class="zh">支點位置（由左端起）</span></span>
+                  <span class="sb-val ok" id="sbValPivot">6 m</span>
+                </div>
+                <input type="range" id="sbSliderPivot" class="neutral-range" min="1" max="14" step="0.5" value="6">
+              </div>
+
+              <div class="sb-slider-row">
+                <div class="sb-slider-head">
+                  <span>Boy Distance <i>d</i><sub>W</sub> (left of pivot) <span class="zh">男孩距支點</span></span>
+                  <span class="sb-val" id="sbValDW_u">6 m</span>
+                </div>
+                <input type="range" id="sbSliderDW_u" min="0.5" max="6" step="0.5" value="6">
+              </div>
+
+              <div class="sb-slider-row">
+                <div class="sb-slider-head">
+                  <span><i>F</i><sub>2</sub> Distance <i>d</i><sub>F₂</sub> (right of pivot) <span class="zh">F₂ 距支點</span></span>
+                  <span class="sb-val cw" id="sbValDF2_u">9 m</span>
+                </div>
+                <input type="range" id="sbSliderDF2_u" class="cw-range" min="0.5" max="9" step="0.5" value="9">
+              </div>
+            </div>
+
+            <!-- Free Distances Controls -->
+            <div id="sbDistFree" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+              <div class="sb-slider-row">
+                <div class="sb-slider-head">
+                  <span>Boy Distance <i>d</i><sub>W</sub> (↺ ACW) <span class="zh">男孩力臂</span></span>
+                  <span class="sb-val" id="sbValDW_f">6 m</span>
+                </div>
+                <input type="range" id="sbSliderDW_f" min="0.5" max="12" step="0.5" value="6">
+              </div>
+
+              <div class="sb-slider-row">
+                <div class="sb-slider-head">
+                  <span><i>F</i><sub>1</sub> Signed Distance <i>d</i><sub>F₁</sub> (− left / + right) <span class="zh">F₁ 有向力臂</span></span>
+                  <span class="sb-val cw" id="sbValDF1_f">0 m</span>
+                </div>
+                <input type="range" id="sbSliderDF1_f" class="cw-range hidden" min="-6" max="6" step="0.5" value="0">
+              </div>
+
+              <div class="sb-slider-row">
+                <div class="sb-slider-head">
+                  <span><i>F</i><sub>2</sub> Distance <i>d</i><sub>F₂</sub> (↻ CW) <span class="zh">F₂ 力臂</span></span>
+                  <span class="sb-val cw" id="sbValDF2_f">9 m</span>
+                </div>
+                <input type="range" id="sbSliderDF2_f" class="cw-range" min="0.5" max="12" step="0.5" value="9">
+              </div>
+            </div>
+          </div>
+
+          <div class="feedback-box info" id="sbNotice">
+            Tip: Slide the <b>Pivot Position</b> past the midpoint (<i>L</i>/2) to watch plank weight <i>F</i><sub>1</sub> automatically flip from ↻ CW to ↺ ACW! You can also drag arrows directly on the diagram.
+            <span class="zh-block">提示：把<b>支點</b>滑過木板中點（<i>L</i>/2），木板重 <i>F</i><sub>1</sub> 會自動反轉成逆時針（↺ ACW）！亦可在圖上直接左右拖動支點與施力點。</span>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // Detect iframe or ?embed=1 for seamless physics-ebooks embedding
+  var isEmbed = false;
+  try {
+    isEmbed = window.self !== window.top || new URLSearchParams(window.location.search).get("embed") === "1";
+  } catch (e) {
+    isEmbed = true;
+  }
+  if (isEmbed) {
+    document.body.classList.add("is-embed");
+  }
+
+  // Default bilingual ON for Hong Kong S4 physics learners
+  document.body.classList.add("bilingual");
+  document.body.classList.add("is-sandbox");
+
+  // SVG constants
+  var PLANK_LEFT_X = 115;
+  var PLANK_WIDTH = 540;
+  var PLANK_Y = 180;
+  var PIVOT_Y = 191; // underside of plank touches pivot apex
+
+  // Original Q3 parameters (seesaw; beam weight neglected)
+  // 600×6 = F×9 ⇒ F = 400 N (ANS B)
+  var Q3_SCENARIO = {
+    isQ4: false,
+    isQ3: true,
+    L: 15.0,
+    d1: 6.0,   // left boy distance from pivot
+    d2: 0.0,   // no mid beam-weight lever (neglected)
+    d3: 9.0,   // right F distance from pivot (stored so d2+d3 = 9)
+    Wp: 0,
+    F2: 400,
+    W_ans: 600  // left load (known)
+  };
+  var Q4_SCENARIO = Q3_SCENARIO; // keep identifier for any residual refs
+
+  // App state
+  var state = {
+    mode: "sandbox", // sandbox-only slim build
+    bilingual: true,
+    scenario: cloneScenario(Q4_SCENARIO),
+    W: 600,
+    showReaction: false,
+    lightPlank: true, // Q3: beam weight neglected
+    showTrap: false,
+    dsinShown: false, // Q1/Q2-style true-gravity d sinθ LoA + coloured arm overlay (default off like Q2)
+    inspectedForce: null, // 'boy' | 'plank' | 'right' | 'reaction' | null
+    exploreSelectedOpt: null,
+
+    // Guided state
+    guidedStep: 1,
+    guidedDir: { boy: null, plank: null, right: null },
+    guidedDist: { boy: null, plank: null, right: null },
+    guidedEqChoice: null,
+    guidedMcqChoice: null,
+
+    // Practice state
+    streak: 0,
+    practiceSolvedCurrent: false,
+    practiceRevealSol: false,
+    lastVariationKey: "",
+
+    // Sandbox state
+    sandbox: {
+      subMode: "uniform", // 'uniform' | 'free'
+      autoBalance: false,
+      teacherHideW: false, // Q3: hides right-side F (unknown)
+      teacherTestedW: null, // Q3: tested F value
+      showReaction: false,
+      L: 15.0,
+      xPivot: 6.0,
+      dW: 6.0,
+      dF1: 0.0,
+      dF2: 9.0,
+      W: 600,
+      F1: 0,
+      F2: 400
+    }
+  };
+
+  // Spring physics for smooth plank rotation
+  var tilt = { angle: 0, velocity: 0, target: 0, rafId: null };
+
+  function cloneScenario(s) {
+    return {
+      isQ4: !!s.isQ4,
+      L: s.L,
+      d1: s.d1,
+      d2: s.d2,
+      d3: s.d3,
+      Wp: s.Wp,
+      F2: s.F2,
+      W_ans: s.W_ans
+    };
+  }
+
+  function fmt(n) {
+    return Number.isInteger(n) ? String(n) : String(Number(n.toFixed(2)));
+  }
+
+  function clamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
+  }
+
+  function r1(v) {
+    return Number(v.toFixed(1));
+  }
+
+  function r2(v) {
+    return Number(v.toFixed(2));
+  }
+
+  function normalizeSandboxUniform() {
+    var sb = state.sandbox;
+    sb.L = clamp(r1(sb.L), 10.0, 20.0);
+    sb.xPivot = clamp(r1(sb.xPivot), 1.0, r1(sb.L - 1.0));
+    sb.dW = clamp(r1(sb.dW), 0.5, sb.xPivot);
+    sb.dF2 = clamp(r1(sb.dF2), 0.5, r1(sb.L - sb.xPivot));
+    // Q3 neglects beam weight: keep mid-load lever at 0 so F1 never contributes
+    sb.dF1 = 0;
+    sb.F1 = 0;
+  }
+
+  // Compute physics quantities
+  function computePhysics() {
+    if (state.mode === "sandbox") {
+      var sb = state.sandbox;
+      if (sb.subMode === "uniform") {
+        normalizeSandboxUniform();
+      }
+      var dW = sb.dW;
+      var dF1 = sb.dF1;
+      var dF2 = sb.dF2;
+      var cwF1 = dF1 > 0 ? r2(sb.F1 * dF1) : 0;
+      var acwF1 = dF1 < 0 ? r2(sb.F1 * Math.abs(dF1)) : 0;
+      // Q3 unknown is right-side F: F_eq = (W·dW + ACW(F1) − CW(F1)) / dF2
+      var acwBoyKnown = r2(sb.W * dW);
+      var fEqRaw = dF2 > 1e-6 ? (acwBoyKnown + acwF1 - cwF1) / dF2 : 0;
+      var wEqPossible = fEqRaw >= -1e-6; // reuse flag: equilibrium F is non-negative
+      var wEq = Math.max(0, r1(fEqRaw)); // reused field = equilibrium F (right)
+
+      if (sb.autoBalance && !sb.teacherHideW) {
+        sb.F2 = clamp(Math.round(fEqRaw), 0, 2000);
+      }
+
+      var activeW = sb.W; // left load always known on Q3
+      var activeF2 = sb.teacherHideW
+        ? (sb.teacherTestedW !== null ? sb.teacherTestedW : 0)
+        : sb.F2;
+      var cwRight = r2(activeF2 * dF2);
+      var cwTotal = r2(cwF1 + cwRight);
+      var acwBoy = r2(activeW * dW);
+      var acw = r2(acwBoy + acwF1);
+      var netCW = r2(cwTotal - acw);
+      var R = r2(activeW + sb.F1 + activeF2);
+      var balanced = Math.abs(netCW) < 0.05;
+
+      return {
+        isSandbox: true,
+        activeW: activeW,
+        activeWp: sb.F1,
+        dW: dW,
+        dF1: dF1,
+        dRight: dF2,
+        acwBoy: acwBoy,
+        acwF1: acwF1,
+        acw: acw,
+        cwPlank: cwF1,
+        cwRight: cwRight,
+        cwTotal: cwTotal,
+        netCW: netCW,
+        wEqRaw: fEqRaw, // Q3: equilibrium right-side F
+        wEqPossible: wEqPossible,
+        wEq: wEq, // Q3: equilibrium F (N)
+        activeF2: activeF2,
+        R: R,
+        balanced: balanced
+      };
+    }
+
+    var sc = state.scenario;
+    var activeWp = (state.mode === "explore" && state.lightPlank) ? 0 : sc.Wp;
+    var dRight = Number((sc.d2 + sc.d3).toFixed(4));
+    var acw = Number((state.W * sc.d1).toFixed(4));
+    var cwPlank = Number((activeWp * sc.d2).toFixed(4));
+    var cwRight = Number((sc.F2 * dRight).toFixed(4));
+    var cwTotal = Number((cwPlank + cwRight).toFixed(4));
+    var netCW = Number((cwTotal - acw).toFixed(4)); // >0 tilts clockwise (right down)
+    var wEq = Number((cwTotal / sc.d1).toFixed(2));
+    var R = Number((state.W + activeWp + sc.F2).toFixed(2));
+    var balanced = Math.abs(netCW) < 0.05;
+    return {
+      isSandbox: false,
+      activeW: state.W,
+      activeWp: activeWp,
+      dW: sc.d1,
+      dF1: sc.d2,
+      dRight: dRight,
+      acwBoy: acw,
+      acwF1: 0,
+      acw: acw,
+      cwPlank: cwPlank,
+      cwRight: cwRight,
+      cwTotal: cwTotal,
+      netCW: netCW,
+      wEqRaw: wEq,
+      wEqPossible: true,
+      wEq: wEq,
+      R: R,
+      balanced: balanced
+    };
+  }
+
+  // Coordinate mapping along the 540px plank
+  function getCoords() {
+    if (state.mode === "sandbox") {
+      var sb = state.sandbox;
+      if (sb.subMode === "uniform") {
+        var pxPerM = PLANK_WIDTH / sb.L;
+        var pivotX = PLANK_LEFT_X + sb.xPivot * pxPerM;
+        var boyX = pivotX - sb.dW * pxPerM;
+        // Q3: beam weight neglected — park unused mid point on the pivot so dim ticks stay 2-segment
+        var cgX = (sb.F1 === 0) ? pivotX : (PLANK_LEFT_X + (sb.L / 2) * pxPerM);
+        var rightX = pivotX + sb.dF2 * pxPerM;
+        return { pxPerM: pxPerM, boyX: boyX, pivotX: pivotX, cgX: cgX, rightX: rightX };
+      }
+      var leftSpan = Math.max(sb.dW, sb.dF1 < 0 ? -sb.dF1 : 0, 0.5);
+      var rightSpan = Math.max(sb.dF2, sb.dF1 > 0 ? sb.dF1 : 0, 1.5);
+      var totalSpan = leftSpan + rightSpan;
+      var pxPerM2 = PLANK_WIDTH / totalSpan;
+      var pivotX2 = PLANK_LEFT_X + leftSpan * pxPerM2;
+      var boyX2 = pivotX2 - sb.dW * pxPerM2;
+      var cgX2 = pivotX2 + (sb.F1 === 0 ? 0 : sb.dF1) * pxPerM2;
+      var rightX2 = pivotX2 + sb.dF2 * pxPerM2;
+      return { pxPerM: pxPerM2, boyX: boyX2, pivotX: pivotX2, cgX: cgX2, rightX: rightX2 };
+    }
+
+    var sc = state.scenario;
+    var pxPerM0 = PLANK_WIDTH / sc.L;
+    var pivotX0 = PLANK_LEFT_X + sc.d1 * pxPerM0;
+    var boyX0 = pivotX0 - sc.d1 * pxPerM0;
+    var cgX0 = pivotX0 + sc.d2 * pxPerM0;
+    var rightX0 = pivotX0 + (sc.d2 + sc.d3) * pxPerM0;
+    return { pxPerM: pxPerM0, boyX: boyX0, pivotX: pivotX0, cgX: cgX0, rightX: rightX0 };
+  }
+
+  // DOM refs
+  var el = {
+    btnLang: document.getElementById("btnLang"),
+    tabExplore: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    tabGuided: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    tabPractice: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    tabSandbox: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    qNum: document.getElementById("qNum"),
+    qPrompt: document.getElementById("qPrompt"),
+    qPromptZh: document.getElementById("qPromptZh"),
+    ansBox: document.getElementById("ansBox"),
+    qModeTag: document.getElementById("qModeTag"),
+
+    statusPill: document.getElementById("statusPill"),
+    statusText: document.getElementById("statusText"),
+    btnTrap: document.getElementById("btnTrap"),
+    btnDsin: document.getElementById("btnDsin"),
+    simSvg: document.getElementById("simSvg"),
+
+    // SVG refs
+    extBoy: document.getElementById("extBoy"),
+    extPivot: document.getElementById("extPivot"),
+    extMid: document.getElementById("extMid"),
+    extRight: document.getElementById("extRight"),
+    dimLine1: document.getElementById("dimLine1"),
+    dimLine2: document.getElementById("dimLine2"),
+    dimLine3: document.getElementById("dimLine3"),
+    dimLbl1: document.getElementById("dimLbl1"),
+    dimLbl2: document.getElementById("dimLbl2"),
+    dimLbl3: document.getElementById("dimLbl3"),
+
+    trapOverlay: document.getElementById("trapOverlay"),
+    trapWrongPath: document.getElementById("trapWrongPath"),
+    trapWrongBg: document.getElementById("trapWrongBg"),
+    trapWrongTxt: document.getElementById("trapWrongTxt"),
+    trapRightPath: document.getElementById("trapRightPath"),
+    trapRightBg: document.getElementById("trapRightBg"),
+    trapRightTxt: document.getElementById("trapRightTxt"),
+
+    leverRuler: document.getElementById("leverRuler"),
+    rulerLine: document.getElementById("rulerLine"),
+    rulerDropA: document.getElementById("rulerDropA"),
+    rulerDropB: document.getElementById("rulerDropB"),
+    rulerPill: document.getElementById("rulerPill"),
+    rulerPillTxt: document.getElementById("rulerPillTxt"),
+    raBoy: document.getElementById("raBoy"),
+    raF1: document.getElementById("raF1"),
+    raF2: document.getElementById("raF2"),
+    raBoyHalo: document.getElementById("raBoyHalo"),
+    raF1Halo: document.getElementById("raF1Halo"),
+    raF2Halo: document.getElementById("raF2Halo"),
+    dsinLayer: document.getElementById("dsinLayer"),
+    dsinTiltTip: document.getElementById("dsinTiltTip"),
+    dsinHypBoy: document.getElementById("dsinHypBoy"),
+    dsinLoaBoy: document.getElementById("dsinLoaBoy"),
+    dsinArmBoy: document.getElementById("dsinArmBoy"),
+    dsinRaBoy: document.getElementById("dsinRaBoy"),
+    dsinThBoy: document.getElementById("dsinThBoy"),
+    dsinThLabBoy: document.getElementById("dsinThLabBoy"),
+    dsinLabBoy: document.getElementById("dsinLabBoy"),
+    dsinRLabBoy: document.getElementById("dsinRLabBoy"),
+    dsinHypF1: document.getElementById("dsinHypF1"),
+    dsinLoaF1: document.getElementById("dsinLoaF1"),
+    dsinArmF1: document.getElementById("dsinArmF1"),
+    dsinRaF1: document.getElementById("dsinRaF1"),
+    dsinThF1: document.getElementById("dsinThF1"),
+    dsinThLabF1: document.getElementById("dsinThLabF1"),
+    dsinLabF1: document.getElementById("dsinLabF1"),
+    dsinRLabF1: document.getElementById("dsinRLabF1"),
+    dsinHypF2: document.getElementById("dsinHypF2"),
+    dsinLoaF2: document.getElementById("dsinLoaF2"),
+    dsinArmF2: document.getElementById("dsinArmF2"),
+    dsinRaF2: document.getElementById("dsinRaF2"),
+    dsinThF2: document.getElementById("dsinThF2"),
+    dsinThLabF2: document.getElementById("dsinThLabF2"),
+    dsinLabF2: document.getElementById("dsinLabF2"),
+    dsinRLabF2: document.getElementById("dsinRLabF2"),
+    dsinTickPBoy: document.getElementById("dsinTickPBoy"),
+    dsinTickFBoy: document.getElementById("dsinTickFBoy"),
+    dsinTickPF1: document.getElementById("dsinTickPF1"),
+    dsinTickFF1: document.getElementById("dsinTickFF1"),
+    dsinTickPF2: document.getElementById("dsinTickPF2"),
+    dsinTickFF2: document.getElementById("dsinTickFF2"),
+    dsinThetaLegend: document.getElementById("dsinThetaLegend"),
+
+    pivotTri: document.getElementById("pivotTri"),
+    pivotBase: document.getElementById("pivotBase"),
+    pivotLbl: document.getElementById("pivotLbl"),
+    pivotHit: document.getElementById("pivotHit"),
+    pivotGrip: document.getElementById("pivotGrip"),
+    boyFigure: document.getElementById("boyFigure"),
+    svgHintTxt: document.getElementById("svgHintTxt"),
+
+    momentArcGroup: document.getElementById("momentArcGroup"),
+    momentArcPath: document.getElementById("momentArcPath"),
+    momentArcBg: document.getElementById("momentArcBg"),
+    momentArcTxt: document.getElementById("momentArcTxt"),
+
+    plankGroup: document.getElementById("plankGroup"),
+    cgTick: document.getElementById("cgTick"),
+    cgDot: document.getElementById("cgDot"),
+    forceBoy: document.getElementById("forceBoy"),
+    haloBoy: document.getElementById("haloBoy"),
+    vecBoy: document.getElementById("vecBoy"),
+    lblBoy: document.getElementById("lblBoy"),
+    forcePlank: document.getElementById("forcePlank"),
+    haloPlank: document.getElementById("haloPlank"),
+    vecPlank: document.getElementById("vecPlank"),
+    lblPlank: document.getElementById("lblPlank"),
+    forceRight: document.getElementById("forceRight"),
+    haloRight: document.getElementById("haloRight"),
+    vecRight: document.getElementById("vecRight"),
+    lblRight: document.getElementById("lblRight"),
+    forceReaction: document.getElementById("forceReaction"),
+    haloReaction: document.getElementById("haloReaction"),
+    vecReaction: document.getElementById("vecReaction"),
+    lblReactionBg: document.getElementById("lblReactionBg"),
+    lblReaction: document.getElementById("lblReaction"),
+
+    chipBoy: document.getElementById("chipBoy"),
+    chipPlank: document.getElementById("chipPlank"),
+    chipRight: document.getElementById("chipRight"),
+    chipReaction: document.getElementById("chipReaction"),
+    chipClear: document.getElementById("chipClear"),
+    inspDetail: document.getElementById("inspDetail"),
+
+    // Moment meter & equation
+    cmpBar: document.getElementById("cmpBar"),
+    cmpLabels: document.getElementById("cmpLabels"),
+    cmpLblAcw: document.getElementById("cmpLblAcw"),
+    cmpLblCw: document.getElementById("cmpLblCw"),
+    cmpValAcw: document.getElementById("cmpValAcw"),
+    cmpValCw: document.getElementById("cmpValCw"),
+    cmpFillAcw: document.getElementById("cmpFillAcw"),
+    cmpFillCw: document.getElementById("cmpFillCw"),
+    cmpState: document.getElementById("cmpState"),
+    cwBreakdown: document.getElementById("cwBreakdown"),
+    txtCwPlank: document.getElementById("txtCwPlank"),
+    txtCwRight: document.getElementById("txtCwRight"),
+    eqLine1: document.getElementById("eqLine1"),
+    eqLine2: document.getElementById("eqLine2"),
+    eqSub: document.getElementById("eqSub"),
+
+    // Mode panels
+    panelExplore: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    panelGuided: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    panelPractice: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    panelSandbox: document.getElementById("panelSandbox"),
+
+    // Explore refs
+    wSlider: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, querySelectorAll: function () { return []; }, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} }, // removed by Sandbox-only slim; no-op stub
+    wReadout: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, querySelectorAll: function () { return []; }, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} }, // removed by Sandbox-only slim; no-op stub
+    btnMinus50: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, querySelectorAll: function () { return []; }, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} }, // removed by Sandbox-only slim; no-op stub
+    btnPlus50: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, querySelectorAll: function () { return []; }, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} }, // removed by Sandbox-only slim; no-op stub
+    btnSnapBalance: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, querySelectorAll: function () { return []; }, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} }, // removed by Sandbox-only slim; no-op stub
+    exploreMcqGrid: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, querySelectorAll: function () { return []; }, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} }, // removed by Sandbox-only slim; no-op stub
+    exploreFeedback: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    exploreWorked: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    chkReaction: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, querySelectorAll: function () { return []; }, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} }, // removed by Sandbox-only slim; no-op stub
+    chkLightPlank: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    descReaction: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, querySelectorAll: function () { return []; }, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} }, // removed by Sandbox-only slim; no-op stub
+
+    // Guided refs
+    guidedStepPill: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    guidedPrompt: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    guidedBody: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    guidedFeedback: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    guidedWorked: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    btnGuidedPrev: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    btnGuidedReset: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    btnGuidedNext: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+
+    // Practice refs
+    streakBadge: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, querySelectorAll: function () { return []; }, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} }, // removed by Sandbox-only slim; no-op stub
+    practiceInput: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    btnTestBalance: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    btnShowPracticeSol: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, querySelectorAll: function () { return []; }, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} }, // removed by Sandbox-only slim; no-op stub
+    btnNewVariation: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, querySelectorAll: function () { return []; }, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} }, // removed by Sandbox-only slim; no-op stub
+    btnBackQ4: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, querySelectorAll: function () { return []; }, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} }, // removed by Sandbox-only slim; no-op stub
+    practiceFeedback: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    practiceWorked: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+
+    // Sandbox refs
+    btnSbUniform: document.getElementById("btnSbUniform"),
+    btnSbFree: document.getElementById("btnSbFree"),
+    btnSbReset: document.getElementById("btnSbReset"),
+    btnSbTeacherToggle: document.getElementById("btnSbTeacherToggle"),
+    sbTeacherBox: document.getElementById("sbTeacherBox"),
+    sbTeacherInput: document.getElementById("sbTeacherInput"),
+    btnSbTeacherTest: document.getElementById("btnSbTeacherTest"),
+    btnSbTeacherReveal: document.getElementById("btnSbTeacherReveal"),
+    sbTeacherFeedback: document.getElementById("sbTeacherFeedback"),
+    chkSbAutoBalance: document.getElementById("chkSbAutoBalance"),
+    chkSbReaction: document.getElementById("chkSbReaction"),
+    chkSbDsin: document.getElementById("chkSbDsin"),
+    btnSbSnapW: document.getElementById("btnSbSnapW"),
+    sbRowW: document.getElementById("sbRowW"),
+    sbSliderW: document.getElementById("sbSliderW"),
+    sbValW: document.getElementById("sbValW"),
+    sbSliderF1: document.getElementById("sbSliderF1"),
+    sbValF1: document.getElementById("sbValF1"),
+    sbSliderF2: document.getElementById("sbSliderF2"),
+    sbValF2: document.getElementById("sbValF2"),
+    sbF1DirBadge: document.getElementById("sbF1DirBadge"),
+    sbDistUniform: document.getElementById("sbDistUniform"),
+    sbSliderL: document.getElementById("sbSliderL"),
+    sbValL: document.getElementById("sbValL"),
+    sbSliderPivot: document.getElementById("sbSliderPivot"),
+    sbValPivot: document.getElementById("sbValPivot"),
+    sbSliderDW_u: document.getElementById("sbSliderDW_u"),
+    sbValDW_u: document.getElementById("sbValDW_u"),
+    sbSliderDF2_u: document.getElementById("sbSliderDF2_u"),
+    sbValDF2_u: document.getElementById("sbValDF2_u"),
+    sbDistFree: document.getElementById("sbDistFree"),
+    sbSliderDW_f: document.getElementById("sbSliderDW_f"),
+    sbValDW_f: document.getElementById("sbValDW_f"),
+    sbSliderDF1_f: document.getElementById("sbSliderDF1_f"),
+    sbValDF1_f: document.getElementById("sbValDF1_f"),
+    sbSliderDF2_f: document.getElementById("sbSliderDF2_f"),
+    sbValDF2_f: document.getElementById("sbValDF2_f"),
+    sbNotice: document.getElementById("sbNotice")
+  };
+
+  // Smooth spring animation for plank tilt
+  function updateTiltTarget(phys) {
+    if (phys.balanced) {
+      tilt.target = 0;
+    } else {
+      var rawDeg = (phys.netCW / Math.max(phys.cwTotal, 100)) * 18;
+      tilt.target = Math.max(-13.5, Math.min(13.5, rawDeg));
+    }
+    if (!tilt.rafId) {
+      tilt.rafId = requestAnimationFrame(stepSpring);
+    }
+  }
+
+  function stepSpring() {
+    var k = 0.14;
+    var damp = 0.72;
+    var force = (tilt.target - tilt.angle) * k;
+    tilt.velocity = (tilt.velocity + force) * damp;
+    tilt.angle += tilt.velocity;
+
+    var coords = getCoords();
+    var phys = computePhysics();
+    el.plankGroup.setAttribute("transform", "rotate(" + tilt.angle.toFixed(2) + " " + coords.pivotX + " " + PIVOT_Y + ")");
+    // Forces / RA / dsin live in world space — refresh while springing
+    placeWorldForces(phys, coords);
+    renderRightAngles(phys, coords);
+    if (state.dsinShown) {
+      renderDsinLayer(phys, coords);
+    }
+
+    if (Math.abs(tilt.target - tilt.angle) < 0.03 && Math.abs(tilt.velocity) < 0.03) {
+      tilt.angle = tilt.target;
+      tilt.velocity = 0;
+      el.plankGroup.setAttribute("transform", "rotate(" + tilt.angle.toFixed(2) + " " + coords.pivotX + " " + PIVOT_Y + ")");
+      placeWorldForces(phys, coords);
+      renderRightAngles(phys, coords);
+      if (state.dsinShown) {
+        renderDsinLayer(phys, coords);
+      }
+      tilt.rafId = null;
+    } else {
+      tilt.rafId = requestAnimationFrame(stepSpring);
+    }
+  }
+
+  // Render SVG geometry, forces, lever-arm ruler, and trap overlay
+  function renderSvg(phys) {
+    var sc = state.scenario;
+    var c = getCoords();
+    var activeF2 = phys.isSandbox ? (phys.activeF2 != null ? phys.activeF2 : state.sandbox.F2) : sc.F2;
+
+    // Update extension lines & dimension arrows
+    el.extBoy.setAttribute("x1", c.boyX); el.extBoy.setAttribute("x2", c.boyX);
+    el.extPivot.setAttribute("x1", c.pivotX); el.extPivot.setAttribute("x2", c.pivotX);
+    el.extMid.setAttribute("x1", c.cgX); el.extMid.setAttribute("x2", c.cgX);
+    el.extRight.setAttribute("x1", c.rightX); el.extRight.setAttribute("x2", c.rightX);
+
+    if (phys.isSandbox) {
+      var pts = [c.boyX, c.pivotX, c.cgX, c.rightX].sort(function (a, b) { return a - b; });
+      var lines = [el.dimLine1, el.dimLine2, el.dimLine3];
+      var lbls = [el.dimLbl1, el.dimLbl2, el.dimLbl3];
+      for (var i = 0; i < 3; i++) {
+        var xA = pts[i];
+        var xB = pts[i + 1];
+        var dx = xB - xA;
+        if (dx < 14) {
+          lines[i].style.display = "none";
+          lbls[i].style.display = "none";
+        } else {
+          lines[i].style.display = "";
+          lbls[i].style.display = "";
+          lines[i].setAttribute("x1", xA + 2);
+          lines[i].setAttribute("x2", xB - 2);
+          lbls[i].setAttribute("x", (xA + xB) / 2);
+          lbls[i].textContent = fmt(r2(dx / c.pxPerM)) + " m";
+        }
+      }
+    } else {
+      [el.dimLine1, el.dimLine2, el.dimLine3, el.dimLbl1, el.dimLbl2, el.dimLbl3].forEach(function (node) {
+        node.style.display = "";
+      });
+      el.dimLine1.setAttribute("x1", c.boyX + 2); el.dimLine1.setAttribute("x2", c.pivotX - 2);
+      el.dimLbl1.setAttribute("x", (c.boyX + c.pivotX) / 2);
+      el.dimLbl1.textContent = fmt(sc.d1) + " m";
+
+      el.dimLine2.setAttribute("x1", c.pivotX + 2); el.dimLine2.setAttribute("x2", c.cgX - 2);
+      el.dimLbl2.setAttribute("x", (c.pivotX + c.cgX) / 2);
+      el.dimLbl2.textContent = fmt(sc.d2) + " m";
+
+      el.dimLine3.setAttribute("x1", c.cgX + 2); el.dimLine3.setAttribute("x2", c.rightX - 2);
+      el.dimLbl3.setAttribute("x", (c.cgX + c.rightX) / 2);
+      el.dimLbl3.textContent = fmt(sc.d3) + " m";
+    }
+
+    // Update pivot triangle, hit area & label
+    el.pivotTri.setAttribute("points", c.pivotX + ",192 " + (c.pivotX - 16) + ",226 " + (c.pivotX + 16) + ",226");
+    el.pivotBase.setAttribute("x1", c.pivotX - 26); el.pivotBase.setAttribute("x2", c.pivotX + 26);
+    el.pivotLbl.setAttribute("x", c.pivotX);
+    el.pivotHit.setAttribute("x", c.pivotX - 26);
+    el.pivotGrip.setAttribute("x", c.pivotX);
+
+    // Boy figure stays on the plank (local); forces are placed in world space below
+    el.boyFigure.setAttribute("transform", "translate(" + c.boyX.toFixed(1) + ", 180)");
+
+    // C.G. tick/dot stay on the plank (local)
+    el.cgTick.setAttribute("x1", c.cgX); el.cgTick.setAttribute("x2", c.cgX);
+    el.cgDot.setAttribute("cx", c.cgX);
+
+    var f1Stroke = "#d97706";
+    var f1TextFill = "#9a5b00";
+    var f1Marker = "url(#arrAmber)";
+    if (phys.isSandbox && phys.dF1 < -0.001) {
+      f1Stroke = "#163a86";
+      f1TextFill = "#163a86";
+      f1Marker = "url(#arrBlue)";
+    } else if (phys.isSandbox && Math.abs(phys.dF1) <= 0.001) {
+      f1Stroke = "#1d8a4a";
+      f1TextFill = "#12703a";
+      f1Marker = "url(#arrGreen)";
+    }
+    el.cgTick.setAttribute("stroke", f1TextFill);
+    el.cgDot.setAttribute("fill", f1TextFill);
+    el.chipPlank.classList.toggle("cw", !(phys.isSandbox && phys.dF1 <= 0.001));
+
+    // True-gravity force arrows (world-vertical) + labels / lengths
+    placeWorldForces(phys, c);
+
+    el.lblBoy.textContent = "W = " + phys.activeW + " N";
+
+    var isLight = (state.mode === "explore" && state.lightPlank) || (phys.isSandbox && state.sandbox.F1 === 0);
+    el.forcePlank.setAttribute("opacity", isLight ? "0" : "1");
+    el.forcePlank.style.pointerEvents = isLight ? "none" : "";
+    el.cgTick.setAttribute("opacity", isLight ? "0" : "1");
+    el.cgDot.setAttribute("opacity", isLight ? "0" : "1");
+    el.extMid.setAttribute("opacity", isLight ? "0" : "1");
+    el.chipPlank.classList.toggle("hidden", isLight);
+    el.lblPlank.textContent = isLight ? "0 N" : (phys.activeWp + " N");
+    if (phys.isSandbox && state.sandbox.teacherHideW && state.sandbox.teacherTestedW === null) {
+      el.lblRight.textContent = "F = ?";
+    } else {
+      el.lblRight.textContent = "F = " + activeF2 + " N";
+    }
+
+    // Reaction force R
+    var showR = (state.mode === "explore" && state.showReaction) || (phys.isSandbox && state.sandbox.showReaction);
+    el.forceReaction.classList.toggle("hidden", !showR);
+    el.chipReaction.classList.toggle("hidden", !showR);
+    if (showR) {
+      el.haloReaction.setAttribute("x", c.pivotX - 22);
+      el.vecReaction.setAttribute("x1", c.pivotX); el.vecReaction.setAttribute("x2", c.pivotX);
+      el.lblReactionBg.setAttribute("x", c.pivotX + 10);
+      el.lblReaction.setAttribute("x", c.pivotX + 64);
+      el.lblReaction.textContent = "R = " + fmt(phys.R) + " N";
+    }
+
+    // 1 m vs 1.5 m Trap Overlay
+    var trapAllowed = !phys.isSandbox || (phys.dF1 > 0.001 && phys.dRight > phys.dF1 + 0.05);
+    el.btnTrap.classList.toggle("hidden", !trapAllowed);
+    var showTrapNow = state.showTrap && trapAllowed;
+    el.trapOverlay.classList.toggle("hidden", !showTrapNow);
+    el.btnTrap.classList.toggle("on", showTrapNow);
+    if (showTrapNow) {
+      var segD3 = phys.isSandbox ? r2(phys.dRight - phys.dF1) : sc.d3;
+      var midWrongX = (c.cgX + c.rightX) / 2;
+      el.trapWrongPath.setAttribute("d", "M " + c.cgX + " 60 L " + c.cgX + " 68 L " + c.rightX + " 68 L " + c.rightX + " 60");
+      el.trapWrongBg.setAttribute("x", midWrongX - 102);
+      el.trapWrongBg.setAttribute("width", 204);
+      el.trapWrongTxt.setAttribute("x", midWrongX);
+      el.trapWrongTxt.textContent = "✗ " + fmt(segD3) + " m is NOT from pivot!";
+
+      var midRightX = (c.pivotX + c.rightX) / 2;
+      el.trapRightPath.setAttribute("d", "M " + c.pivotX + " 90 L " + c.pivotX + " 100 L " + c.rightX + " 100 L " + c.rightX + " 90");
+      el.trapRightBg.setAttribute("x", midRightX - 126);
+      el.trapRightBg.setAttribute("width", 252);
+      el.trapRightTxt.setAttribute("x", midRightX);
+      el.trapRightTxt.textContent = "✓ From pivot = " + fmt(phys.dF1) + " + " + fmt(segD3) + " = " + fmt(phys.dRight) + " m";
+    }
+
+    // Force inspector highlight & Lever-Arm Ruler + Curved Moment Arc
+    var f = state.inspectedForce;
+    el.forceBoy.classList.toggle("active", f === "boy");
+    el.forcePlank.classList.toggle("active", f === "plank");
+    el.forceRight.classList.toggle("active", f === "right");
+    el.forceReaction.classList.toggle("active", f === "reaction");
+
+    el.chipBoy.classList.toggle("on", f === "boy");
+    el.chipPlank.classList.toggle("on", f === "plank");
+    el.chipRight.classList.toggle("on", f === "right");
+    el.chipReaction.classList.toggle("on", f === "reaction");
+
+    el.chipBoy.textContent = phys.activeW + " N (Left)";
+    el.chipPlank.textContent = (isLight ? "0 N" : phys.activeWp + " N") + " (Beam)";
+    el.chipRight.textContent = ((phys.isSandbox && state.sandbox.teacherHideW && state.sandbox.teacherTestedW === null) ? "?" : activeF2) + " N (F)";
+
+    if (!f) {
+      el.leverRuler.classList.add("hidden");
+      el.momentArcGroup.classList.add("hidden");
+    } else if (f === "reaction" || (f === "plank" && Math.abs(phys.dF1) <= 0.001)) {
+      el.leverRuler.classList.add("hidden");
+      el.momentArcGroup.classList.remove("hidden");
+      el.momentArcPath.setAttribute("d", "");
+      el.momentArcBg.setAttribute("x", c.pivotX - 75);
+      el.momentArcBg.setAttribute("width", 150);
+      el.momentArcBg.setAttribute("fill", "#e3f5e9");
+      el.momentArcBg.setAttribute("stroke", "#1d8a4a");
+      el.momentArcTxt.setAttribute("x", c.pivotX);
+      el.momentArcTxt.setAttribute("fill", "#12703a");
+      el.momentArcTxt.textContent = "d = 0 m → M = 0 N m";
+    } else {
+      var targetX = f === "boy" ? c.boyX : (f === "plank" ? c.cgX : c.rightX);
+      var dist = f === "boy" ? phys.dW : (f === "plank" ? Math.abs(phys.dF1) : phys.dRight);
+      var isAcw = f === "boy" || (f === "plank" && phys.dF1 < -0.001);
+      var color = isAcw ? "#163a86" : "#d97706";
+      var marker = isAcw ? "url(#arrBlue)" : "url(#arrAmber)";
+      var rulerY = showTrapNow ? 132 : 114;
+
+      el.leverRuler.classList.remove("hidden");
+      el.rulerLine.setAttribute("x1", Math.min(c.pivotX, targetX) + 3);
+      el.rulerLine.setAttribute("x2", Math.max(c.pivotX, targetX) - 3);
+      el.rulerLine.setAttribute("y1", rulerY);
+      el.rulerLine.setAttribute("y2", rulerY);
+      el.rulerLine.setAttribute("stroke", color);
+      el.rulerLine.setAttribute("marker-start", marker);
+      el.rulerLine.setAttribute("marker-end", marker);
+
+      el.rulerDropA.setAttribute("x1", c.pivotX); el.rulerDropA.setAttribute("x2", c.pivotX);
+      el.rulerDropA.setAttribute("y1", rulerY - 6); el.rulerDropA.setAttribute("stroke", color);
+      el.rulerDropB.setAttribute("x1", targetX); el.rulerDropB.setAttribute("x2", targetX);
+      el.rulerDropB.setAttribute("y1", rulerY - 6); el.rulerDropB.setAttribute("stroke", color);
+
+      var midRulerX = (c.pivotX + targetX) / 2;
+      el.rulerPill.setAttribute("x", midRulerX - 48);
+      el.rulerPill.setAttribute("y", rulerY - 13);
+      el.rulerPill.setAttribute("width", 96);
+      el.rulerPill.setAttribute("fill", color);
+      el.rulerPillTxt.setAttribute("x", midRulerX);
+      el.rulerPillTxt.setAttribute("y", rulerY + 3);
+      el.rulerPillTxt.textContent = "d = " + fmt(dist) + " m";
+
+      // Curved moment arc
+      el.momentArcGroup.classList.remove("hidden");
+      if (isAcw) {
+        el.momentArcPath.setAttribute("d", "M " + (c.pivotX - 38) + " 156 A 42 42 0 0 0 " + (c.pivotX - 38) + " 222");
+        el.momentArcPath.setAttribute("stroke", "#163a86");
+        el.momentArcPath.setAttribute("marker-end", "url(#arrBlue)");
+        el.momentArcBg.setAttribute("fill", "#e3edfc");
+        el.momentArcBg.setAttribute("stroke", "#2f6fd0");
+        el.momentArcTxt.setAttribute("fill", "#163a86");
+        el.momentArcTxt.textContent = "↺ ACW";
+      } else {
+        el.momentArcPath.setAttribute("d", "M " + (c.pivotX + 38) + " 156 A 42 42 0 0 1 " + (c.pivotX + 38) + " 222");
+        el.momentArcPath.setAttribute("stroke", "#d97706");
+        el.momentArcPath.setAttribute("marker-end", "url(#arrAmber)");
+        el.momentArcBg.setAttribute("fill", "#fff4e0");
+        el.momentArcBg.setAttribute("stroke", "#f0a030");
+        el.momentArcTxt.setAttribute("fill", "#9a5b00");
+        el.momentArcTxt.textContent = "↻ CW";
+      }
+      el.momentArcBg.setAttribute("x", c.pivotX - 55);
+      el.momentArcBg.setAttribute("width", 110);
+      el.momentArcTxt.setAttribute("x", c.pivotX);
+    }
+
+    el.svgHintTxt.textContent = phys.isSandbox
+      ? "Drag pivot or force arrows horizontally, or use sliders · 可直接拖動支點／施力點或使用右側滑桿"
+      : "Click or hover any force arrow to inspect its distance from the pivot · 點擊或懸停力箭頭可量度力臂";
+
+    renderRightAngles(phys, c);
+    renderDsinLayer(phys, c);
+    renderInspectorDetail(phys);
+  }
+
+  /* ---- World-space helpers (true gravity) ----
+   * Application points live on the plank (local y = PIVOT_Y). After plankGroup rotates by
+   * tilt.angle about (pivotX, PIVOT_Y), map to SVG-root (world) coords. Force arrows, RA
+   * marks, and the d sinθ overlay all use world space so gravity stays vertical. */
+  function worldFromLocal(lx, ly, pivotX, angleDeg) {
+    var rad = (angleDeg * Math.PI) / 180;
+    var cosA = Math.cos(rad);
+    var sinA = Math.sin(rad);
+    var dx = lx - pivotX;
+    var dy = ly - PIVOT_Y;
+    return { x: pivotX + dx * cosA - dy * sinA, y: PIVOT_Y + dx * sinA + dy * cosA };
+  }
+
+  function placeWorldForces(phys, c) {
+    var activeF2 = phys.isSandbox ? (phys.activeF2 != null ? phys.activeF2 : state.sandbox.F2) : state.scenario.F2;
+    var boyLen = Math.max(46, Math.min(98, 40 + phys.activeW * 0.045));
+    var plankLen = Math.max(36, Math.min(76, 30 + phys.activeWp * 0.14));
+    var rightLen = Math.max(44, Math.min(88, 36 + activeF2 * 0.12));
+
+    var Aboy = worldFromLocal(c.boyX, PIVOT_Y, c.pivotX, tilt.angle);
+    var Acg = worldFromLocal(c.cgX, PIVOT_Y, c.pivotX, tilt.angle);
+    var Aright = worldFromLocal(c.rightX, PIVOT_Y, c.pivotX, tilt.angle);
+
+    // W — world-vertical
+    el.haloBoy.setAttribute("x", Aboy.x - 23);
+    el.haloBoy.setAttribute("y", Aboy.y);
+    el.haloBoy.setAttribute("height", Math.max(56, boyLen + 10));
+    el.vecBoy.setAttribute("x1", Aboy.x);
+    el.vecBoy.setAttribute("x2", Aboy.x);
+    el.vecBoy.setAttribute("y1", Aboy.y);
+    el.vecBoy.setAttribute("y2", Aboy.y + boyLen);
+    el.lblBoy.setAttribute("x", Aboy.x - 13);
+    el.lblBoy.setAttribute("y", Aboy.y + boyLen - 14);
+
+    // F1 colour follows ACW/CW / at-pivot
+    var f1Stroke = "#d97706";
+    var f1TextFill = "#9a5b00";
+    var f1Marker = "url(#arrAmber)";
+    if (phys.isSandbox && phys.dF1 < -0.001) {
+      f1Stroke = "#163a86";
+      f1TextFill = "#163a86";
+      f1Marker = "url(#arrBlue)";
+    } else if (phys.isSandbox && Math.abs(phys.dF1) <= 0.001) {
+      f1Stroke = "#1d8a4a";
+      f1TextFill = "#12703a";
+      f1Marker = "url(#arrGreen)";
+    }
+    el.haloPlank.setAttribute("x", Acg.x - 23);
+    el.haloPlank.setAttribute("y", Acg.y);
+    el.haloPlank.setAttribute("height", Math.max(48, plankLen + 10));
+    el.haloPlank.setAttribute("fill", f1Stroke);
+    el.vecPlank.setAttribute("x1", Acg.x);
+    el.vecPlank.setAttribute("x2", Acg.x);
+    el.vecPlank.setAttribute("y1", Acg.y);
+    el.vecPlank.setAttribute("y2", Acg.y + plankLen);
+    el.vecPlank.setAttribute("stroke", f1Stroke);
+    el.vecPlank.setAttribute("marker-end", f1Marker);
+    el.lblPlank.setAttribute("fill", f1TextFill);
+    if (c.cgX > c.rightX - 55 || (phys.isSandbox && c.cgX < c.pivotX && c.pivotX - c.cgX < 75)) {
+      el.lblPlank.setAttribute("x", Acg.x - 10);
+      el.lblPlank.setAttribute("text-anchor", "end");
+    } else {
+      el.lblPlank.setAttribute("x", Acg.x + 11);
+      el.lblPlank.setAttribute("text-anchor", "start");
+    }
+    el.lblPlank.setAttribute("y", Acg.y + plankLen - 4);
+
+    // F2 — world-vertical teal
+    el.haloRight.setAttribute("x", Aright.x - 23);
+    el.haloRight.setAttribute("y", Aright.y);
+    el.haloRight.setAttribute("height", Math.max(54, rightLen + 10));
+    el.haloRight.setAttribute("fill", "#0f766e");
+    el.vecRight.setAttribute("x1", Aright.x);
+    el.vecRight.setAttribute("x2", Aright.x);
+    el.vecRight.setAttribute("y1", Aright.y);
+    el.vecRight.setAttribute("y2", Aright.y + rightLen);
+    el.vecRight.setAttribute("stroke", "#0f766e");
+    el.vecRight.setAttribute("marker-end", "url(#arrTeal)");
+    el.lblRight.setAttribute("x", Aright.x + 10);
+    el.lblRight.setAttribute("y", Aright.y + rightLen - 6);
+    el.lblRight.setAttribute("fill", "#0f766e");
+  }
+
+  /* ---- Right-angle marks (true gravity, world H+V) ----
+   * Foot = intersection of world-vertical LoA through application and the horizontal through
+   * the pivot (= (A.x, PIVOT_Y)). Legs along arm (horizontal) and LoA (vertical). Uniform
+   * interior size ~8.5 px. Hidden while the dsin overlay draws the same feet. */
+  var RA_K = 8.5;
+  var RA_MIN_ARM = 22;
+
+  function rightAngleD(footX, pivotX, footY) {
+    var sx = pivotX >= footX ? 1 : -1; // toward the pivot along the arm
+    var k = RA_K;
+    return "M " + footX + " " + (footY - k) +
+      " L " + (footX + sx * k) + " " + (footY - k) +
+      " L " + (footX + sx * k) + " " + footY;
+  }
+
+  function setRightAngle(path, halo, footX, pivotX, footY, color, show) {
+    var d = show ? rightAngleD(footX, pivotX, footY) : "";
+    path.setAttribute("d", d);
+    halo.setAttribute("d", d);
+    if (show) path.setAttribute("stroke", color);
+  }
+
+  function renderRightAngles(phys, c) {
+    // Hide always-on marks when dsin overlay owns the same feet (avoid double RA)
+    if (state.dsinShown) {
+      setRightAngle(el.raBoy, el.raBoyHalo, 0, 0, 0, "#163a86", false);
+      setRightAngle(el.raF1, el.raF1Halo, 0, 0, 0, "#d97706", false);
+      setRightAngle(el.raF2, el.raF2Halo, 0, 0, 0, "#0f766e", false);
+      return;
+    }
+
+    var Aboy = worldFromLocal(c.boyX, PIVOT_Y, c.pivotX, tilt.angle);
+    var Acg = worldFromLocal(c.cgX, PIVOT_Y, c.pivotX, tilt.angle);
+    var Aright = worldFromLocal(c.rightX, PIVOT_Y, c.pivotX, tilt.angle);
+    var footY = PIVOT_Y;
+
+    var showBoy = phys.dW > 0.001 && Math.abs(c.pivotX - c.boyX) >= RA_MIN_ARM;
+    setRightAngle(el.raBoy, el.raBoyHalo, Aboy.x, c.pivotX, footY, "#163a86", showBoy);
+
+    var showF1 = Math.abs(phys.dF1) > 0.001 && Math.abs(c.pivotX - c.cgX) >= RA_MIN_ARM && phys.activeWp > 0;
+    setRightAngle(el.raF1, el.raF1Halo, Acg.x, c.pivotX, footY, el.vecPlank.getAttribute("stroke") || "#d97706", showF1);
+
+    var f2 = phys.isSandbox ? (phys.activeF2 != null ? phys.activeF2 : state.sandbox.F2) : state.scenario.F2;
+    var showF2 = phys.dRight > 0.001 && Math.abs(c.rightX - c.pivotX) >= RA_MIN_ARM && f2 > 0;
+    setRightAngle(el.raF2, el.raF2Halo, Aright.x, c.pivotX, footY, "#0f766e", showF2);
+  }
+
+  /* ---- Q1/Q2-style d sinθ overlay (TRUE GRAVITY; SVG ROOT / world space) ----
+   * Printed ANS / equation unchanged: τ = F · d with along-plank distances.
+   * Pedagogy: θ := ∠(force LoA, plank). LoA is world-vertical (true gravity); plank at tilt α
+   * → θ = 90° − |α|; level → θ = 90° and d sinθ = d.
+   * Geometry: thin grey SOLID d (pivot→A along plank); grey dashed vertical LoA through A;
+   * thick coloured DASHED horizontal arm from pivot onto LoA, Y-offset so W/F1/F2 do not stack;
+   * short end ticks; RA at drawn foot (H+V, 8.5 px).
+   * Labels: coloured d sinθ_W / d sinθ₁ / d sinθ₂ = drawn arm metres (honest);
+   *         grey d = along-plank ANS. Shared HTML θ legend (no per-arrow θ tags).
+   * E: visible while tilted; tip explains true-gravity arms. Inspect filter unchanged. */
+  var DSIN_LOA_PAD_TOP = 48;
+  var DSIN_LOA_PAD_BOT = 118;
+  var DSIN_LOA_COLOR = "#8a8f98";
+  var DSIN_LOA_WIDTH = 1.1;
+  var DSIN_LOA_DASH = "7 5";
+  var DSIN_LOA_OPACITY = 0.8;
+  var DSIN_R_COLOR = "#8a8f98";
+  var DSIN_R_WIDTH = 1.1;
+  var DSIN_R_OPACITY = 0.55;
+  var DSIN_ARM_WIDTH = 2.2;
+  var DSIN_ARM_DASH = "8 5";
+  var DSIN_LAB_GAP = 11;
+  var DSIN_RLAB_GAP = 15;
+  var DSIN_RA_K = 8.5;
+  var DSIN_TICK = 5;
+  var DSIN_LEVEL_EPS_DEG = 0.75;
+  // World-Y offsets so the three arms do not stack on the plank edge (W above, F1/F2 below)
+  var DSIN_OFF_W = -6;
+  var DSIN_OFF_F1 = 6;
+  var DSIN_OFF_F2 = 11;
+
+  function dsinLevelOk() {
+    return Math.abs(tilt.angle) < DSIN_LEVEL_EPS_DEG && Math.abs(tilt.target) < DSIN_LEVEL_EPS_DEG;
+  }
+
+  function dsinThetaDeg() {
+    // θ = ∠(vertical LoA, plank) = 90° − |α|
+    return Math.max(0, 90 - Math.abs(tilt.angle));
+  }
+
+  function dsinRightAngleD(footX, pivotX, armY) {
+    var sx = pivotX >= footX ? 1 : -1;
+    var k = DSIN_RA_K;
+    // Always open "up" relative to a downward force: vertical leg toward decreasing y
+    return "M " + footX + " " + (armY - k) +
+      " L " + (footX + sx * k) + " " + (armY - k) +
+      " L " + (footX + sx * k) + " " + armY;
+  }
+
+  function setDsinTick(tickP, tickF, pivotX, footX, armY, color, show) {
+    var half = DSIN_TICK / 2;
+    if (!show) {
+      if (tickP) tickP.setAttribute("visibility", "hidden");
+      if (tickF) tickF.setAttribute("visibility", "hidden");
+      return;
+    }
+    if (tickP) {
+      tickP.setAttribute("visibility", "visible");
+      tickP.setAttribute("x1", pivotX);
+      tickP.setAttribute("x2", pivotX);
+      tickP.setAttribute("y1", armY - half);
+      tickP.setAttribute("y2", armY + half);
+      tickP.setAttribute("stroke", color);
+    }
+    if (tickF) {
+      tickF.setAttribute("visibility", "visible");
+      tickF.setAttribute("x1", footX);
+      tickF.setAttribute("x2", footX);
+      tickF.setAttribute("y1", armY - half);
+      tickF.setAttribute("y2", armY + half);
+      tickF.setAttribute("stroke", color);
+    }
+  }
+
+  function setDsinArm(hyp, loa, arm, ra, tickP, tickF, lab, rLab, localFx, pivotX, pxPerM, color, show, ansMetres, armYOffset, subLabel) {
+    if (!show) {
+      if (hyp) hyp.setAttribute("visibility", "hidden");
+      loa.setAttribute("visibility", "hidden");
+      arm.setAttribute("visibility", "hidden");
+      if (ra) {
+        ra.setAttribute("visibility", "hidden");
+        ra.setAttribute("d", "");
+      }
+      setDsinTick(tickP, tickF, 0, 0, 0, color, false);
+      lab.setAttribute("visibility", "hidden");
+      if (rLab) rLab.setAttribute("visibility", "hidden");
+      return;
+    }
+
+    var A = worldFromLocal(localFx, PIVOT_Y, pivotX, tilt.angle);
+    var footX = A.x;
+    var armY = PIVOT_Y + armYOffset;
+    var armLenPx = Math.abs(pivotX - footX);
+    var drawnM = pxPerM > 0 ? armLenPx / pxPerM : ansMetres;
+
+    loa.setAttribute("visibility", "visible");
+    arm.setAttribute("visibility", "visible");
+    lab.setAttribute("visibility", "visible");
+    if (rLab) rLab.setAttribute("visibility", "visible");
+
+    // Along-plank d: thin grey SOLID pivot → A (Q2 rod)
+    if (hyp) {
+      hyp.setAttribute("visibility", "visible");
+      hyp.setAttribute("x1", pivotX);
+      hyp.setAttribute("y1", PIVOT_Y);
+      hyp.setAttribute("x2", A.x);
+      hyp.setAttribute("y2", A.y);
+      hyp.setAttribute("stroke", DSIN_R_COLOR);
+      hyp.setAttribute("stroke-width", String(DSIN_R_WIDTH));
+      hyp.setAttribute("stroke-opacity", String(DSIN_R_OPACITY));
+      hyp.removeAttribute("stroke-dasharray");
+    }
+
+    // World-vertical LoA through A
+    var loaTop = Math.min(armY, A.y) - DSIN_LOA_PAD_TOP;
+    var loaBot = Math.max(armY, A.y) + DSIN_LOA_PAD_BOT;
+    loa.setAttribute("x1", footX);
+    loa.setAttribute("x2", footX);
+    loa.setAttribute("y1", loaTop);
+    loa.setAttribute("y2", loaBot);
+    loa.setAttribute("stroke", DSIN_LOA_COLOR);
+    loa.setAttribute("stroke-width", String(DSIN_LOA_WIDTH));
+    loa.setAttribute("stroke-dasharray", DSIN_LOA_DASH);
+    loa.setAttribute("stroke-opacity", String(DSIN_LOA_OPACITY));
+
+    // Horizontal moment arm (offset in Y for separation)
+    arm.setAttribute("x1", pivotX);
+    arm.setAttribute("y1", armY);
+    arm.setAttribute("x2", footX);
+    arm.setAttribute("y2", armY);
+    arm.setAttribute("stroke", color);
+    arm.setAttribute("stroke-width", String(DSIN_ARM_WIDTH));
+    arm.setAttribute("stroke-dasharray", DSIN_ARM_DASH);
+
+    setDsinTick(tickP, tickF, pivotX, footX, armY, color, armLenPx >= RA_MIN_ARM);
+
+    if (ra) {
+      if (armLenPx >= RA_MIN_ARM) {
+        ra.setAttribute("visibility", "visible");
+        ra.setAttribute("d", dsinRightAngleD(footX, pivotX, armY));
+        ra.setAttribute("stroke", color);
+      } else {
+        ra.setAttribute("visibility", "hidden");
+        ra.setAttribute("d", "");
+      }
+    }
+
+    var midX = (pivotX + footX) / 2;
+    // Coloured arm label on the offset side away from the plank midline
+    var labY = armYOffset < 0 ? armY - DSIN_LAB_GAP : armY + DSIN_LAB_GAP;
+    lab.setAttribute("x", midX);
+    lab.setAttribute("y", labY);
+    lab.setAttribute("fill", color);
+    lab.textContent = "d sin\u03B8" + subLabel + " = " + fmt(drawnM) + " m";
+
+    if (rLab) {
+      // Grey along-plank d on the opposite side of the coloured label
+      var rY = armYOffset < 0 ? armY + DSIN_RLAB_GAP : armY + DSIN_RLAB_GAP + 4;
+      // Keep grey d under the geometric foot line when arms are below
+      if (armYOffset >= 0) rY = Math.max(armY + DSIN_RLAB_GAP, PIVOT_Y + DSIN_OFF_F2 + DSIN_RLAB_GAP);
+      rLab.setAttribute("x", midX);
+      rLab.setAttribute("y", rY);
+      rLab.setAttribute("fill", DSIN_R_COLOR);
+      rLab.textContent = "d = " + fmt(ansMetres) + " m";
+    }
+  }
+
+  function renderDsinLayer(phys, c) {
+    var want = !!state.dsinShown;
+    var level = dsinLevelOk();
+    var on = want;
+    el.dsinLayer.classList.toggle("hidden", !on);
+    if (el.dsinTiltTip) el.dsinTiltTip.classList.toggle("hidden", !(want && !level));
+    if (el.dsinThetaLegend) {
+      el.dsinThetaLegend.classList.toggle("hidden", !want);
+      if (want) {
+        var th = dsinThetaDeg();
+        var thTxt = fmt(th) + "\u00B0";
+        el.dsinThetaLegend.innerHTML = level
+          ? "\u03B8 = \u2220(F, plank) = " + thTxt + " · at level d sin\u03B8 = d <span class=\"zh\">\u03B8\uff1d\u529b\u8207\u6728\u677f\u593e\u89d2\uff1b\u6c34\u5e73\u6642 d sin\u03B8 = d</span>"
+          : "\u03B8 = \u2220(F, plank) = " + thTxt + " · drawn arm = d\u00b7|cos \u03b1| = d sin\u03B8 <span class=\"zh\">\u5716\u4e0a\u81c2\u9577 = d\u00b7|cos \u03b1| = d sin\u03B8\uff1bANS \u4ecd\u7528\u6cbf\u677f d</span>";
+      }
+    }
+    el.btnDsin.classList.toggle("on", want);
+    el.btnDsin.setAttribute("aria-pressed", want ? "true" : "false");
+    el.btnDsin.setAttribute(
+      "title",
+      "Show or hide d sin\u03B8 moment arms (true gravity: vertical F, horizontal \u22a5 arm; stays visible while tilted)"
+    );
+    el.btnDsin.innerHTML = want
+      ? 'Hide d sin\u03B8 <span class="zh">\u96b1\u85cf d sin\u03B8</span>'
+      : 'Show d sin\u03B8 <span class="zh">\u986f\u793a d sin\u03B8</span>';
+    if (el.chkSbDsin) el.chkSbDsin.checked = want;
+
+    if (!on) {
+      return;
+    }
+
+    var f2 = phys.isSandbox ? (phys.activeF2 != null ? phys.activeF2 : state.sandbox.F2) : state.scenario.F2;
+    var showBoy = phys.activeW > 0 && phys.dW > 0.001 && Math.abs(c.pivotX - c.boyX) >= RA_MIN_ARM;
+    var showF1 = phys.activeWp > 0 && Math.abs(phys.dF1) > 0.001 && Math.abs(c.pivotX - c.cgX) >= RA_MIN_ARM;
+    var showF2 = f2 > 0 && phys.dRight > 0.001 && Math.abs(c.rightX - c.pivotX) >= RA_MIN_ARM;
+
+    var insp = state.inspectedForce;
+    if (insp === "boy") {
+      showF1 = false;
+      showF2 = false;
+    } else if (insp === "plank") {
+      showBoy = false;
+      showF2 = false;
+    } else if (insp === "right") {
+      showBoy = false;
+      showF1 = false;
+    } else if (insp === "reaction") {
+      showBoy = false;
+      showF1 = false;
+      showF2 = false;
+    }
+
+    var colW = "#163a86";
+    var colF1 = el.vecPlank.getAttribute("stroke") || "#d97706";
+    var colF2 = "#0f766e";
+
+    setDsinArm(el.dsinHypBoy, el.dsinLoaBoy, el.dsinArmBoy, el.dsinRaBoy, el.dsinTickPBoy, el.dsinTickFBoy, el.dsinLabBoy, el.dsinRLabBoy, c.boyX, c.pivotX, c.pxPerM, colW, showBoy, phys.dW, DSIN_OFF_W, "_L");
+    setDsinArm(el.dsinHypF1, el.dsinLoaF1, el.dsinArmF1, el.dsinRaF1, el.dsinTickPF1, el.dsinTickFF1, el.dsinLabF1, el.dsinRLabF1, c.cgX, c.pivotX, c.pxPerM, colF1, showF1, Math.abs(phys.dF1), DSIN_OFF_F1, "\u2081");
+    setDsinArm(el.dsinHypF2, el.dsinLoaF2, el.dsinArmF2, el.dsinRaF2, el.dsinTickPF2, el.dsinTickFF2, el.dsinLabF2, el.dsinRLabF2, c.rightX, c.pivotX, c.pxPerM, colF2, showF2, phys.dRight, DSIN_OFF_F2, "_R");
+  }
+
+  function renderInspectorDetail(phys) {
+    var sc = state.scenario;
+    var f = state.inspectedForce;
+    var activeF2 = phys.isSandbox ? (phys.activeF2 != null ? phys.activeF2 : state.sandbox.F2) : sc.F2;
+    if (!f) {
+      el.inspDetail.innerHTML = phys.isSandbox
+        ? '<span>Click a force to measure its lever arm, or <b>drag</b> pivot &amp; forces left/right on the diagram. <span class="zh">點選力箭頭量度力臂，或直接在圖上左右拖動支點與施力點。</span></span>'
+        : '<span>Select a force arrow above to measure its perpendicular distance from the <b>pivot</b>. <span class="zh">點選上方任一力，查看它由支點量度的力臂與力矩。</span></span>';
+      return;
+    }
+    if (f === "boy") {
+      var wStr = (phys.isSandbox && state.sandbox.teacherHideW && state.sandbox.teacherTestedW === null) ? "?" : fmt(phys.activeW);
+      el.inspDetail.innerHTML =
+        '<span><b style="color:var(--ink);">Left load (boy) <i>W</i></b>: ↺ Anticlockwise · <i>d</i> = <b>' + fmt(phys.dW) + ' m</b> from pivot</span>' +
+        '<span>Moment = <b>' + wStr + ' × ' + fmt(phys.dW) + ' = ' + fmt(phys.acwBoy) + ' N m</b></span>';
+    } else if (f === "plank") {
+      var dirTxt = phys.dF1 < -0.001 ? "↺ Anticlockwise" : (Math.abs(phys.dF1) <= 0.001 ? "At pivot (No turning)" : "↻ Clockwise");
+      var dirCol = phys.dF1 < -0.001 ? "var(--ink)" : (Math.abs(phys.dF1) <= 0.001 ? "var(--ok-text)" : "var(--amber-text)");
+      var mVal = phys.dF1 < -0.001 ? phys.acwF1 : phys.cwPlank;
+      el.inspDetail.innerHTML =
+        '<span><b style="color:' + dirCol + ';">' + (phys.isSandbox ? 'Force <i>F</i><sub>1</sub>' : 'Plank Weight') + ' (' + fmt(phys.activeWp) + ' N)</b>: ' + dirTxt + ' · <i>d</i> = <b>' + fmt(Math.abs(phys.dF1)) + ' m</b></span>' +
+        '<span>Moment = <b>' + fmt(phys.activeWp) + ' × ' + fmt(Math.abs(phys.dF1)) + ' = ' + fmt(mVal) + ' N m</b></span>';
+    } else if (f === "right") {
+      var distExpr = phys.isSandbox ? ('<b>' + fmt(phys.dRight) + ' m</b>') : (fmt(sc.d2) + ' + ' + fmt(sc.d3) + ' = <b>' + fmt(phys.dRight) + ' m</b>');
+      el.inspDetail.innerHTML =
+        '<span><b style="color:#0f766e;">Right Load (' + activeF2 + ' N)</b>: ↻ Clockwise · <i>d</i> = ' + distExpr + '</span>' +
+        '<span>Moment = <b>' + activeF2 + ' × ' + fmt(phys.dRight) + ' = ' + fmt(phys.cwRight) + ' N m</b></span>';
+    } else if (f === "reaction") {
+      el.inspDetail.innerHTML =
+        '<span><b style="color:var(--ok-text);">Pivot Reaction <i>R</i> (' + fmt(phys.R) + ' N ↑)</b>: Acts directly through pivot · <i>d</i> = <b>0 m</b></span>' +
+        '<span>Moment = <b>' + fmt(phys.R) + ' × 0 = 0 N m</b></span>';
+    }
+  }
+
+  // Opposing moment compare bar (moment-balance seesaw style):
+  // blue ACW extends left from the centre spine, amber CW extends right.
+  function renderCompareBar(phys) {
+    var acw = Math.max(0, phys.acw || 0);
+    var cw = Math.max(0, phys.cwTotal || 0);
+    var maxM = Math.max(acw, cw, 1e-6);
+    var fracAcw = acw / maxM;
+    var fracCw = cw / maxM;
+
+    el.cmpFillAcw.style.width = (fracAcw * 100).toFixed(2) + "%";
+    el.cmpFillCw.style.width = (fracCw * 100).toFixed(2) + "%";
+    el.cmpValAcw.textContent = fmt(phys.acw) + " N m";
+    el.cmpValCw.textContent = fmt(phys.cwTotal) + " N m";
+
+    // Status line under the bar (mirrors moment-balance wording); #statusPill on the diagram is unchanged
+    var netCW = phys.cwTotal - phys.acw;
+    el.cmpState.classList.toggle("ok", phys.balanced);
+    if (phys.balanced) {
+      el.cmpState.innerHTML =
+        '<span class="cmp-en">Balanced —— Clockwise = Counterclockwise = ' + fmt(phys.acw) + ' N m</span>' +
+        ' <span class="zh">平衡 —— 順時針 = 逆時針 = ' + fmt(phys.acw) + ' N m</span>';
+    } else if (netCW > 0) {
+      el.cmpState.innerHTML =
+        '<span class="cmp-en">Right side down (Clockwise larger by ' + fmt(netCW) + ' N m)</span>' +
+        ' <span class="zh">右邊下沉（順時針大 ' + fmt(netCW) + ' N m）</span>';
+    } else {
+      el.cmpState.innerHTML =
+        '<span class="cmp-en">Left side down (Counterclockwise larger by ' + fmt(-netCW) + ' N m)</span>' +
+        ' <span class="zh">左邊下沉（逆時針大 ' + fmt(-netCW) + ' N m）</span>';
+    }
+
+    cmpLastFracs.a = fracAcw;
+    cmpLastFracs.c = fracCw;
+    positionCompareLabels(fracAcw, fracCw);
+  }
+
+  // Place each label at the OUTER end of its bar; clamp so labels stay inside
+  // the row and never overlap across the centre spine. Narrow rows fall back to
+  // fixed outer-edge labels below the bar (moment-balance narrow mode).
+  function positionCompareLabels(fracAcw, fracCw) {
+    var row = el.cmpLabels;
+    var W = row.clientWidth;
+    if (!W) return;
+    var wA = el.cmpLblAcw.offsetWidth;
+    var wC = el.cmpLblCw.offsetWidth;
+    var gap = 12;
+    var narrow = (wA + wC + gap > W) || (W < 300);
+    el.cmpBar.classList.toggle("narrow", narrow);
+    if (narrow) {
+      el.cmpLblAcw.style.left = "";
+      el.cmpLblCw.style.right = "";
+      return;
+    }
+    var half = W / 2;
+    // outer end of the ACW bar (distance from left edge)
+    var endA = half - fracAcw * half;
+    var leftA = Math.min(endA, half - gap / 2 - wA);
+    leftA = Math.max(0, leftA);
+    // outer end of the CW bar (distance from right edge)
+    var endC = half - fracCw * half;
+    var rightC = Math.min(endC, half - gap / 2 - wC);
+    rightC = Math.max(0, rightC);
+    el.cmpLblAcw.style.left = leftA.toFixed(1) + "px";
+    el.cmpLblCw.style.right = rightC.toFixed(1) + "px";
+  }
+
+  var cmpLastFracs = { a: 1, c: 1 };
+  var cmpResizeQueued = false;
+  window.addEventListener("resize", function () {
+    if (cmpResizeQueued) return;
+    cmpResizeQueued = true;
+    requestAnimationFrame(function () {
+      cmpResizeQueued = false;
+      positionCompareLabels(cmpLastFracs.a, cmpLastFracs.c);
+    });
+  });
+
+  // Render Moment Balance Bars & Synced Equation
+  function renderMetersAndEquation(phys) {
+    var sc = state.scenario;
+    var activeF2 = phys.isSandbox ? (phys.activeF2 != null ? phys.activeF2 : state.sandbox.F2) : sc.F2;
+
+    // Status pill
+    el.statusPill.classList.remove("ok", "cw", "acw");
+    if (phys.balanced) {
+      el.statusPill.classList.add("ok");
+      el.statusText.innerHTML = 'Balanced (Net = 0 N m) <span class="zh">達至平衡</span>';
+    } else if (phys.netCW > 0) {
+      el.statusPill.classList.add("cw");
+      el.statusText.innerHTML = 'Tilts Right ↻ CW (+' + fmt(phys.netCW) + ' N m) <span class="zh">向右傾覆</span>';
+    } else {
+      el.statusPill.classList.add("acw");
+      el.statusText.innerHTML = 'Tilts Left ↺ ACW (+' + fmt(-phys.netCW) + ' N m) <span class="zh">向左傾覆</span>';
+    }
+
+    // Opposing compare bar: one shared scale = max(ACW, CW) so equal moments -> equal lengths
+    renderCompareBar(phys);
+
+    if (phys.isSandbox) {
+      var leftTag = '<span><i class="dot" style="background:#3b82f6;"></i>Left <i>W</i> (↺ ACW): <b>' + fmt(phys.activeW) + ' × ' + fmt(phys.dW) + ' = ' + fmt(phys.acwBoy) + ' N m</b></span>';
+      var f2Tag = '<span><i class="dot" style="background:#0f766e;"></i>Right <i>F</i> (↻ CW): <b>' + activeF2 + ' × ' + fmt(phys.dRight) + ' = ' + fmt(phys.cwRight) + ' N m</b></span>';
+      el.cwBreakdown.innerHTML = leftTag + f2Tag;
+      // also fill ACW breakdown if present
+      if (el.acwBreakdown) {
+        el.acwBreakdown.innerHTML = leftTag;
+      }
+    } else {
+      el.cwBreakdown.innerHTML =
+        '<span><i class="dot" style="background:#0f766e;"></i>Right force <i>F</i> <span class="zh">右方</span>: <b>' + activeF2 + ' × ' + fmt(phys.dRight) + ' = ' + fmt(phys.cwRight) + ' N m</b></span>';
+    }
+
+    // Synced Equation
+    var cmp = phys.balanced ? "=" : (phys.acw > phys.cwTotal ? "&gt;" : "&lt;");
+    var cmpCls = phys.balanced ? "ok" : "bad";
+
+    var hideAns = (state.mode === "practice" && !state.practiceSolvedCurrent && !state.practiceRevealSol) ||
+                  (state.mode === "guided" && state.guidedStep < 3);
+
+    if (hideAns && state.mode === "guided") {
+      el.eqLine1.innerHTML = '<span style="color:var(--text-muted);font-family:var(--font-ui);font-size:13px;">Complete Step 1–3 to build the moment equation. <span class="zh">完成步驟 1–3 以建立力矩平衡方程。</span></span>';
+      el.eqLine2.innerHTML = "";
+      el.eqSub.innerHTML = "";
+      return;
+    }
+
+    var hideF = (phys.isSandbox && state.sandbox.teacherHideW && state.sandbox.teacherTestedW === null);
+    var wSym = fmt(phys.activeW);
+    var fSym = hideF ? "<i>F</i>" : fmt(activeF2);
+
+    if (phys.isSandbox) {
+      var leftExpr = '<span class="eq-acw">' + wSym + '(' + fmt(phys.dW) + ')</span>';
+      var rightExpr = '<span class="eq-cw2">' + fSym + '(' + fmt(phys.dRight) + ')</span>';
+      if (phys.dF1 < -0.001) {
+        leftExpr += ' + <span class="eq-acw">' + fmt(phys.activeWp) + '(' + fmt(Math.abs(phys.dF1)) + ')</span>';
+      } else if (phys.dF1 > 0.001) {
+        rightExpr = '<span class="eq-cw1">' + fmt(phys.activeWp) + '(' + fmt(phys.dF1) + ')</span> + ' + rightExpr;
+      }
+
+      el.eqLine1.innerHTML = leftExpr + '<span class="eq-op ' + cmpCls + '">' + cmp + '</span>' + rightExpr;
+
+      var leftValExpr = phys.dF1 < -0.001
+        ? '<span class="eq-acw">' + fmt(phys.acwBoy) + ' + ' + fmt(phys.acwF1) + ' = ' + fmt(phys.acw) + ' N m</span>'
+        : '<span class="eq-acw">' + fmt(phys.acw) + ' N m</span>';
+      var rightValExpr = phys.dF1 > 0.001
+        ? '<span class="eq-cw1">' + fmt(phys.cwPlank) + '</span> + <span class="eq-cw2">' + fmt(phys.cwRight) + '</span> = <b>' + fmt(phys.cwTotal) + ' N m</b>'
+        : '<span class="eq-cw2"><b>' + fmt(phys.cwTotal) + ' N m</b></span>';
+      el.eqLine2.innerHTML = leftValExpr + '<span class="eq-op ' + cmpCls + '">' + cmp + '</span>' + rightValExpr;
+
+      if (state.sandbox.teacherHideW && !phys.balanced) {
+        el.eqSub.innerHTML = 'Teacher Challenge active — calculate <i>F</i> so Total ACW = Total CW! <span class="zh">出題模式進行中：計算使左右力矩相等的 <i>F</i>。</span>';
+      } else if (!phys.wEqPossible) {
+        el.eqSub.innerHTML = '<span style="color:var(--bad-text);">Note: left ACW moment cannot be matched with a non-negative <i>F</i>. <span class="zh">注意：左方逆時針力矩無法以非負的 F 平衡。</span></span>';
+      } else {
+        el.eqSub.innerHTML =
+          'Print ANS path: <i>W</i>·d<sub>L</sub> = <i>F</i>·d<sub>R</sub> → <i>F</i> = (' + fmt(phys.activeW) + ' × ' + fmt(phys.dW) + ') ÷ ' + fmt(phys.dRight) + ' = <b>' + fmt(phys.wEq) + ' N</b>' +
+          ' <span class="zh">（印刷：600×6 = F×9 ⇒ F = 400 N，選 B）</span>';
+      }
+      return;
+    }
+
+    var plankTerm = phys.activeWp > 0
+      ? '<span class="eq-cw1">' + fmt(phys.activeWp) + '(' + fmt(sc.d2) + ')</span> + '
+      : '<span class="eq-cw1" style="opacity:0.45;text-decoration:line-through;">0(' + fmt(sc.d2) + ')</span> + ';
+
+    el.eqLine1.innerHTML =
+      '<span class="eq-acw">' + wSym + '(' + fmt(sc.d1) + ')</span>' +
+      '<span class="eq-op ' + cmpCls + '">' + cmp + '</span>' +
+      plankTerm +
+      '<span class="eq-cw2">' + sc.F2 + '(' + fmt(phys.dRight) + ')</span>';
+
+    el.eqLine2.innerHTML =
+      '<span class="eq-acw">' + fmt(phys.acw) + ' N m</span>' +
+      '<span class="eq-op ' + cmpCls + '">' + cmp + '</span>' +
+      '<span class="eq-cw1">' + fmt(phys.cwPlank) + '</span> + <span class="eq-cw2">' + fmt(phys.cwRight) + '</span>' +
+      ' = <b>' + fmt(phys.cwTotal) + ' N m</b>';
+
+    if (state.mode === "practice" && !state.practiceSolvedCurrent && !state.practiceRevealSol) {
+      el.eqSub.innerHTML = 'Divide Total CW Moment by <i>d</i><sub>boy</sub> (' + fmt(sc.d1) + ' m) to find <i>W</i>. <span class="zh">將總順時針力矩除以男孩力臂即可求得 <i>W</i>。</span>';
+    } else {
+      el.eqSub.innerHTML =
+        'Equilibrium requires: <i>W</i> = Total CW Moment ÷ ' + fmt(sc.d1) + ' m = ' + fmt(phys.cwTotal) + ' ÷ ' + fmt(sc.d1) + ' = <b>' + fmt(phys.wEq) + ' N</b>' +
+        ' <span class="zh">（必須除以力臂 ' + fmt(sc.d1) + ' m 才得重量，切勿把 ' + fmt(phys.cwTotal) + ' N m 當作力）</span>';
+    }
+  }
+
+  // Question card updater
+  function renderQuestionCard() {
+    if (state.mode === "sandbox") {
+      var sb = state.sandbox;
+      el.qNum.textContent = "⚙";
+      if (sb.subMode === "uniform") {
+        el.qPrompt.innerHTML =
+          '<b>Sandbox Lab (Uniform beam):</b> Length <b>' + fmt(sb.L) + ' m</b>, pivot <b>' + fmt(sb.xPivot) + ' m</b> from left, left <b>' + sb.W + ' N</b> @ ' + fmt(sb.dW) + ' m, right <i>F</i> = <b>' + (sb.teacherHideW && sb.teacherTestedW === null ? '?' : (phys.activeF2 != null ? phys.activeF2 : sb.F2)) + ' N</b> @ ' + fmt(sb.dF2) + ' m. Beam weight neglected.';
+        el.qPromptZh.innerHTML =
+          '自訂實驗（均勻樑）：總長 <b>' + fmt(sb.L) + ' m</b>、支點距左端 <b>' + fmt(sb.xPivot) + ' m</b>；左 <b>' + sb.W + ' N</b> @ ' + fmt(sb.dW) + ' m，右 <i>F</i> @ ' + fmt(sb.dF2) + ' m。忽略樑重。';
+      } else {
+        el.qPrompt.innerHTML =
+          '<b>Sandbox Lab (Free lever arms):</b> Left <b>' + sb.W + ' N</b> @ <b>' + fmt(sb.dW) + ' m</b>, right <i>F</i> = <b>' + sb.F2 + ' N</b> @ <b>' + fmt(sb.dF2) + ' m</b>. Beam weight neglected.';
+        el.qPromptZh.innerHTML =
+          '自訂實驗（自由力臂）：調較左／右載荷與支點距離，觀察力矩平衡（忽略樑重）。';
+      }
+      el.qModeTag.innerHTML = 'Sandbox <span class="zh">自訂實驗</span>';
+      el.ansBox.textContent = "⚙";
+      el.ansBox.classList.toggle("revealed", false);
+      return;
+    }
+
+    var sc = state.scenario;
+    if (sc.isQ3) {
+      el.qNum.textContent = "3.";
+      el.qPrompt.innerHTML = 'A seesaw is initially balanced. A boy weighted <b>600 N</b> sits <b>6 m</b> away from the pivot as shown. What force <i>F</i>, <b>9 m</b> from the pivot, is needed to balance the seesaw?';
+      el.qPromptZh.innerHTML = '蹺蹺板最初平衡。重 <b>600 N</b> 的男孩坐在支點左方 <b>6 m</b>。支點右方 <b>9 m</b> 需多大的力 <i>F</i> 才能再平衡？';
+      el.qModeTag.innerHTML = 'Original Q3 <span class="zh">原題</span>';
+      el.ansBox.textContent = "B";
+      el.ansBox.classList.toggle("revealed", true);
+    } else {
+      el.qNum.textContent = "★";
+      el.qPrompt.innerHTML =
+        'In the diagram, a uniform wooden plank of total length <b>' + fmt(sc.L) + ' m</b> and weight <b>' + sc.Wp + ' N</b> is balanced on a pivot. Find the weight <i>W</i> of the boy.';
+      el.qPromptZh.innerHTML =
+        '變式題：一條總長 <b>' + fmt(sc.L) + ' m</b>、重 <b>' + sc.Wp + ' N</b> 的均勻木板在支點上保持平衡，求男孩的重量 <i>W</i>。';
+      el.qModeTag.innerHTML = 'Variation <span class="zh">變式題</span>';
+      el.ansBox.textContent = "✓";
+      el.ansBox.classList.toggle("revealed", state.practiceSolvedCurrent || state.practiceRevealSol);
+    }
+  }
+
+  // Explore mode updates
+  function renderExplore(phys) {
+    el.wSlider.value = state.W;
+    el.wReadout.textContent = state.W + " N";
+    el.btnSnapBalance.innerHTML = 'Balance (' + fmt(phys.wEq) + ' N) <span class="zh">平衡</span>';
+
+    var optBtns = el.exploreMcqGrid.querySelectorAll(".mcq-opt");
+    optBtns.forEach(function (btn) {
+      var opt = btn.getAttribute("data-opt");
+      btn.classList.remove("selected-wrong", "selected-correct");
+      if (state.exploreSelectedOpt === opt) {
+        btn.classList.add(opt === "C" ? "selected-correct" : "selected-wrong");
+      }
+    });
+
+    el.chkReaction.checked = state.showReaction;
+    el.chkLightPlank.checked = state.lightPlank;
+    el.descReaction.innerHTML =
+      'Shows upward force <i>R</i> at the pivot (' + fmt(phys.R) + ' N currently). Its distance from the pivot is <b>0 m</b>, so its moment is <b>0 N m</b>!' +
+      '<span class="zh-block">支點對木板有向上支持力 <i>R</i>（現為 ' + fmt(phys.R) + ' N），但對支點取力矩時力臂為 0 m，因此不產生力矩。</span>';
+  }
+
+  function handleMcqDiagnostic(opt) {
+    state.exploreSelectedOpt = opt;
+    var map = { A: 350, B: 500, C: 700, D: 1400 };
+    state.W = map[opt];
+    if (state.lightPlank) {
+      state.lightPlank = false;
+    }
+
+    el.exploreWorked.classList.toggle("hidden", opt !== "C");
+
+    if (opt === "A") {
+      el.exploreFeedback.className = "feedback-box bad";
+      el.exploreFeedback.innerHTML =
+        '<b>Option A (350 N) — Tilts right (CW)!</b><br>' +
+        'You found the total clockwise moment <b>350 N m</b> (100×0.5 + 200×1.5), but forgot to divide by the boy\'s lever arm <b>0.5 m</b>!<br>' +
+        '<span class="zh-block"><b>常見錯誤（忘記除以力臂）：</b>350 是順時針總力矩（N m），必須再除以 0.5 m 才是男孩的重量 <i>W</i>。</span>';
+    } else if (opt === "B") {
+      el.exploreFeedback.className = "feedback-box bad";
+      el.exploreFeedback.innerHTML =
+        '<b>Option B (500 N) — Tilts right (CW)!</b><br>' +
+        'Trap alert: <b>200 N</b> is <b>1.5 m</b> from the pivot (0.5 + 1.0), NOT 1 m! Using 1 m gives 100(0.5) + 200(1) = 250 → 250 ÷ 0.5 = 500 N.' +
+        '<span class="zh-block"><b>最常見陷阱（量錯距離）：</b>200 N 至支點的距離是 0.5 + 1.0 = 1.5 m，而非圖上標示的 1 m！</span>' +
+        '<div class="feedback-actions"><button type="button" class="trap-btn" id="btnTriggerTrapFromB">Show 1 m vs 1.5 m Overlay <span class="zh">顯示距離陷阱圖解</span></button></div>';
+      var btnB = document.getElementById("btnTriggerTrapFromB");
+      if (btnB) {
+        btnB.addEventListener("click", function () {
+          state.showTrap = true;
+          state.inspectedForce = "right";
+          renderAll();
+        });
+      }
+    } else if (opt === "C") {
+      el.exploreFeedback.className = "feedback-box ok";
+      el.exploreFeedback.innerHTML =
+        '<b>Correct! Option C (700 N) — Perfectly Balanced!</b><br>' +
+        'Anticlockwise moment 700 × 0.5 = 350 N m equals clockwise moment 100 × 0.5 + 200 × 1.5 = 350 N m.' +
+        '<span class="zh-block"><b>答對了！</b>逆時針力矩（350 N m）等於順時針總力矩（50 + 300 = 350 N m），木板水平平衡。</span>';
+    } else if (opt === "D") {
+      el.exploreFeedback.className = "feedback-box bad";
+      el.exploreFeedback.innerHTML =
+        '<b>Option D (1400 N) — Tilts left (ACW)!</b><br>' +
+        '1400 × 0.5 = 700 N m, which is double the clockwise moment (350 N m). Check your division step: 350 ÷ 0.5 = 700 N (not 700 ÷ 0.5).' +
+        '<span class="zh-block"><b>過度放大：</b>1400 × 0.5 = 700 N m 遠超順時針力矩 350 N m，木板向左翻倒。</span>';
+    }
+    renderAll();
+  }
+
+  // Guided Mode Logic (4 scaffolded steps)
+  function renderGuided() {
+    var step = state.guidedStep;
+    el.guidedStepPill.textContent = "Step " + step + " / 4";
+    el.btnGuidedPrev.disabled = step === 1;
+    el.btnGuidedNext.disabled = step === 4;
+    el.guidedWorked.classList.toggle("hidden", !(step === 4 && state.guidedMcqChoice === "C"));
+
+    if (step === 1) {
+      el.guidedPrompt.innerHTML = 'Step 1: Which turning direction does each force produce about the <b>pivot</b>? <span class="zh">判斷三個力對支點的轉動方向：</span>';
+      var items = [
+        { key: "boy", label: "Boy's weight <i>W</i> <span class=\"zh\">男孩重量</span>", ans: "ACW" },
+        { key: "plank", label: "Plank weight 100 N <span class=\"zh\">木板重量</span>", ans: "CW" },
+        { key: "right", label: "Right force 200 N <span class=\"zh\">右端拉力</span>", ans: "CW" }
+      ];
+      var html = '<div class="step-rows">';
+      items.forEach(function (it) {
+        var chosen = state.guidedDir[it.key];
+        html += '<div class="step-item">' +
+          '<span class="step-item-label">' + it.label + '</span>' +
+          '<div class="choice-pills">' +
+            '<button type="button" class="choice-pill ' + (chosen === "ACW" ? (it.ans === "ACW" ? "ok" : "bad") : "") + '" data-gstep="1" data-key="' + it.key + '" data-val="ACW">↺ ACW <span class="zh">逆時針</span></button>' +
+            '<button type="button" class="choice-pill ' + (chosen === "CW" ? (it.ans === "CW" ? "ok" : "bad") : "") + '" data-gstep="1" data-key="' + it.key + '" data-val="CW">↻ CW <span class="zh">順時針</span></button>' +
+          '</div></div>';
+      });
+      html += '</div>';
+      el.guidedBody.innerHTML = html;
+
+      var allDone = state.guidedDir.boy === "ACW" && state.guidedDir.plank === "CW" && state.guidedDir.right === "CW";
+      if (allDone) {
+        el.guidedFeedback.className = "feedback-box ok";
+        el.guidedFeedback.innerHTML = 'Great! <i>W</i> turns ↺ ACW (left of pivot), while both 100 N and 200 N turn ↻ CW (right of pivot). Proceed to <b>Step 2</b>! <span class="zh-block">正確！支點左側的 <i>W</i> 產生逆時針轉向，右側的 100 N 與 200 N 均產生順時針轉向。</span>';
+      } else {
+        el.guidedFeedback.className = "feedback-box info";
+        el.guidedFeedback.innerHTML = 'Click ↺ ACW or ↻ CW for all three forces. Notice the curved arrow on the diagram! <span class="zh-block">請為三個力選擇轉動方向，圖像會同步顯示轉向箭頭。</span>';
+      }
+    } else if (step === 2) {
+      el.guidedPrompt.innerHTML = 'Step 2: Confirm the perpendicular distance from the <b>pivot</b> to each force. <span class="zh">確認每個力至「支點」的垂直距離：</span>';
+      var distItems = [
+        { key: "boy", label: "Pivot → <i>W</i>", opts: ["0.5", "1.0", "1.5"], ans: "0.5" },
+        { key: "plank", label: "Pivot → 100 N", opts: ["0.5", "1.0", "1.5"], ans: "0.5" },
+        { key: "right", label: "Pivot → 200 N", opts: ["1.0", "1.5", "2.0"], ans: "1.5" }
+      ];
+      var html2 = '<div class="step-rows">';
+      distItems.forEach(function (it) {
+        var chosen = state.guidedDist[it.key];
+        html2 += '<div class="step-item">' +
+          '<span class="step-item-label">' + it.label + '</span>' +
+          '<div class="choice-pills">';
+        it.opts.forEach(function (o) {
+          var cls = chosen === o ? (o === it.ans ? "ok" : "bad") : "";
+          html2 += '<button type="button" class="choice-pill ' + cls + '" data-gstep="2" data-key="' + it.key + '" data-val="' + o + '">' + o + ' m</button>';
+        });
+        html2 += '</div></div>';
+      });
+      html2 += '</div>';
+      el.guidedBody.innerHTML = html2;
+
+      var allDistOk = state.guidedDist.boy === "0.5" && state.guidedDist.plank === "0.5" && state.guidedDist.right === "1.5";
+      if (state.guidedDist.right === "1.0") {
+        el.guidedFeedback.className = "feedback-box bad";
+        el.guidedFeedback.innerHTML = 'Careful! <b>1.0 m</b> is only the distance from the 100 N centre to 200 N. Measure from the <b>pivot</b>: 0.5 + 1.0 = <b>1.5 m</b>! <span class="zh-block">小心陷阱！1.0 m 只是由 100 N 到 200 N 的距離；由支點量度應為 0.5 + 1.0 = 1.5 m。</span>';
+      } else if (allDistOk) {
+        el.guidedFeedback.className = "feedback-box ok";
+        el.guidedFeedback.innerHTML = 'All three lever arms verified! Note that 200 N has lever arm <b>1.5 m</b> from the pivot. <span class="zh-block">三個力臂全部正確！特別記住 200 N 至支點的距離是 1.5 m。</span>';
+      } else {
+        el.guidedFeedback.className = "feedback-box info";
+        el.guidedFeedback.innerHTML = 'Always start measuring at the <b>pivot</b>. Beware the 1 m vs 1.5 m trap on 200 N! <span class="zh-block">距離必須由「支點」開始量度，留意 200 N 的力臂。</span>';
+      }
+    } else if (step === 3) {
+      el.guidedPrompt.innerHTML = 'Step 3: Choose the correct Principle of Moments equation. <span class="zh">選出正確的力矩平衡方程：</span>';
+      var cands = [
+        { id: "eq1", text: "W(0.5) = 100(0.5) + 200(1.0)", ok: false },
+        { id: "eq2", text: "W(0.5) = 100(0.5) + 200(1.5)", ok: true },
+        { id: "eq3", text: "W(0.5) + 100(0.5) = 200(1.5)", ok: false },
+        { id: "eq4", text: "W(0.5) = 200(1.5)", ok: false }
+      ];
+      var html3 = '<div class="eq-candidates">';
+      cands.forEach(function (c) {
+        var cls = state.guidedEqChoice === c.id ? (c.ok ? "ok" : "bad") : "";
+        html3 += '<button type="button" class="eq-cand-btn ' + cls + '" data-gstep="3" data-val="' + c.id + '">' + c.text + '</button>';
+      });
+      html3 += '</div>';
+      el.guidedBody.innerHTML = html3;
+
+      if (state.guidedEqChoice === "eq2") {
+        el.guidedFeedback.className = "feedback-box ok";
+        el.guidedFeedback.innerHTML = 'Spot on! Total ACW Moment = Total CW Moment: <i>W</i>(0.5) = 100(0.5) + 200(1.5). Go to <b>Step 4</b>! <span class="zh-block">完全正確！逆時針力矩等於順時針兩個力矩之和。</span>';
+      } else if (state.guidedEqChoice === "eq1") {
+        el.guidedFeedback.className = "feedback-box bad";
+        el.guidedFeedback.innerHTML = 'This uses 1.0 m instead of 1.5 m for the 200 N force (leading to Option B = 500 N). <span class="zh-block">這個算式把 200 N 的力臂誤代作 1.0 m（會錯選 B 500 N）。</span>';
+      } else if (state.guidedEqChoice === "eq3") {
+        el.guidedFeedback.className = "feedback-box bad";
+        el.guidedFeedback.innerHTML = '100 N is to the <b>right</b> of the pivot, so it produces a ↻ CW moment, not ACW! <span class="zh-block">100 N 在支點右側，應與 200 N 同屬順時針一方。</span>';
+      } else if (state.guidedEqChoice === "eq4") {
+        el.guidedFeedback.className = "feedback-box bad";
+        el.guidedFeedback.innerHTML = 'You omitted the 100 N weight of the wooden plank at its midpoint! <span class="zh-block">漏了計算木板本身的重量 100 N。</span>';
+      } else {
+        el.guidedFeedback.className = "feedback-box info";
+        el.guidedFeedback.innerHTML = 'Match ↺ ACW moments on the left and ↻ CW moments on the right. <span class="zh-block">將逆時針力矩放左邊、順時針力矩放右邊。</span>';
+      }
+    } else if (step === 4) {
+      el.guidedPrompt.innerHTML = 'Step 4: Solve W(0.5) = 50 + 300 = 350 and pick the final answer! <span class="zh">解出 <i>W</i> 並點選正確選項：</span>';
+      var opts4 = [
+        { opt: "A", val: 350 },
+        { opt: "B", val: 500 },
+        { opt: "C", val: 700 },
+        { opt: "D", val: 1400 }
+      ];
+      var html4 = '<div class="mcq-grid">';
+      opts4.forEach(function (o) {
+        var cls = "";
+        if (state.guidedMcqChoice === o.opt) {
+          cls = o.opt === "C" ? "selected-correct" : "selected-wrong";
+        }
+        html4 += '<button type="button" class="mcq-opt ' + cls + '" data-gstep="4" data-opt="' + o.opt + '" data-val="' + o.val + '"><span class="mcq-letter">' + o.opt + '</span> ' + o.val + ' N</button>';
+      });
+      html4 += '</div>';
+      el.guidedBody.innerHTML = html4;
+
+      if (state.guidedMcqChoice === "C") {
+        el.guidedFeedback.className = "feedback-box ok";
+        el.guidedFeedback.innerHTML = '<b>Well done!</b> 350 ÷ 0.5 = <b>700 N (Option C)</b>. The plank is now in horizontal equilibrium! <span class="zh-block"><b>解題完成！</b>350 ÷ 0.5 = 700 N，木板成功平衡！</span>';
+      } else if (state.guidedMcqChoice === "A") {
+        el.guidedFeedback.className = "feedback-box bad";
+        el.guidedFeedback.innerHTML = '350 N m is the total moment! Divide by 0.5 m: 350 ÷ 0.5 = ? <span class="zh-block">350 是力矩（N m），忘記除以 0.5 m 啦！</span>';
+      } else if (state.guidedMcqChoice === "B") {
+        el.guidedFeedback.className = "feedback-box bad";
+        el.guidedFeedback.innerHTML = '500 N comes from using 1.0 m instead of 1.5 m. Re-check the equation: <i>W</i>(0.5) = 350. <span class="zh-block">500 N 是代錯 1.0 m 的結果；本方程右方為 350。</span>';
+      } else if (state.guidedMcqChoice === "D") {
+        el.guidedFeedback.className = "feedback-box bad";
+        el.guidedFeedback.innerHTML = '1400 × 0.5 = 700 N m (too heavy!). Check: 350 ÷ 0.5 = 700. <span class="zh-block">1400 × 0.5 = 700 N m 過大，請再檢查 350 ÷ 0.5。</span>';
+      } else {
+        el.guidedFeedback.className = "feedback-box info";
+        el.guidedFeedback.innerHTML = 'Select A, B, C, or D to test the balance on the seesaw! <span class="zh-block">選出最終答案以測試木板平衡！</span>';
+      }
+    }
+  }
+
+  // Variation generator: guarantees clean integers & strict geometry invariants
+  function generateVariation() {
+    var lengths = [2.0, 2.4, 3.0, 4.0];
+    var plankWeights = [80, 100, 120, 150, 160, 200];
+    var rightForces = [120, 150, 180, 200, 240, 250, 300];
+    var candidates = [];
+
+    lengths.forEach(function (L) {
+      var halfL = L / 2;
+      // Pick pivot distance d1 strictly left of midpoint so d2 = L/2 - d1 > 0
+      var d1Options = [];
+      for (var x = 0.4; x < halfL - 0.15; x += 0.1) {
+        var xr = Number(x.toFixed(1));
+        var d2r = Number((halfL - xr).toFixed(1));
+        if (d2r >= 0.2) d1Options.push({ d1: xr, d2: d2r });
+      }
+      d1Options.forEach(function (pair) {
+        var d3 = Number(halfL.toFixed(1));
+        var dRight = Number((pair.d2 + d3).toFixed(1));
+        plankWeights.forEach(function (Wp) {
+          rightForces.forEach(function (F2) {
+            var num = Wp * pair.d2 + F2 * dRight;
+            var W_ans = num / pair.d1;
+            var W_round = Math.round(W_ans);
+            if (Math.abs(W_ans - W_round) < 1e-6 && W_round >= 200 && W_round <= 1600 && W_round % 10 === 0) {
+              var key = L + "|" + pair.d1 + "|" + Wp + "|" + F2;
+              // Exclude exact Q4 numbers so variations feel genuinely fresh
+              if (!(L === 2.0 && pair.d1 === 0.5 && Wp === 100 && F2 === 200)) {
+                candidates.push({
+                  isQ4: false,
+                  L: L,
+                  d1: pair.d1,
+                  d2: pair.d2,
+                  d3: d3,
+                  Wp: Wp,
+                  F2: F2,
+                  W_ans: W_round,
+                  key: key
+                });
+              }
+            }
+          });
+        });
+      });
+    });
+
+    var filtered = candidates.filter(function (c) { return c.key !== state.lastVariationKey; });
+    var pool = filtered.length > 0 ? filtered : candidates;
+    var pick = pool[Math.floor(Math.random() * pool.length)];
+    state.lastVariationKey = pick.key;
+    return cloneScenario(pick);
+  }
+
+  function renderPracticeWorked() {
+    var sc = state.scenario;
+    var dRight = Number((sc.d2 + sc.d3).toFixed(2));
+    var m1 = Number((sc.Wp * sc.d2).toFixed(2));
+    var m2 = Number((sc.F2 * dRight).toFixed(2));
+    var mTot = Number((m1 + m2).toFixed(2));
+    el.practiceWorked.innerHTML =
+      '<div>Taking moments about the pivot,</div>' +
+      '<div style="margin-left:14px;"><i>W</i>(' + fmt(sc.d1) + ') = ' + sc.Wp + '(' + fmt(sc.d2) + ') + ' + sc.F2 + '(' + fmt(sc.d2) + ' + ' + fmt(sc.d3) + ')</div>' +
+      '<div style="margin-left:14px;"><i>W</i>(' + fmt(sc.d1) + ') = ' + fmt(m1) + ' + ' + fmt(m2) + ' = ' + fmt(mTot) + '</div>' +
+      '<div>∴ <i>W</i> = ' + fmt(mTot) + ' ÷ ' + fmt(sc.d1) + ' = <b><u>' + sc.W_ans + ' N</u></b></div>';
+  }
+
+  function testPracticeBalance() {
+    var raw = Number(el.practiceInput.value);
+    if (!Number.isFinite(raw) || raw <= 0) {
+      el.practiceFeedback.className = "feedback-box bad";
+      el.practiceFeedback.innerHTML = 'Please enter a positive number for <i>W</i> (in Newtons). <span class="zh-block">請輸入有效的正數重量 <i>W</i>（單位：N）。</span>';
+      return;
+    }
+
+    state.W = Math.round(raw);
+    var sc = state.scenario;
+    var phys = computePhysics();
+
+    if (Math.abs(state.W - sc.W_ans) < 0.01) {
+      if (!state.practiceSolvedCurrent) {
+        state.streak += 1;
+        state.practiceSolvedCurrent = true;
+      }
+      el.streakBadge.textContent = "Streak 連勝: " + state.streak;
+      el.practiceFeedback.className = "feedback-box ok";
+      el.practiceFeedback.innerHTML =
+        '<b>Perfect Equilibrium! <i>W</i> = ' + sc.W_ans + ' N</b><br>' +
+        'ACW moment (' + fmt(phys.acw) + ' N m) = CW moment (' + fmt(phys.cwTotal) + ' N m). Try another variation!' +
+        '<span class="zh-block"><b>完全平衡！</b>逆時針力矩等於順時針總力矩，按「換新一題」繼續挑戰！</span>';
+      state.practiceRevealSol = true;
+      el.practiceWorked.classList.remove("hidden");
+      renderPracticeWorked();
+    } else {
+      state.streak = 0;
+      el.streakBadge.textContent = "Streak 連勝: 0";
+
+      // Check classic misconceptions for targeted diagnosis
+      var wrongTrapDist = Number(((sc.Wp * sc.d2 + sc.F2 * sc.d3) / sc.d1).toFixed(1));
+      var wrongNoPlank = Number(((sc.F2 * phys.dRight) / sc.d1).toFixed(1));
+      var wrongNoDiv = Number(phys.cwTotal.toFixed(1));
+      var diag = "";
+
+      if (Math.abs(state.W - wrongTrapDist) < 1.5) {
+        diag = 'You likely used <b>' + fmt(sc.d3) + ' m</b> instead of <b>' + fmt(phys.dRight) + ' m</b> (' + fmt(sc.d2) + ' + ' + fmt(sc.d3) + ') for the ' + sc.F2 + ' N force! ' +
+               '<span class="zh-block">你可能把右端力至支點的距離誤代作 ' + fmt(sc.d3) + ' m，正確應為 ' + fmt(sc.d2) + ' + ' + fmt(sc.d3) + ' = ' + fmt(phys.dRight) + ' m！</span>';
+      } else if (Math.abs(state.W - wrongNoPlank) < 1.5) {
+        diag = 'You forgot to include the plank\'s own weight (<b>' + sc.Wp + ' N</b> at distance ' + fmt(sc.d2) + ' m)! ' +
+               '<span class="zh-block">你漏了把木板自重（' + sc.Wp + ' N，力臂 ' + fmt(sc.d2) + ' m）計入順時針力矩！</span>';
+      } else if (Math.abs(state.W - wrongNoDiv) < 1.5) {
+        diag = '<b>' + fmt(wrongNoDiv) + '</b> is the total CW moment (N m), not the force! Remember to divide by <b>' + fmt(sc.d1) + ' m</b>. ' +
+               '<span class="zh-block">' + fmt(wrongNoDiv) + ' 是順時針總力矩（N m），請記得除以男孩力臂 ' + fmt(sc.d1) + ' m！</span>';
+      } else {
+        var dirHint = phys.netCW > 0 ? "too small — plank tilts right (↻ CW)" : "too large — plank tilts left (↺ ACW)";
+        var dirZh = phys.netCW > 0 ? "偏小（木板向右傾）" : "偏大（木板向左傾）";
+        diag = 'Your value <b>' + state.W + ' N</b> is ' + dirHint + '. Check all distances from the <b>pivot</b>. <span class="zh-block">你輸入的 ' + state.W + ' N ' + dirZh + '，請再核對由支點起算的距離。</span>';
+      }
+
+      el.practiceFeedback.className = "feedback-box bad";
+      el.practiceFeedback.innerHTML = '<b>Not balanced yet!</b><br>' + diag;
+    }
+
+    renderAll();
+  }
+
+  function renderSandbox(phys, skipSliderId) {
+    var sb = state.sandbox;
+    el.btnSbUniform.classList.toggle("on", sb.subMode === "uniform");
+    el.btnSbFree.classList.toggle("on", sb.subMode === "free");
+    el.sbDistUniform.classList.toggle("hidden", sb.subMode !== "uniform");
+    el.sbDistFree.classList.toggle("hidden", sb.subMode !== "free");
+
+    el.btnSbTeacherToggle.classList.toggle("on", sb.teacherHideW);
+    el.btnSbTeacherToggle.innerHTML = sb.teacherHideW
+      ? '👁 Show F <span class="zh">結束出題</span>'
+      : '👁 Hide F <span class="zh">出題</span>';
+    el.sbTeacherBox.classList.toggle("hidden", !sb.teacherHideW);
+    // Q3: hide the unknown right-side F row in teacher mode; left W stays visible
+    var f2Row = el.sbSliderF2 && el.sbSliderF2.closest ? el.sbSliderF2.closest('.sb-slider-row') : null;
+    if (f2Row) f2Row.classList.toggle('hidden', sb.teacherHideW);
+    el.btnSbSnapW.classList.toggle("hidden", sb.teacherHideW);
+
+    el.chkSbAutoBalance.checked = sb.autoBalance;
+    el.chkSbAutoBalance.disabled = sb.teacherHideW;
+    el.chkSbReaction.checked = sb.showReaction;
+    el.chkSbDsin.checked = !!state.dsinShown;
+
+    el.sbSliderW.disabled = false; // left load is the known quantity
+    if (skipSliderId !== 'sbSliderW') el.sbSliderW.value = sb.W;
+    el.sbValW.textContent = sb.W + " N";
+    el.btnSbSnapW.disabled = !phys.wEqPossible || sb.autoBalance;
+
+    if (skipSliderId !== 'sbSliderF1') el.sbSliderF1.value = sb.F1;
+    el.sbValF1.textContent = sb.F1 + " N";
+    el.sbSliderF2.disabled = sb.autoBalance || sb.teacherHideW;
+    if (skipSliderId !== 'sbSliderF2') el.sbSliderF2.value = sb.teacherHideW && sb.teacherTestedW !== null ? sb.teacherTestedW : sb.F2;
+    el.sbValF2.textContent = (sb.teacherHideW && sb.teacherTestedW === null ? "?" : (sb.teacherHideW && sb.teacherTestedW !== null ? sb.teacherTestedW : sb.F2)) + " N" + (sb.autoBalance ? " 🔒" : "");
+
+    el.sbF1DirBadge.classList.remove("acw", "cw", "zero");
+    el.sbF1DirBadge.classList.add("zero");
+    el.sbF1DirBadge.textContent = "Beam weight neglected (print)";
+
+    if (sb.subMode === "uniform") {
+      if (skipSliderId !== 'sbSliderL') el.sbSliderL.value = sb.L;
+      el.sbValL.textContent = fmt(sb.L) + " m";
+
+      el.sbSliderPivot.max = r1(sb.L - 1.0);
+      if (skipSliderId !== 'sbSliderPivot') el.sbSliderPivot.value = sb.xPivot;
+      el.sbValPivot.textContent = fmt(sb.xPivot) + " m (C.G. at " + fmt(r2(sb.L / 2)) + " m)";
+
+      el.sbSliderDW_u.max = sb.xPivot;
+      if (skipSliderId !== 'sbSliderDW_u') el.sbSliderDW_u.value = sb.dW;
+      el.sbValDW_u.textContent = fmt(sb.dW) + " m";
+
+      el.sbSliderDF2_u.max = r1(sb.L - sb.xPivot);
+      if (skipSliderId !== 'sbSliderDF2_u') el.sbSliderDF2_u.value = sb.dF2;
+      el.sbValDF2_u.textContent = fmt(sb.dF2) + " m";
+    } else {
+      if (skipSliderId !== 'sbSliderDW_f') el.sbSliderDW_f.value = sb.dW;
+      el.sbValDW_f.textContent = fmt(sb.dW) + " m";
+
+      if (skipSliderId !== 'sbSliderDF1_f') el.sbSliderDF1_f.value = sb.dF1;
+      el.sbValDF1_f.textContent = (sb.dF1 > 0 ? "+" : "") + fmt(sb.dF1) + " m";
+
+      if (skipSliderId !== 'sbSliderDF2_f') el.sbSliderDF2_f.value = sb.dF2;
+      el.sbValDF2_f.textContent = fmt(sb.dF2) + " m";
+    }
+  }
+
+  // Switch Mode (sandbox-only build: no other modes)
+  function switchMode(newMode) {
+    state.mode = "sandbox";
+    document.body.classList.add("is-sandbox");
+    if (state.sandbox.subMode === "uniform") normalizeSandboxUniform();
+    renderAll();
+  }
+
+  // Master Render
+  function renderAll() {
+    var phys = computePhysics();
+    renderQuestionCard();
+    renderSvg(phys);
+    renderMetersAndEquation(phys);
+    renderSandbox(phys);
+    updateTiltTarget(phys);
+  }
+
+  /** Live path while dragging: update diagram/meters without fighting the active range input. */
+  var liveRaf = 0;
+  var liveSkipSliderId = null;
+  function scheduleLive(skipSliderId) {
+    liveSkipSliderId = skipSliderId || null;
+    if (liveRaf) return;
+    liveRaf = requestAnimationFrame(function () {
+      liveRaf = 0;
+      var phys = computePhysics();
+      renderQuestionCard();
+      renderSvg(phys);
+      renderMetersAndEquation(phys);
+      renderSandbox(phys, liveSkipSliderId);
+      updateTiltTarget(phys);
+      liveSkipSliderId = null;
+    });
+  }
+
+  // Event Wiring
+  el.btnLang.addEventListener("click", function () {
+    state.bilingual = !state.bilingual;
+    document.body.classList.toggle("bilingual", state.bilingual);
+    el.btnLang.classList.toggle("on", state.bilingual);
+    el.btnLang.textContent = state.bilingual ? "EN + 繁中" : "EN Only";
+    positionCompareLabels(cmpLastFracs.a, cmpLastFracs.c); // zh spans change label widths
+  });
+
+  // Mode tabs removed — sandbox only.
+
+
+  el.btnTrap.addEventListener("click", function () {
+    state.showTrap = !state.showTrap;
+    if (state.showTrap && !state.inspectedForce) {
+      state.inspectedForce = "right";
+    }
+    renderAll();
+  });
+
+  function setDsinShown(on) {
+    state.dsinShown = !!on;
+    renderAll();
+  }
+
+  el.btnDsin.addEventListener("click", function () {
+    setDsinShown(!state.dsinShown);
+  });
+
+  el.chkSbDsin.addEventListener("change", function () {
+    setDsinShown(el.chkSbDsin.checked);
+  });
+
+  // Force inspection via SVG or chips
+  function setInspectedForce(forceName) {
+    if (forceName === "none" || state.inspectedForce === forceName) {
+      state.inspectedForce = null;
+    } else {
+      state.inspectedForce = forceName;
+    }
+    renderAll();
+  }
+
+  var dragJustEnded = false;
+
+  [el.forceBoy, el.forcePlank, el.forceRight, el.forceReaction].forEach(function (node) {
+    node.addEventListener("click", function () {
+      if (dragJustEnded) {
+        dragJustEnded = false;
+        return;
+      }
+      setInspectedForce(node.getAttribute("data-force"));
+    });
+  });
+
+  [el.chipBoy, el.chipPlank, el.chipRight, el.chipReaction, el.chipClear].forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      setInspectedForce(btn.getAttribute("data-force"));
+    });
+  });
+
+  // Explore events
+  el.wSlider.addEventListener("input", function () {
+    state.W = Number(el.wSlider.value);
+    state.exploreSelectedOpt = null;
+    el.exploreWorked.classList.add("hidden");
+    renderAll();
+  });
+
+  el.btnMinus50.addEventListener("click", function () {
+    state.W = Math.max(100, state.W - 50);
+    state.exploreSelectedOpt = null;
+    renderAll();
+  });
+
+  el.btnPlus50.addEventListener("click", function () {
+    state.W = Math.min(1500, state.W + 50);
+    state.exploreSelectedOpt = null;
+    renderAll();
+  });
+
+  el.btnSnapBalance.addEventListener("click", function () {
+    var phys = computePhysics();
+    state.W = Math.round(phys.wEq);
+    if (!state.lightPlank && state.W === 700) {
+      handleMcqDiagnostic("C");
+    } else {
+      state.exploreSelectedOpt = null;
+      el.exploreFeedback.className = "feedback-box ok";
+      el.exploreFeedback.innerHTML =
+        '<b>Balanced at <i>W</i> = ' + state.W + ' N!</b> Notice how removing the 100 N plank weight lowered the required <i>W</i> by 100 N.' +
+        '<span class="zh-block"><b>達至平衡！</b>留意忽略 100 N 木板自重後，所需男孩重量減少為 ' + state.W + ' N。</span>';
+      renderAll();
+    }
+  });
+
+  el.exploreMcqGrid.addEventListener("click", function (e) {
+    var btn = e.target.closest(".mcq-opt");
+    if (!btn) return;
+    handleMcqDiagnostic(btn.getAttribute("data-opt"));
+  });
+
+  el.chkReaction.addEventListener("change", function () {
+    state.showReaction = el.chkReaction.checked;
+    if (state.showReaction) {
+      state.inspectedForce = "reaction";
+    } else if (state.inspectedForce === "reaction") {
+      state.inspectedForce = null;
+    }
+    renderAll();
+  });
+
+  el.chkLightPlank.addEventListener("change", function () {
+    state.lightPlank = el.chkLightPlank.checked;
+    state.exploreSelectedOpt = null;
+    el.exploreWorked.classList.add("hidden");
+    if (state.lightPlank) {
+      el.exploreFeedback.className = "feedback-box info";
+      el.exploreFeedback.innerHTML =
+        '<b>Light Plank Mode ON:</b> Plank weight (100 N) is ignored. Now CW moment = 200 × 1.5 = 300 N m → Balance <i>W</i> = <b>600 N</b>.' +
+        '<span class="zh-block"><b>已切換輕質木板：</b>忽略木板自重後，順時針總力矩減至 300 N m，平衡所需的 <i>W</i> 變為 600 N。</span>';
+    } else {
+      el.exploreFeedback.className = "feedback-box info";
+      el.exploreFeedback.innerHTML =
+        '<b>Plank Weight Restored (100 N):</b> Remember a uniform plank\'s weight acts at its midpoint (0.5 m from pivot).' +
+        '<span class="zh-block"><b>已恢復木板自重 (100 N)：</b>均勻木板的重心在正中點（距支點 0.5 m）。</span>';
+    }
+    renderAll();
+  });
+
+  // Guided mode events
+  el.guidedBody.addEventListener("click", function (e) {
+    var btn = e.target.closest("button");
+    if (!btn) return;
+    var gstep = btn.getAttribute("data-gstep");
+    if (gstep === "1") {
+      var k1 = btn.getAttribute("data-key");
+      state.guidedDir[k1] = btn.getAttribute("data-val");
+      state.inspectedForce = k1;
+      renderAll();
+    } else if (gstep === "2") {
+      var k2 = btn.getAttribute("data-key");
+      var v2 = btn.getAttribute("data-val");
+      state.guidedDist[k2] = v2;
+      state.inspectedForce = k2;
+      if (k2 === "right" && v2 === "1.0") {
+        state.showTrap = true;
+      }
+      renderAll();
+    } else if (gstep === "3") {
+      state.guidedEqChoice = btn.getAttribute("data-val");
+      renderAll();
+    } else if (gstep === "4") {
+      var opt = btn.getAttribute("data-opt");
+      var val = Number(btn.getAttribute("data-val"));
+      state.guidedMcqChoice = opt;
+      state.W = val;
+      renderAll();
+    }
+  });
+
+  el.btnGuidedPrev.addEventListener("click", function () {
+    if (state.guidedStep > 1) {
+      state.guidedStep -= 1;
+      renderAll();
+    }
+  });
+
+  el.btnGuidedNext.addEventListener("click", function () {
+    if (state.guidedStep < 4) {
+      state.guidedStep += 1;
+      // Step 2 is lever-arm / distance: auto-open the 1 m vs 1.5 m trap overlay.
+      if (state.guidedStep === 2) {
+        state.showTrap = true;
+        if (!state.inspectedForce) state.inspectedForce = "right";
+      }
+      if (state.guidedStep === 4 && !state.guidedMcqChoice) {
+        state.W = 500; // start unbalanced so student sees balance click effect
+      }
+      renderAll();
+    }
+  });
+
+  el.btnGuidedReset.addEventListener("click", function () {
+    state.guidedStep = 1;
+    state.guidedDir = { boy: null, plank: null, right: null };
+    state.guidedDist = { boy: null, plank: null, right: null };
+    state.guidedEqChoice = null;
+    state.guidedMcqChoice = null;
+    state.W = 700;
+    state.inspectedForce = null;
+    state.showTrap = false;
+    renderAll();
+  });
+
+  // Practice mode events
+  el.btnTestBalance.addEventListener("click", testPracticeBalance);
+  el.practiceInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") testPracticeBalance();
+  });
+
+  el.btnShowPracticeSol.addEventListener("click", function () {
+    state.practiceRevealSol = true;
+    state.W = state.scenario.W_ans;
+    el.practiceInput.value = state.scenario.W_ans;
+    el.practiceWorked.classList.remove("hidden");
+    renderPracticeWorked();
+    el.practiceFeedback.className = "feedback-box info";
+    el.practiceFeedback.innerHTML =
+      'Solution revealed: <i>W</i> = <b>' + state.scenario.W_ans + ' N</b>. Click <b>New Variation</b> to try another one!' +
+      '<span class="zh-block">已顯示完整題解：<i>W</i> = <b>' + state.scenario.W_ans + ' N</b>，按「換新一題」繼續練習！</span>';
+    renderAll();
+  });
+
+  el.btnNewVariation.addEventListener("click", function () {
+    state.scenario = generateVariation();
+    state.practiceSolvedCurrent = false;
+    state.practiceRevealSol = false;
+    state.W = 0;
+    state.inspectedForce = null;
+    state.showTrap = false;
+    el.practiceInput.value = "";
+    el.practiceWorked.classList.add("hidden");
+    el.practiceFeedback.className = "feedback-box info";
+    el.practiceFeedback.innerHTML =
+      'New variation ready! Remember to measure all distances from the <b>pivot</b>. <span class="zh-block">新變式題已準備好！謹記所有距離須由支點量度。</span>';
+    renderAll();
+  });
+
+  el.btnBackQ4.addEventListener("click", function () {
+    switchMode("explore");
+  });
+
+  // Sandbox mode events
+  function resetSandboxDefaults() {
+    state.sandbox.subMode = "uniform";
+    state.sandbox.autoBalance = false;
+    state.sandbox.teacherHideW = false;
+    state.sandbox.teacherTestedW = null;
+    state.sandbox.showReaction = false;
+    state.sandbox.L = 15.0;
+    state.sandbox.xPivot = 6.0;
+    state.sandbox.dW = 6.0;
+    state.sandbox.dF1 = 0.0;
+    state.sandbox.dF2 = 9.0;
+    state.sandbox.W = 600;
+    state.sandbox.F1 = 0;
+    state.sandbox.F2 = 400;
+    el.sbNotice.className = "feedback-box info";
+    el.sbNotice.innerHTML =
+      'Restored Q3 print numbers: <b>600 N</b> @ 6 m vs <b>F = 400 N</b> @ 9 m (beam weight neglected).' +
+      '<span class="zh-block">已還原 Q3 印刷數值：左 <b>600 N</b> @ 6 m，右 <b>F = 400 N</b> @ 9 m（忽略樑重）。ANS：600×6 = F×9 ⇒ F = 400 N（B）。</span>';
+    renderAll();
+  }
+
+  el.btnSbUniformel.btnSbUniform.addEventListener("click", function () {
+    state.sandbox.subMode = "uniform";
+    normalizeSandboxUniform();
+    renderAll();
+  });
+
+  el.btnSbFree.addEventListener("click", function () {
+    state.sandbox.subMode = "free";
+    state.sandbox.F1 = 0;
+    state.sandbox.dF1 = 0;
+    renderAll();
+  });
+
+  el.btnSbReset.addEventListener("click", resetSandboxDefaults);
+
+  el.btnSbTeacherToggle.addEventListener("click", function () {
+    state.sandbox.teacherHideW = !state.sandbox.teacherHideW;
+    state.sandbox.teacherTestedW = null;
+    if (state.sandbox.teacherHideW) {
+      state.sandbox.autoBalance = false;
+      el.sbTeacherInput.value = "";
+      el.sbTeacherFeedback.className = "feedback-box info";
+      el.sbTeacherFeedback.innerHTML =
+        'Target <i>F</i> is hidden on the diagram and equation. Ask students to calculate <i>F</i>, then test!' +
+        '<span class="zh-block">已隱藏圖中與算式上的 <i>F</i>。請學生計算後輸入驗證，或按「揭曉」直接平衡。</span>';
+    }
+    renderAll();
+  });
+
+  function testTeacherChallenge() {
+    var val = Number(el.sbTeacherInput.value);
+    if (!Number.isFinite(val) || val < 0) {
+      el.sbTeacherFeedback.className = "feedback-box bad";
+      el.sbTeacherFeedback.innerHTML = 'Enter a valid non-negative number for <i>F</i>. <span class="zh-block">請輸入有效的非負數力 <i>F</i>。</span>';
+      return;
+    }
+    state.sandbox.teacherTestedW = Math.round(val);
+    var phys = computePhysics();
+    if (phys.balanced) {
+      el.sbTeacherFeedback.className = "feedback-box ok";
+      el.sbTeacherFeedback.innerHTML =
+        '<b>Balanced!</b> <i>F</i> = ' + state.sandbox.teacherTestedW + ' N gives net moment 0 N m!' +
+        '<span class="zh-block"><b>完全正確並達至平衡！</b></span>';
+    } else {
+      var hint = phys.netCW > 0 ? "Too small — tilts right (↻ CW)" : "Too large — tilts left (↺ ACW)";
+      var hintZh = phys.netCW > 0 ? "偏小（向右傾）" : "偏大（向左傾）";
+      el.sbTeacherFeedback.className = "feedback-box bad";
+      el.sbTeacherFeedback.innerHTML = '<b>Not balanced:</b> ' + hint + '. <span class="zh-block">' + hintZh + '，請再核算。</span>';
+    }
+    renderAll();
+  }
+
+  el.btnSbTeacherTest.addEventListener("click", testTeacherChallenge);
+  el.sbTeacherInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") testTeacherChallenge();
+  });
+
+  el.btnSbTeacherReveal.addEventListener("click", function () {
+    var phys = computePhysics();
+    state.sandbox.F2 = Math.round(phys.wEq);
+    state.sandbox.teacherTestedW = state.sandbox.F2;
+    el.sbTeacherInput.value = state.sandbox.F2;
+    el.sbTeacherFeedback.className = "feedback-box ok";
+    el.sbTeacherFeedback.innerHTML =
+      'Revealed: <i>F</i> = <b>' + fmt(phys.wEq) + ' N</b> for equilibrium (print ANS 400 N → B). <span class="zh-block">已揭曉平衡答案：<i>F</i> = <b>' + fmt(phys.wEq) + ' N</b>（印刷選 B）。</span>';
+    renderAll();
+  });
+
+  el.chkSbAutoBalance.addEventListener("change", function () {
+    state.sandbox.autoBalance = el.chkSbAutoBalance.checked;
+    renderAll();
+  });
+
+  el.chkSbReaction.addEventListener("change", function () {
+    state.sandbox.showReaction = el.chkSbReaction.checked;
+    if (state.sandbox.showReaction) {
+      state.inspectedForce = "reaction";
+    } else if (state.inspectedForce === "reaction") {
+      state.inspectedForce = null;
+    }
+    renderAll();
+  });
+
+  el.btnSbSnapW.addEventListener("click", function () {
+    var phys = computePhysics();
+    if (phys.wEqPossible) {
+      state.sandbox.F2 = clamp(Math.round(phys.wEq), 0, 2000);
+      renderAll();
+    }
+  });
+
+  el.sbSliderW.addEventListener("input", function () {
+    state.sandbox.W = Number(el.sbSliderW.value);
+    scheduleLive('sbSliderW');
+  });
+
+  el.sbSliderF1.addEventListener("input", function () {
+    state.sandbox.F1 = Number(el.sbSliderF1.value);
+    scheduleLive('sbSliderF1');
+  });
+
+  el.sbSliderF2.addEventListener("input", function () {
+    state.sandbox.F2 = Number(el.sbSliderF2.value);
+    scheduleLive('sbSliderF2');
+  });
+
+  el.sbSliderL.addEventListener("input", function () {
+    state.sandbox.L = Number(el.sbSliderL.value);
+    normalizeSandboxUniform();
+    scheduleLive('sbSliderL');
+  });
+
+  el.sbSliderPivot.addEventListener("input", function () {
+    state.sandbox.xPivot = Number(el.sbSliderPivot.value);
+    normalizeSandboxUniform();
+    scheduleLive('sbSliderPivot');
+  });
+
+  el.sbSliderDW_u.addEventListener("input", function () {
+    state.sandbox.dW = Number(el.sbSliderDW_u.value);
+    normalizeSandboxUniform();
+    scheduleLive('sbSliderDW_u');
+  });
+
+  el.sbSliderDF2_u.addEventListener("input", function () {
+    state.sandbox.dF2 = Number(el.sbSliderDF2_u.value);
+    normalizeSandboxUniform();
+    scheduleLive('sbSliderDF2_u');
+  });
+
+  el.sbSliderDW_f.addEventListener("input", function () {
+    state.sandbox.dW = Number(el.sbSliderDW_f.value);
+    scheduleLive('sbSliderDW_f');
+  });
+
+  el.sbSliderDF1_f.addEventListener("input", function () {
+    state.sandbox.dF1 = Number(el.sbSliderDF1_f.value);
+    scheduleLive('sbSliderDF1_f');
+  });
+
+  el.sbSliderDF2_f.addEventListener("input", function () {
+    state.sandbox.dF2 = Number(el.sbSliderDF2_f.value);
+    scheduleLive('sbSliderDF2_f');
+  });
+
+  // Direct horizontal dragging on SVG in Sandbox mode
+  var dragCtx = null;
+
+  function clientXToSvgX(clientX) {
+    var rect = el.simSvg.getBoundingClientRect();
+    return ((clientX - rect.left) / rect.width) * 760;
+  }
+
+  el.simSvg.addEventListener("pointerdown", function (e) {
+    if (state.mode !== "sandbox") return;
+    var hit = e.target.closest(".sb-drag");
+    if (!hit) return;
+    var kind = hit.getAttribute("data-drag");
+    if (!kind) return;
+
+    var c = getCoords();
+    var sb = state.sandbox;
+    dragCtx = {
+      kind: kind,
+      pointerId: e.pointerId,
+      startClientX: e.clientX,
+      startSvgX: clientXToSvgX(e.clientX),
+      moved: false,
+      pxPerM: c.pxPerM,
+      pivotX: c.pivotX,
+      startXPivot: sb.xPivot,
+      startBoyPos: r2(sb.xPivot - sb.dW),
+      startRightPos: r2(sb.xPivot + sb.dF2),
+      startDW: sb.dW,
+      startDF1: sb.dF1,
+      startDF2: sb.dF2
+    };
+    try { el.simSvg.setPointerCapture(e.pointerId); } catch (err) {}
+    e.preventDefault();
+  });
+
+  el.simSvg.addEventListener("pointermove", function (e) {
+    if (!dragCtx || e.pointerId !== dragCtx.pointerId) return;
+    if (Math.abs(e.clientX - dragCtx.startClientX) >= 4) {
+      dragCtx.moved = true;
+    }
+    if (!dragCtx.moved) return;
+
+    var curSvgX = clientXToSvgX(e.clientX);
+    var sb = state.sandbox;
+
+    if (dragCtx.kind === "pivot") {
+      if (sb.subMode === "uniform") {
+        var newXPivot = clamp(r1((curSvgX - PLANK_LEFT_X) / dragCtx.pxPerM), 0.2, r1(sb.L - 0.2));
+        sb.xPivot = newXPivot;
+        sb.dW = clamp(r1(newXPivot - dragCtx.startBoyPos), 0.1, newXPivot);
+        sb.dF2 = clamp(r1(dragCtx.startRightPos - newXPivot), 0.1, r1(sb.L - newXPivot));
+        normalizeSandboxUniform();
+      } else {
+        var deltaM = r1((curSvgX - dragCtx.startSvgX) / dragCtx.pxPerM);
+        sb.dW = clamp(r1(dragCtx.startDW + deltaM), 0.1, 2.0);
+        sb.dF1 = clamp(r1(dragCtx.startDF1 - deltaM), -1.5, 2.0);
+        sb.dF2 = clamp(r1(dragCtx.startDF2 - deltaM), 0.1, 2.5);
+      }
+      state.inspectedForce = null;
+    } else if (dragCtx.kind === "boy") {
+      var maxDW = sb.subMode === "uniform" ? sb.xPivot : 2.0;
+      sb.dW = clamp(r1((dragCtx.pivotX - curSvgX) / dragCtx.pxPerM), 0.1, maxDW);
+      state.inspectedForce = "boy";
+    } else if (dragCtx.kind === "plank") {
+      if (sb.subMode === "uniform") {
+        el.sbNotice.className = "feedback-box info";
+        el.sbNotice.innerHTML =
+          'In <b>Uniform Plank</b> mode, <i>F</i><sub>1</sub> is locked at the plank midpoint (<i>L</i>/2). Switch to <b>Free Distances</b> to drag <i>F</i><sub>1</sub> freely!' +
+          '<span class="zh-block">「均勻木板」模式下，木板重心鎖定於中點 <i>L</i>/2；切換至「自由力臂」即可左右拖動 <i>F</i><sub>1</sub>！</span>';
+      } else {
+        sb.dF1 = clamp(r1((curSvgX - dragCtx.pivotX) / dragCtx.pxPerM), -1.5, 2.0);
+      }
+      state.inspectedForce = "plank";
+    } else if (dragCtx.kind === "right") {
+      var maxDF2 = sb.subMode === "uniform" ? r1(sb.L - sb.xPivot) : 2.5;
+      sb.dF2 = clamp(r1((curSvgX - dragCtx.pivotX) / dragCtx.pxPerM), 0.1, maxDF2);
+      state.inspectedForce = "right";
+    }
+
+    renderAll();
+  });
+
+  function endSvgDrag(e) {
+    if (!dragCtx || e.pointerId !== dragCtx.pointerId) return;
+    if (dragCtx.moved) {
+      dragJustEnded = true;
+      setTimeout(function () { dragJustEnded = false; }, 60);
+    }
+    try { el.simSvg.releasePointerCapture(e.pointerId); } catch (err) {}
+    dragCtx = null;
+  }
+
+  el.simSvg.addEventListener("pointerup", endSvgDrag);
+  el.simSvg.addEventListener("pointercancel", endSvgDrag);
+
+  // Initial render
+
+  // Sandbox-only boot: print-default Q3 seesaw scenario
+  state.mode = "sandbox";
+  document.body.classList.add("is-sandbox");
+  state.scenario = cloneScenario(Q4_SCENARIO);
+  state.sandbox.subMode = "uniform";
+  state.sandbox.L = Q4_SCENARIO.L;
+  state.sandbox.xPivot = Q4_SCENARIO.d1;
+  state.sandbox.dW = Q4_SCENARIO.d1;
+  state.sandbox.dF1 = Q4_SCENARIO.d2;
+  state.sandbox.dF2 = Q4_SCENARIO.d2 + Q4_SCENARIO.d3;
+  state.sandbox.W = Q4_SCENARIO.W_ans;
+  state.sandbox.F1 = Q4_SCENARIO.Wp;
+  state.sandbox.F2 = Q4_SCENARIO.F2;
+  state.sandbox.teacherHideW = false;
+  state.sandbox.teacherTestedW = null;
+  state.sandbox.autoBalance = false;
+  state.sandbox.showReaction = false;
+  normalizeSandboxUniform();
+  state.W = Q4_SCENARIO.W_ans;
+
+  renderAll();
+})();
+</script>
+</body>
+</html>

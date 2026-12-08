@@ -1487,28 +1487,34 @@
                 <path id="raF2" stroke="#0f766e" stroke-width="1.7" d="" />
               </g>
 
-              <!-- d sinθ overlay (Q1/Q2 style): LoA along each downward force + perpendicular
-                   arm from the PIVOT onto that LoA (foot at force x, y = PIVOT_Y). Colours pair
-                   with each force (W blue, F1 amber/blue, F2 teal). Inside plankGroup so the
-                   local-vertical LoA stays square to the drawn arrows when the plank tilts —
-                   which is exactly Q1's "perp from O onto the force's line of action". Skip R. -->
+              </g>
+
+              <!-- d sinθ overlay (Q1/Q2 style) in SVG ROOT space (NOT inside plankGroup).
+                   Gravity LoA = world-vertical through each force's world application point;
+                   moment arm = horizontal ⊥ from the pivot onto that LoA; hypotenuse =
+                   pivot → application point (along the plank). Together they form a dashed
+                   right triangle that starts at the pivot and opens as the plank tilts —
+                   matching τ = F d sinθ with θ = angle between plank and vertical force.
+                   Colours: W blue, F1 follows vecPlank, F2 teal. Skip R (d = 0). -->
               <g id="dsinLayer" class="hidden" pointer-events="none">
                 <!-- Boy W — blue -->
                 <line id="dsinLoaBoy" x1="115" y1="150" x2="115" y2="300" stroke="#8c8374" stroke-width="1.1" stroke-dasharray="7 5" stroke-opacity="0.85" />
+                <line id="dsinHypBoy" x1="250" y1="191" x2="115" y2="191" stroke="#163a86" stroke-width="1.8" stroke-dasharray="5 4" stroke-opacity="0.75" />
                 <line id="dsinArmBoy" x1="250" y1="191" x2="115" y2="191" stroke="#163a86" stroke-width="2.6" stroke-dasharray="7 4" stroke-opacity="0.92" />
                 <path id="dsinRaBoy" d="" fill="none" stroke="#163a86" stroke-width="1.3" stroke-linejoin="miter" />
                 <text id="dsinLabBoy" x="182" y="179" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#163a86" stroke="#fffdf8" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round">d sinθ</text>
                 <!-- F1 / plank — follows vecPlank (amber or blue) -->
                 <line id="dsinLoaF1" x1="385" y1="150" x2="385" y2="300" stroke="#8c8374" stroke-width="1.1" stroke-dasharray="7 5" stroke-opacity="0.85" />
+                <line id="dsinHypF1" x1="250" y1="191" x2="385" y2="191" stroke="#d97706" stroke-width="1.8" stroke-dasharray="5 4" stroke-opacity="0.75" />
                 <line id="dsinArmF1" x1="250" y1="191" x2="385" y2="191" stroke="#d97706" stroke-width="2.6" stroke-dasharray="7 4" stroke-opacity="0.92" />
                 <path id="dsinRaF1" d="" fill="none" stroke="#d97706" stroke-width="1.3" stroke-linejoin="miter" />
                 <text id="dsinLabF1" x="317" y="179" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#d97706" stroke="#fffdf8" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round">d sinθ</text>
                 <!-- F2 / right — teal (distinct from F1 amber) -->
                 <line id="dsinLoaF2" x1="655" y1="150" x2="655" y2="300" stroke="#8c8374" stroke-width="1.1" stroke-dasharray="7 5" stroke-opacity="0.85" />
+                <line id="dsinHypF2" x1="250" y1="191" x2="655" y2="191" stroke="#0f766e" stroke-width="1.8" stroke-dasharray="5 4" stroke-opacity="0.75" />
                 <line id="dsinArmF2" x1="250" y1="191" x2="655" y2="191" stroke="#0f766e" stroke-width="2.6" stroke-dasharray="7 4" stroke-opacity="0.92" />
                 <path id="dsinRaF2" d="" fill="none" stroke="#0f766e" stroke-width="1.3" stroke-linejoin="miter" />
                 <text id="dsinLabF2" x="452" y="179" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#0f766e" stroke="#fffdf8" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round">d sinθ</text>
-              </g>
               </g>
 
               <!-- Upward Pivot Reaction R (optional concept deep-dive) -->
@@ -2045,14 +2051,17 @@
     raF2Halo: document.getElementById("raF2Halo"),
     dsinLayer: document.getElementById("dsinLayer"),
     dsinLoaBoy: document.getElementById("dsinLoaBoy"),
+    dsinHypBoy: document.getElementById("dsinHypBoy"),
     dsinArmBoy: document.getElementById("dsinArmBoy"),
     dsinRaBoy: document.getElementById("dsinRaBoy"),
     dsinLabBoy: document.getElementById("dsinLabBoy"),
     dsinLoaF1: document.getElementById("dsinLoaF1"),
+    dsinHypF1: document.getElementById("dsinHypF1"),
     dsinArmF1: document.getElementById("dsinArmF1"),
     dsinRaF1: document.getElementById("dsinRaF1"),
     dsinLabF1: document.getElementById("dsinLabF1"),
     dsinLoaF2: document.getElementById("dsinLoaF2"),
+    dsinHypF2: document.getElementById("dsinHypF2"),
     dsinArmF2: document.getElementById("dsinArmF2"),
     dsinRaF2: document.getElementById("dsinRaF2"),
     dsinLabF2: document.getElementById("dsinLabF2"),
@@ -2217,11 +2226,18 @@
 
     var coords = getCoords();
     el.plankGroup.setAttribute("transform", "rotate(" + tilt.angle.toFixed(2) + " " + coords.pivotX + " " + PIVOT_Y + ")");
+    // dsinLayer lives in SVG root space — refresh world triangles while the plank springs
+    if (state.dsinShown) {
+      renderDsinLayer(computePhysics(), coords);
+    }
 
     if (Math.abs(tilt.target - tilt.angle) < 0.03 && Math.abs(tilt.velocity) < 0.03) {
       tilt.angle = tilt.target;
       tilt.velocity = 0;
       el.plankGroup.setAttribute("transform", "rotate(" + tilt.angle.toFixed(2) + " " + coords.pivotX + " " + PIVOT_Y + ")");
+      if (state.dsinShown) {
+        renderDsinLayer(computePhysics(), coords);
+      }
       tilt.rafId = null;
     } else {
       tilt.rafId = requestAnimationFrame(stepSpring);
@@ -2524,30 +2540,48 @@
     setRightAngle(el.raF2, el.raF2Halo, c.rightX, c.pivotX, "#0f766e", showF2);
   }
 
-  /* ---- Q1/Q2-style d sinθ overlay ----
-   * Q1 equation: τ = F · d with d = perpendicular distance from the pivot onto the force's
-   * line of action. Forces are drawn vertical in plank-local coords, so the LoA is the local
-   * vertical through the application point and the ⊥ from the pivot lands at (fx, PIVOT_Y) —
-   * the arm must run FROM THE PIVOT (y = PIVOT_Y), not along the plank-top stub at y = 180.
-   * Inside plankGroup: when the plank tilts, LoA stays square to the drawn arrows and the arm
-   * still meets Q1 (local ⊥). Colours pair with each force arrow. Skip R (d = 0). */
-  var DSIN_ARM_Y = PIVOT_Y; // through the pivot — Q1 foot on a vertical LoA
-  var DSIN_LOA_PAD_TOP = 40;
-  var DSIN_LOA_PAD_BOT = 110;
+  /* ---- Q1/Q2-style d sinθ overlay (SVG ROOT / world space) ----
+   * Q1: τ = F · d_⊥ with d_⊥ = perpendicular from the pivot onto the force's line of action.
+   * Gravity forces have a WORLD-VERTICAL LoA. After the plank rotates by tilt.angle about the
+   * pivot, each application point (local fx, PIVOT_Y) maps to a world point A; the foot F of
+   * the ⊥ from the pivot onto that vertical LoA is (A.x, PIVOT_Y). The dashed right triangle
+   * that starts at the pivot is then:
+   *   • arm  PF — horizontal, length |A.x − pivotX| = |d| · |cos φ|  (= d sinθ, θ = ∠ plank/force)
+   *   • LoA  through A (grey), which supplies the vertical leg FA when φ ≠ 0
+   *   • hyp  PA — pivot → A along the plank (drawn only when the triangle has area)
+   * Right-angle mark at F. Layer sits OUTSIDE plankGroup so the triangle stays in world space
+   * as the plank tilts (v217's in-group overlay put the arm on the plank → no visible triangle).
+   * Colours pair with each force. Skip R (d = 0). */
+  var DSIN_ARM_Y = PIVOT_Y;
+  var DSIN_LOA_PAD_TOP = 48;
+  var DSIN_LOA_PAD_BOT = 118;
   var DSIN_RA_K = 10;
+  var DSIN_HYP_MIN = 6; // px of |Ay − pivotY| before drawing the hypotenuse (avoids double-line when level)
 
-  function dsinRightAngleD(fx, pivotX, armY) {
-    var sx = pivotX >= fx ? 1 : -1; // toward the pivot along the arm
-    var k = DSIN_RA_K;
-    // Q1 square at the foot: one leg up the LoA, one along the arm toward the pivot
-    return "M " + fx + " " + (armY - k) +
-      " L " + (fx + sx * k) + " " + (armY - k) +
-      " L " + (fx + sx * k) + " " + armY;
+  function dsinWorldFromLocal(lx, ly, pivotX, angleDeg) {
+    var rad = (angleDeg * Math.PI) / 180;
+    var c = Math.cos(rad);
+    var s = Math.sin(rad);
+    var dx = lx - pivotX;
+    var dy = ly - PIVOT_Y;
+    // Same matrix as SVG rotate(angle pivotX PIVOT_Y)
+    return { x: pivotX + dx * c - dy * s, y: PIVOT_Y + dx * s + dy * c };
   }
 
-  function setDsinArm(loa, arm, ra, lab, fx, pivotX, color, show) {
+  function dsinRightAngleD(footX, pivotX, armY, appY) {
+    var sx = pivotX >= footX ? 1 : -1; // toward the pivot along the arm
+    // Vertical leg of the square: point up the LoA when app is above the arm, else down
+    var sy = (appY <= armY) ? -1 : 1;
+    var k = DSIN_RA_K;
+    return "M " + footX + " " + (armY + sy * k) +
+      " L " + (footX + sx * k) + " " + (armY + sy * k) +
+      " L " + (footX + sx * k) + " " + armY;
+  }
+
+  function setDsinArm(loa, hyp, arm, ra, lab, localFx, pivotX, color, show) {
     if (!show) {
       loa.setAttribute("visibility", "hidden");
+      if (hyp) hyp.setAttribute("visibility", "hidden");
       arm.setAttribute("visibility", "hidden");
       if (ra) {
         ra.setAttribute("visibility", "hidden");
@@ -2556,38 +2590,64 @@
       lab.setAttribute("visibility", "hidden");
       return;
     }
+    // Application point sits where the force arrow leaves the plank underside (local y = PIVOT_Y)
+    var A = dsinWorldFromLocal(localFx, PIVOT_Y, pivotX, tilt.angle);
+    var footX = A.x;
     var armY = DSIN_ARM_Y;
-    var armLen = Math.abs(pivotX - fx);
+    var armLen = Math.abs(pivotX - footX);
+    var hypLen = Math.hypot(A.x - pivotX, A.y - PIVOT_Y);
+
     loa.setAttribute("visibility", "visible");
     arm.setAttribute("visibility", "visible");
     lab.setAttribute("visibility", "visible");
-    // LoA: extend above the arm and down through the force arrow tip region
-    loa.setAttribute("x1", fx);
-    loa.setAttribute("x2", fx);
-    loa.setAttribute("y1", armY - DSIN_LOA_PAD_TOP);
-    loa.setAttribute("y2", armY + DSIN_LOA_PAD_BOT);
+
+    // World-vertical LoA through A (extends past the arm and the force tip region)
+    var loaTop = Math.min(armY, A.y) - DSIN_LOA_PAD_TOP;
+    var loaBot = Math.max(armY, A.y) + DSIN_LOA_PAD_BOT;
+    loa.setAttribute("x1", footX);
+    loa.setAttribute("x2", footX);
+    loa.setAttribute("y1", loaTop);
+    loa.setAttribute("y2", loaBot);
     loa.setAttribute("stroke", "#8c8374");
-    // Arm: from pivot onto the LoA (horizontal in local frame = Q1 ⊥ for vertical force)
+
+    // Hypotenuse PA (pivot → A along the plank). Hidden when level so it does not double the arm.
+    if (hyp) {
+      if (Math.abs(A.y - PIVOT_Y) >= DSIN_HYP_MIN && hypLen >= RA_MIN_ARM) {
+        hyp.setAttribute("visibility", "visible");
+        hyp.setAttribute("x1", pivotX);
+        hyp.setAttribute("y1", PIVOT_Y);
+        hyp.setAttribute("x2", A.x);
+        hyp.setAttribute("y2", A.y);
+        hyp.setAttribute("stroke", color);
+      } else {
+        hyp.setAttribute("visibility", "hidden");
+      }
+    }
+
+    // Moment arm PF: horizontal from the pivot onto the world-vertical LoA
     arm.setAttribute("x1", pivotX);
     arm.setAttribute("y1", armY);
-    arm.setAttribute("x2", fx);
+    arm.setAttribute("x2", footX);
     arm.setAttribute("y2", armY);
     arm.setAttribute("stroke", color);
-    // Right angle at the foot (skip when the arm is only a few px)
+
     if (ra) {
       if (armLen >= RA_MIN_ARM) {
         ra.setAttribute("visibility", "visible");
-        ra.setAttribute("d", dsinRightAngleD(fx, pivotX, armY));
+        ra.setAttribute("d", dsinRightAngleD(footX, pivotX, armY, A.y));
         ra.setAttribute("stroke", color);
       } else {
         ra.setAttribute("visibility", "hidden");
         ra.setAttribute("d", "");
       }
     }
-    var midX = (pivotX + fx) / 2;
-    // Label sits just above the arm (clears force arrows that hang below the plank)
+
+    var midX = (pivotX + footX) / 2;
+    // Label just above the arm; nudge away from a tilted hypotenuse when present
+    var labY = armY - 12;
+    if (A.y < armY - 8) labY = armY + 16; // arm is below a raised application point
     lab.setAttribute("x", midX);
-    lab.setAttribute("y", armY - 12);
+    lab.setAttribute("y", labY);
     lab.setAttribute("fill", color);
     lab.textContent = "d sin\u03B8";
   }
@@ -2608,6 +2668,7 @@
     }
 
     var f2 = phys.isSandbox ? state.sandbox.F2 : state.scenario.F2;
+    // Gate on plank-local lever arms (same as before); geometry itself uses world positions.
     var showBoy = phys.activeW > 0 && phys.dW > 0.001 && Math.abs(c.pivotX - c.boyX) >= RA_MIN_ARM;
     var showF1 = phys.activeWp > 0 && Math.abs(phys.dF1) > 0.001 && Math.abs(c.pivotX - c.cgX) >= RA_MIN_ARM;
     var showF2 = f2 > 0 && phys.dRight > 0.001 && Math.abs(c.rightX - c.pivotX) >= RA_MIN_ARM;
@@ -2616,9 +2677,9 @@
     var colF1 = el.vecPlank.getAttribute("stroke") || "#d97706";
     var colF2 = "#0f766e";
 
-    setDsinArm(el.dsinLoaBoy, el.dsinArmBoy, el.dsinRaBoy, el.dsinLabBoy, c.boyX, c.pivotX, colW, showBoy);
-    setDsinArm(el.dsinLoaF1, el.dsinArmF1, el.dsinRaF1, el.dsinLabF1, c.cgX, c.pivotX, colF1, showF1);
-    setDsinArm(el.dsinLoaF2, el.dsinArmF2, el.dsinRaF2, el.dsinLabF2, c.rightX, c.pivotX, colF2, showF2);
+    setDsinArm(el.dsinLoaBoy, el.dsinHypBoy, el.dsinArmBoy, el.dsinRaBoy, el.dsinLabBoy, c.boyX, c.pivotX, colW, showBoy);
+    setDsinArm(el.dsinLoaF1, el.dsinHypF1, el.dsinArmF1, el.dsinRaF1, el.dsinLabF1, c.cgX, c.pivotX, colF1, showF1);
+    setDsinArm(el.dsinLoaF2, el.dsinHypF2, el.dsinArmF2, el.dsinRaF2, el.dsinLabF2, c.rightX, c.pivotX, colF2, showF2);
   }
 
   function renderInspectorDetail(phys) {

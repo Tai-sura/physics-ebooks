@@ -1409,6 +1409,21 @@
                   <line id="vecRight" x1="655" y1="191" x2="655" y2="262" stroke="#d97706" stroke-width="3.2" marker-end="url(#arrAmber)" />
                   <text id="lblRight" x="665" y="256" text-anchor="start" font-family="Times New Roman, serif" font-size="15" font-weight="bold" fill="#9a5b00">200 N</text>
                 </g>
+
+              <!-- Right-angle marks: foot where each force's (vertical) line of action meets the
+                   plank top (y = 180), i.e. where the Inspect lever-arm drop lands. The L-square
+                   opens toward the pivot, between the plank (d, horizontal) and the line of action
+                   (F, vertical). Always on for every active force with a non-zero arm; hidden when
+                   d ~ 0 (F1 on the pivot, pivot reaction R). Inside plankGroup so it tilts with
+                   the plank and stays square to the force arrows. -->
+              <g id="rightAngleMarks" pointer-events="none" fill="none" stroke-linejoin="miter">
+                <path id="raBoyHalo" stroke="#fffdf8" stroke-width="4.2" d="" />
+                <path id="raF1Halo" stroke="#fffdf8" stroke-width="4.2" d="" />
+                <path id="raF2Halo" stroke="#fffdf8" stroke-width="4.2" d="" />
+                <path id="raBoy" stroke="#163a86" stroke-width="1.7" d="" />
+                <path id="raF1" stroke="#d97706" stroke-width="1.7" d="" />
+                <path id="raF2" stroke="#d97706" stroke-width="1.7" d="" />
+              </g>
               </g>
 
               <!-- Upward Pivot Reaction R (optional concept deep-dive) -->
@@ -1931,6 +1946,12 @@
     rulerDropB: document.getElementById("rulerDropB"),
     rulerPill: document.getElementById("rulerPill"),
     rulerPillTxt: document.getElementById("rulerPillTxt"),
+    raBoy: document.getElementById("raBoy"),
+    raF1: document.getElementById("raF1"),
+    raF2: document.getElementById("raF2"),
+    raBoyHalo: document.getElementById("raBoyHalo"),
+    raF1Halo: document.getElementById("raF1Halo"),
+    raF2Halo: document.getElementById("raF2Halo"),
 
     pivotTri: document.getElementById("pivotTri"),
     pivotBase: document.getElementById("pivotBase"),
@@ -2350,7 +2371,47 @@
       ? "Drag pivot or force arrows horizontally, or use sliders · 可直接拖動支點／施力點或使用右側滑桿"
       : "Click or hover any force arrow to inspect its distance from the pivot · 點擊或懸停力箭頭可量度力臂";
 
+    renderRightAngles(phys, c);
     renderInspectorDetail(phys);
+  }
+
+  /* ---- Right-angle marks at the feet of the perpendicular lever arms ----
+   * Each downward force (W, F1, F2) is vertical and the plank (its lever arm d) is horizontal,
+   * so the foot of the perpendicular from the pivot to the force's line of action is where that
+   * line meets the plank. The mark sits on the plank TOP (y = 180), where the Inspect ruler's
+   * dashed drop lands, and opens upward toward the pivot: one leg runs up the line of action,
+   * the other runs along the plank toward the pivot. Always shown (not inspect-only) for every
+   * active force whose arm is non-zero, so all F <-> d pairs carry their right angle; skipped
+   * when the arm is only a few px (F1 at the pivot) and for the pivot reaction R (d = 0). */
+  var RA_FOOT_Y = 180; // top edge of the plank rect
+  var RA_K = 10;      // square side, px
+  var RA_MIN_ARM = 22; // px; below this a 10 px square would swamp the arm it marks
+  function rightAngleD(fx, pivotX) {
+    var sx = pivotX >= fx ? 1 : -1; // toward the pivot
+    var k = RA_K;
+    return "M " + fx + " " + (RA_FOOT_Y - k) +
+      " L " + (fx + sx * k) + " " + (RA_FOOT_Y - k) +
+      " L " + (fx + sx * k) + " " + RA_FOOT_Y;
+  }
+  function setRightAngle(path, halo, fx, pivotX, color, show) {
+    var d = show ? rightAngleD(fx, pivotX) : "";
+    path.setAttribute("d", d);
+    halo.setAttribute("d", d);
+    if (show) path.setAttribute("stroke", color);
+  }
+  function renderRightAngles(phys, c) {
+    // Boy W <-> dW
+    var showBoy = phys.dW > 0.001 && Math.abs(c.pivotX - c.boyX) >= RA_MIN_ARM;
+    setRightAngle(el.raBoy, el.raBoyHalo, c.boyX, c.pivotX, "#163a86", showBoy);
+
+    // F1 (plank weight / mid load) <-> |dF1|; colour follows the F1 arrow (CW amber, ACW blue, at pivot green)
+    var showF1 = Math.abs(phys.dF1) > 0.001 && Math.abs(c.pivotX - c.cgX) >= RA_MIN_ARM && phys.activeWp > 0;
+    setRightAngle(el.raF1, el.raF1Halo, c.cgX, c.pivotX, el.vecPlank.getAttribute("stroke") || "#d97706", showF1);
+
+    // F2 (right load) <-> dF2
+    var f2 = phys.isSandbox ? state.sandbox.F2 : state.scenario.F2;
+    var showF2 = phys.dRight > 0.001 && Math.abs(c.rightX - c.pivotX) >= RA_MIN_ARM && f2 > 0;
+    setRightAngle(el.raF2, el.raF2Halo, c.rightX, c.pivotX, "#d97706", showF2);
   }
 
   function renderInspectorDetail(phys) {

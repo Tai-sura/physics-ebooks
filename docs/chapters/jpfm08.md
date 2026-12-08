@@ -203,7 +203,9 @@ little more height because of the added lines.
 - **Full-panel `embeds`**:
   - `q3` (p3): `explainers/moment-balance/moment-balance.html`
   - `q4` (p3): `explainers/jpfm08-q4-moment/jpfm08-q4-moment.html` (added `34727d8`, `CACHE v206`, tag `pre-jpfm08-v206`)
-  - `q11` (p5): `explainers/equilibrium-beam/equilibrium-beam.html`
+  - `q11` (p5): `explainers/jpfm08-q11-moment/jpfm08-q11-moment.html` (shared moment-lab, kind `solveEndForce`)
+  - `q12` (p5): `explainers/jpfm08-q12-moment/jpfm08-q12-moment.html` (kind `solveDistance`)
+  - `q13` (p5): `explainers/jpfm08-q13-moment/jpfm08-q13-moment.html` (kind `dualSupport`)
 
 ### Q4 Explainer Notes (`explainers/jpfm08-q4-moment/jpfm08-q4-moment.html`)
 

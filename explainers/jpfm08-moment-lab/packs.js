@@ -1,4 +1,4 @@
-/* Question packs for jpfm08 Q6–Q10 moment lab. Numbers locked to solutions.js / ANS. */
+/* Question packs for jpfm08 Q6–Q13 moment lab. Numbers locked to solutions.js / ANS. */
 window.MOMENT_LAB_PACKS = {
   q6: {
     id: "q6",
@@ -185,5 +185,118 @@ window.MOMENT_LAB_PACKS = {
     ],
     trapEn: "Option A (44 N) is the reaction at Y, not X. Do not swap which wheel you take moments about.",
     trapZh: "選 A（44 N）是輪 Y 的反作用力，不是 X。取矩支點不要搞錯。"
+  },
+  q11: {
+    id: "q11",
+    page: 5,
+    kind: "solveEndForce",
+    body: "beam-xy",
+    titleEn: "Moment of Force — Beam Equilibrium (Q11)",
+    titleZh: "力矩平衡互動模擬：樑的平衡",
+    promptEn: "Uniform beam XY of length 1 m weighs 10 N. Pivot at P, 20 cm from X. A force F acts downward at X. Find F and the reaction at P for equilibrium.",
+    promptZh: "均勻樑 XY 長 1 m、重 10 N；支於 P（距 X 端 20 cm）。X 端向下施力 F。求平衡時的 F 與 P 處反作用力。",
+    forceUnit: "N",
+    momentUnit: "N m",
+    lengthUnit: "m",
+    answerLetter: "B",
+    options: [
+      { id: "A", en: "F = 15 N, R_P = 15 N", zh: "F = 15 N，R_P = 15 N" },
+      { id: "B", en: "F = 15 N, R_P = 25 N", zh: "F = 15 N，R_P = 25 N" },
+      { id: "C", en: "F = 25 N, R_P = 15 N", zh: "F = 25 N，R_P = 15 N" },
+      { id: "D", en: "F = 25 N, R_P = 25 N", zh: "F = 25 N，R_P = 25 N" }
+    ],
+    // F at X=0; P at 0.2 m; W at mid 0.5 m. F(0.2)=10(0.3)⇒F=15; R_P=F+W=25.
+    printed: { L: 1, xP: 0.2, W: 10, F: 15 },
+    signsNoteEn: "Take moments about P: F left of P (ACW) balances weight right of P (CW). Vertical: R_P = F + W.",
+    signsNoteZh: "對 P 取矩：F 在 P 左側（逆時針）平衡右側樑重（順時針）。鉛直：R_P = F + W。",
+    worked: [
+      "Uniform beam ⇒ C.G. at midpoint, 50 cm from X ⇒ 30 cm = 0.3 m from P.",
+      "Take moments about P: F(0.20) = 10(0.30)",
+      "F = 3 / 0.2 = 15 N.",
+      "Vertical forces: R_P = F + 10 = 25 N → B."
+    ],
+    workedZh: [
+      "均勻樑 ⇒ 重心在中點，距 X 50 cm ⇒ 距 P 30 cm = 0.3 m。",
+      "對 P 取矩：F(0.20)=10(0.30)",
+      "F = 3/0.2 = 15 N。",
+      "鉛直力平衡：R_P = F+10 = 25 N → B。"
+    ],
+    trapEn: "Option A keeps F = 15 N but forgets R_P = F + W. Option C swaps the two readings.",
+    trapZh: "選 A 求得 F=15 N 卻漏了 R_P=F+W；選 C 把兩個讀數對調。"
+  },
+  q12: {
+    id: "q12",
+    page: 5,
+    kind: "solveDistance",
+    body: "hanging-bar",
+    titleEn: "Moment of Force — Find Pivot Distance d (Q12)",
+    titleZh: "力矩平衡互動模擬：求支點距離 d",
+    promptEn: "Objects P (0.8 kg) and Q (3.2 kg) hang from a uniform 90 cm bar of mass 0.4 kg. Distance from the string holding Q to the pivot is d. Find d for equilibrium.",
+    promptZh: "物體 P（0.8 kg）與 Q（3.2 kg）懸於均勻棒（長 90 cm、質量 0.4 kg）。Q 的繩至支點距離為 d。求平衡時的 d。",
+    forceUnit: "N",
+    momentUnit: "N m",
+    lengthUnit: "m",
+    answerLetter: "C",
+    options: [
+      { id: "A", en: "13.5 cm", zh: "13.5 cm" },
+      { id: "B", en: "18 cm", zh: "18 cm" },
+      { id: "C", en: "20.5 cm", zh: "20.5 cm" },
+      { id: "D", en: "22.5 cm", zh: "22.5 cm" }
+    ],
+    // Q at right end; pivot at L−d; P at left; bar C.G. at L/2.
+    // 3.2 g d = 0.4 g (0.45−d) + 0.8 g (0.9−d) ⇒ d = 0.205 m = 20.5 cm.
+    printed: { L: 0.9, mP: 0.8, mQ: 3.2, mBar: 0.4, d: 0.205, g: 9.81 },
+    signsNoteEn: "Cancel g. Moments about the pivot: Q alone on the right (CW); P and the bar C.G. on the left (ACW). Key misprint used (4.5−d); C.G. of a 90 cm bar is 0.45 m.",
+    signsNoteZh: "g 可約去。對支點取矩：右側只有 Q（順時針）；左側為 P 與棒重心（逆時針）。印刷 key 誤寫 (4.5−d)；90 cm 棒重心在 0.45 m。",
+    worked: [
+      "Clockwise moment = anticlockwise moment (g cancels):",
+      "3.2 d = 0.4(0.45 − d) + 0.8(0.9 − d)",
+      "3.2d = 0.9 − 1.2d ⇒ 4.4d = 0.9 ⇒ d = 0.205 m = 20.5 cm → C."
+    ],
+    workedZh: [
+      "順時針力矩 = 逆時針力矩（約去 g）：",
+      "3.2 d = 0.4(0.45 − d) + 0.8(0.9 − d)",
+      "3.2d = 0.9 − 1.2d ⇒ 4.4d = 0.9 ⇒ d = 0.205 m = 20.5 cm → C。"
+    ],
+    trapEn: "Do not use 4.5 − d from the misprinted key — the C.G. is at 0.45 m. Option D (22.5 cm) often comes from putting the bar weight at the wrong place.",
+    trapZh: "不要用印刷 key 誤寫的 4.5−d——重心在 0.45 m。選 D（22.5 cm）常見於棒重位置放錯。"
+  },
+  q13: {
+    id: "q13",
+    page: 5,
+    kind: "dualSupport",
+    body: "spring-rod",
+    titleEn: "Moment of Force — Spring Balances P & Q (Q13)",
+    titleZh: "力矩平衡互動模擬：彈簧秤 P 與 Q",
+    promptEn: "A uniform rod of weight 50 N is supported by spring balances P and Q and stays at rest. Distances: 0.2 m (left end→P), 0.5 m (P→Q), 0.3 m (Q→right end). Find readings of P and Q.",
+    promptZh: "均勻杆重 50 N，由彈簧秤 P、Q 支承而靜止。距離：左端→P 為 0.2 m，P→Q 為 0.5 m，Q→右端為 0.3 m。求 P、Q 讀數。",
+    forceUnit: "N",
+    momentUnit: "N m",
+    lengthUnit: "m",
+    answerLetter: "B",
+    options: [
+      { id: "A", en: "P = 17 N, Q = 33 N", zh: "P = 17 N，Q = 33 N" },
+      { id: "B", en: "P = 20 N, Q = 30 N", zh: "P = 20 N，Q = 30 N" },
+      { id: "C", en: "P = 30 N, Q = 20 N", zh: "P = 30 N，Q = 20 N" },
+      { id: "D", en: "P = 33 N, Q = 17 N", zh: "P = 33 N，Q = 17 N" }
+    ],
+    // Rod L=1.0; xP=0.2; xQ=0.7; W at 0.5. About P: 50(0.3)=Q(0.5)⇒Q=30; P=20.
+    printed: { L: 1.0, xP: 0.2, xQ: 0.7, W: 50, Q: 30 },
+    signsNoteEn: "Take moments about P so P has no moment. Weight is 0.3 m right of P (CW); Q is 0.5 m right (ACW upward). Vertical: P + Q = W.",
+    signsNoteZh: "對 P 取矩使 P 力矩為 0。杆重在 P 右側 0.3 m（順時針）；Q 向上在右側 0.5 m（逆時針）。鉛直：P+Q=W。",
+    worked: [
+      "Take moments about the point under P:",
+      "50(0.3) = Q(0.5)",
+      "Q = 15 / 0.5 = 30 N.",
+      "Balance of forces: P + 30 = 50 ⇒ P = 20 N → B."
+    ],
+    workedZh: [
+      "對 P 下方取矩：",
+      "50(0.3)=Q(0.5)",
+      "Q=15/0.5=30 N。",
+      "力平衡：P+30=50 ⇒ P=20 N → B。"
+    ],
+    trapEn: "Option C swaps P and Q. Taking moments about the mid-point or mixing the 0.3 m end overhang with the weight arm are common traps.",
+    trapZh: "選 C 把 P、Q 對調。對中點取矩，或把右端懸臂 0.3 m 誤當杆重力臂，都是常見錯。"
   }
 };

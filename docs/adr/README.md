@@ -17,6 +17,7 @@
 | [ADR-0003](ADR-0003-per-site-cache-prefix.md) | 快取名帶站前綴，activate 只刪自己的 cache | 已接受 | 2026-11-28 |
 | [ADR-0004](ADR-0004-cache-number-authority.md) | CACHE 號碼：CTO 分配，Chief 執行 | 已接受 | 2026-11-29 |
 | [ADR-0005](ADR-0005-single-writer-per-worktree.md) | 每棵 publish worktree 只有一個寫手（兩棵 deploy worktree 歸 Chief） | 已接受 | 2026-11-30 |
+| [ADR-0006](ADR-0006-jpfm08-q4-true-gravity-dsin.md) | JPFM08 Q4 力矩臂：真重力 + d sinθ，唔再做 cos／法線試行 | 已採納 | 2026-12-09 |
 
 ## 規則
 

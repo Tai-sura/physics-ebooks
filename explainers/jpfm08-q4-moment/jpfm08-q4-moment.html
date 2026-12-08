@@ -449,6 +449,18 @@
     color: #fff;
   }
 
+  .dsin-tip {
+    font-family: var(--font-ui);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #7c4a03;
+    background: #fff4dc;
+    border: 1px dashed #d97706;
+    border-radius: 999px;
+    padding: 4px 10px;
+    white-space: nowrap;
+  }
+
   .svg-wrap {
     background: var(--canvas);
     border: 1px solid var(--border-svg);
@@ -1334,6 +1346,7 @@
               <button type="button" id="btnDsin" class="dsin-btn" aria-pressed="false" title="Show or hide d sinθ moment arms (level model; hidden while plank is tilted)">
                 Show d sinθ <span class="zh">顯示 d sinθ</span>
               </button>
+              <span id="dsinTiltTip" class="dsin-tip hidden" role="status">Hidden while tilted (arms use level model) <span class="zh">傾斜時隱藏（力臂按水平量）</span></span>
             </div>
           </div>
 
@@ -1495,21 +1508,25 @@
                    imbalance only; lever arms stay the level-model distances. Colours:
                    W blue, F1 follows vecPlank, F2 teal. Skip R (d = 0). -->
               <g id="dsinLayer" class="hidden" pointer-events="none">
-                <!-- Boy W — blue -->
-                <line id="dsinLoaBoy" x1="115" y1="150" x2="115" y2="300" stroke="#8c8374" stroke-width="1.1" stroke-dasharray="7 5" stroke-opacity="0.85" />
-                <line id="dsinArmBoy" x1="250" y1="191" x2="115" y2="191" stroke="#163a86" stroke-width="2.6" stroke-dasharray="7 4" stroke-opacity="0.92" />
-                <path id="dsinRaBoy" d="" fill="none" stroke="#163a86" stroke-width="1.3" stroke-linejoin="miter" />
-                <text id="dsinLabBoy" x="182" y="179" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#163a86" stroke="#fffdf8" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round">d sinθ</text>
+                <!-- Pivot extension: from the pivot contact straight down to the offset arm line,
+                     so every arm visibly starts at the pivot (offset-dimension convention). -->
+                <line id="dsinPivotDrop" x1="250" y1="191" x2="250" y2="219" stroke="#4b5563" stroke-width="1.6" stroke-dasharray="4 3" />
+                <!-- F2 / right — teal (distinct from F1 amber). Drawn before F1 so the shorter
+                     F1 arm stays visible on the shared pivot→CG stretch. -->
+                <line id="dsinLoaF2" x1="655" y1="150" x2="655" y2="300" stroke="#5b6470" stroke-width="1.6" stroke-dasharray="7 5" />
+                <line id="dsinArmF2" x1="250" y1="219" x2="655" y2="219" stroke="#0f766e" stroke-width="3.4" stroke-dasharray="7 4" stroke-opacity="0.95" />
+                <path id="dsinRaF2" d="" fill="none" stroke="#0f766e" stroke-width="1.6" stroke-linejoin="miter" />
+                <text id="dsinLabF2" x="452" y="211" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="#0f766e" stroke="#fffdf8" stroke-width="3.6" paint-order="stroke" stroke-linejoin="round">d sinθ</text>
                 <!-- F1 / plank — follows vecPlank (amber or blue) -->
-                <line id="dsinLoaF1" x1="385" y1="150" x2="385" y2="300" stroke="#8c8374" stroke-width="1.1" stroke-dasharray="7 5" stroke-opacity="0.85" />
-                <line id="dsinArmF1" x1="250" y1="191" x2="385" y2="191" stroke="#d97706" stroke-width="2.6" stroke-dasharray="7 4" stroke-opacity="0.92" />
-                <path id="dsinRaF1" d="" fill="none" stroke="#d97706" stroke-width="1.3" stroke-linejoin="miter" />
-                <text id="dsinLabF1" x="317" y="179" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#d97706" stroke="#fffdf8" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round">d sinθ</text>
-                <!-- F2 / right — teal (distinct from F1 amber) -->
-                <line id="dsinLoaF2" x1="655" y1="150" x2="655" y2="300" stroke="#8c8374" stroke-width="1.1" stroke-dasharray="7 5" stroke-opacity="0.85" />
-                <line id="dsinArmF2" x1="250" y1="191" x2="655" y2="191" stroke="#0f766e" stroke-width="2.6" stroke-dasharray="7 4" stroke-opacity="0.92" />
-                <path id="dsinRaF2" d="" fill="none" stroke="#0f766e" stroke-width="1.3" stroke-linejoin="miter" />
-                <text id="dsinLabF2" x="452" y="179" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#0f766e" stroke="#fffdf8" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round">d sinθ</text>
+                <line id="dsinLoaF1" x1="385" y1="150" x2="385" y2="300" stroke="#5b6470" stroke-width="1.6" stroke-dasharray="7 5" />
+                <line id="dsinArmF1" x1="250" y1="219" x2="385" y2="219" stroke="#d97706" stroke-width="3.4" stroke-dasharray="7 4" stroke-opacity="0.95" />
+                <path id="dsinRaF1" d="" fill="none" stroke="#d97706" stroke-width="1.6" stroke-linejoin="miter" />
+                <text id="dsinLabF1" x="317" y="211" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="#d97706" stroke="#fffdf8" stroke-width="3.6" paint-order="stroke" stroke-linejoin="round">d sinθ</text>
+                <!-- Boy W — blue -->
+                <line id="dsinLoaBoy" x1="115" y1="150" x2="115" y2="300" stroke="#5b6470" stroke-width="1.6" stroke-dasharray="7 5" />
+                <line id="dsinArmBoy" x1="250" y1="219" x2="115" y2="219" stroke="#163a86" stroke-width="3.4" stroke-dasharray="7 4" stroke-opacity="0.95" />
+                <path id="dsinRaBoy" d="" fill="none" stroke="#163a86" stroke-width="1.6" stroke-linejoin="miter" />
+                <text id="dsinLabBoy" x="182" y="211" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="#163a86" stroke="#fffdf8" stroke-width="3.6" paint-order="stroke" stroke-linejoin="round">d sinθ</text>
               </g>
 
               </g>
@@ -2047,6 +2064,8 @@
     raF1Halo: document.getElementById("raF1Halo"),
     raF2Halo: document.getElementById("raF2Halo"),
     dsinLayer: document.getElementById("dsinLayer"),
+    dsinPivotDrop: document.getElementById("dsinPivotDrop"),
+    dsinTiltTip: document.getElementById("dsinTiltTip"),
     dsinLoaBoy: document.getElementById("dsinLoaBoy"),
     dsinArmBoy: document.getElementById("dsinArmBoy"),
     dsinRaBoy: document.getElementById("dsinRaBoy"),
@@ -2541,9 +2560,17 @@
    * (d sinθ = d). Overlay lives INSIDE plankGroup so LoA stays square to the drawn arrows.
    * While |tilt| exceeds a small epsilon the whole layer is hidden — tilt is visual imbalance
    * only; numbers stay level-model. Colours pair with each force. Skip R (d = 0). */
-  var DSIN_ARM_Y = PIVOT_Y; // through the pivot — Q1 foot on a vertical LoA
-  var DSIN_LOA_PAD_TOP = 40;
-  var DSIN_LOA_PAD_BOT = 110;
+  // Offset-dimension convention: the coloured arm is drawn parallel to the plank, clearly
+  // BELOW its underside (y = 191), because an arm on the plank edge disappears into the
+  // plank outline. Horizontal length is unchanged (= along-plank d). A neutral dashed
+  // pivot extension drops from the pivot contact to the arm line so the construction
+  // still starts at the pivot. Sits between plank underside (~192) and ground line (226).
+  var DSIN_ARM_OFFSET = 28;
+  var DSIN_ARM_Y = PIVOT_Y + DSIN_ARM_OFFSET; // 219
+  var DSIN_LOA_TOP = PIVOT_Y - 40; // keep LoA visible above the plank (unchanged)
+  var DSIN_LOA_PAD_BOT = 12; // LoA continues a little past the arm / right-angle foot
+  var DSIN_LOA_COLOR = "#5b6470";
+  var DSIN_LAB_ABOVE = 8; // label baseline above the arm line (gap between plank and arm)
   var DSIN_RA_K = 10;
   var DSIN_HIDE_TILT_DEG = 0.75; // hide overlay once the plank leaves "level"
 
@@ -2576,12 +2603,13 @@
     loa.setAttribute("visibility", "visible");
     arm.setAttribute("visibility", "visible");
     lab.setAttribute("visibility", "visible");
-    // LoA: plank-local vertical through fx (matches drawn force arrows)
+    // LoA: plank-local vertical through fx (matches drawn force arrows), extended down to
+    // the offset arm line so the right-angle foot sits on it.
     loa.setAttribute("x1", fx);
     loa.setAttribute("x2", fx);
-    loa.setAttribute("y1", armY - DSIN_LOA_PAD_TOP);
+    loa.setAttribute("y1", DSIN_LOA_TOP);
     loa.setAttribute("y2", armY + DSIN_LOA_PAD_BOT);
-    loa.setAttribute("stroke", "#8c8374");
+    loa.setAttribute("stroke", DSIN_LOA_COLOR);
     // Arm: from pivot onto the LoA (along-plank d used by τ = F·d)
     arm.setAttribute("x1", pivotX);
     arm.setAttribute("y1", armY);
@@ -2600,7 +2628,7 @@
     }
     var midX = (pivotX + fx) / 2;
     lab.setAttribute("x", midX);
-    lab.setAttribute("y", armY - 12);
+    lab.setAttribute("y", armY - DSIN_LAB_ABOVE);
     lab.setAttribute("fill", color);
     lab.textContent = "d sin\u03B8";
   }
@@ -2610,6 +2638,8 @@
     var level = dsinLevelOk();
     var on = want && level; // Suggestion A: hide entire overlay while tilted
     el.dsinLayer.classList.toggle("hidden", !on);
+    // Tip only when the user asked for d sinθ but the plank is tilted (Suggestion A hides it)
+    if (el.dsinTiltTip) el.dsinTiltTip.classList.toggle("hidden", !(want && !level));
     el.btnDsin.classList.toggle("on", want);
     el.btnDsin.setAttribute("aria-pressed", want ? "true" : "false");
     el.btnDsin.innerHTML = want
@@ -2630,6 +2660,14 @@
     var colW = "#163a86";
     var colF1 = el.vecPlank.getAttribute("stroke") || "#d97706";
     var colF2 = "#0f766e";
+
+    if (el.dsinPivotDrop) {
+      var drop = el.dsinPivotDrop;
+      drop.setAttribute("x1", c.pivotX);
+      drop.setAttribute("x2", c.pivotX);
+      drop.setAttribute("y1", PIVOT_Y);
+      drop.setAttribute("y2", DSIN_ARM_Y);
+    }
 
     setDsinArm(el.dsinLoaBoy, el.dsinArmBoy, el.dsinRaBoy, el.dsinLabBoy, c.boyX, c.pivotX, colW, showBoy);
     setDsinArm(el.dsinLoaF1, el.dsinArmF1, el.dsinRaF1, el.dsinLabF1, c.cgX, c.pivotX, colF1, showF1);

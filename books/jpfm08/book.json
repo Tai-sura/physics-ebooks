@@ -780,9 +780,23 @@
     {
       "page": 5,
       "q": "q11",
-      "title": "平衡條件：樑與支撐（q11）",
-      "sub": "Equilibrium",
-      "src": "explainers/equilibrium-beam/equilibrium-beam.html"
+      "title": "力矩：樑 XY 平衡（q11）",
+      "sub": "Moment of force · Q11",
+      "src": "explainers/jpfm08-q11-moment/jpfm08-q11-moment.html"
+    },
+    {
+      "page": 5,
+      "q": "q12",
+      "title": "力矩：求支點距離 d（q12）",
+      "sub": "Moment of force · Q12",
+      "src": "explainers/jpfm08-q12-moment/jpfm08-q12-moment.html"
+    },
+    {
+      "page": 5,
+      "q": "q13",
+      "title": "力矩：彈簧秤 P 與 Q（q13）",
+      "sub": "Moment of force · Q13",
+      "src": "explainers/jpfm08-q13-moment/jpfm08-q13-moment.html"
     }
   ]
 }

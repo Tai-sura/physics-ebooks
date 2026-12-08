@@ -24,3 +24,5 @@
 
 ## Q10
 - solveReaction trolley: moments about Y → R_X=110 N (D); R_Y=44 N
+
+Also: q11–q13 share the same lab (see notes/q11-q13-moment-lab.md).

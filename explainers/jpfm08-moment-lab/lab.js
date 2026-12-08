@@ -28,6 +28,7 @@
     lang: "both",
     scenario: clone(pack.printed),
     showReaction: false,
+    dsinShown: false, // ADR-0006 true-gravity d sinθ overlay
     inspected: null,
     exploreChoice: null,
     guidedStep: 1,
@@ -141,6 +142,7 @@
     '    <button type="button" class="lang-btn on" data-lang="both">EN + 繁中</button>',
     '    <button type="button" class="lang-btn" data-lang="en">EN</button>',
     '    <button type="button" class="lang-btn" data-lang="zh">繁中</button>',
+    '    <button type="button" class="dsin-btn" id="btnDsin" aria-pressed="false" title="Show or hide d sinθ moment arms (true gravity)">Show d sinθ <span class="zh">顯示 d sinθ</span></button>',
     '  </div>',
     '</div>',
     '<div class="main">',
@@ -231,6 +233,19 @@
     });
   });
 
+  var btnDsin = document.getElementById("btnDsin");
+  if (btnDsin) {
+    btnDsin.addEventListener("click", function () {
+      state.dsinShown = !state.dsinShown;
+      btnDsin.classList.toggle("on", state.dsinShown);
+      btnDsin.setAttribute("aria-pressed", state.dsinShown ? "true" : "false");
+      btnDsin.innerHTML = state.dsinShown
+        ? 'Hide d sinθ <span class="zh">隱藏 d sinθ</span>'
+        : 'Show d sinθ <span class="zh">顯示 d sinθ</span>';
+      renderSvg(physics());
+    });
+  }
+
   function mapX(x, L) {
     var left = 70, right = 690;
     return left + (x / L) * (right - left);
@@ -254,6 +269,16 @@
     return state.inspected === id ? ' filter="url(#glow)"' : "";
   }
 
+  function worldPoint(localX, localY, pivotX, pivotY, tiltDeg) {
+    var rad = tiltDeg * Math.PI / 180;
+    var dx = localX - pivotX;
+    var dy = localY - pivotY;
+    return {
+      x: pivotX + dx * Math.cos(rad) - dy * Math.sin(rad),
+      y: pivotY + dx * Math.sin(rad) + dy * Math.cos(rad)
+    };
+  }
+
   function renderSvg(phys) {
     var L = phys.L;
     var y = 155;
@@ -265,33 +290,35 @@
     parts.push('<filter id="glow"><feDropShadow dx="0" dy="0" stdDeviation="2.2" flood-color="#1d4ed8" flood-opacity="0.85"/></filter>');
     parts.push('</defs>');
     parts.push('<text x="24" y="28" font-size="13" fill="#62748a">' + pack.id.toUpperCase() + ' · ' + (pack.body || pack.kind) + '</text>');
+    if (state.dsinShown) {
+      parts.push('<text x="24" y="48" font-size="11" fill="#475569">θ = ∠(F, body) · level → d sinθ = d · ANS still uses along-body d</text>');
+    }
 
+    // Rotating body only (ADR-0006): forces / LoA / arms stay in world space
     parts.push('<g transform="rotate(' + tilt.toFixed(2) + ' ' + pivotX + ' ' + y + ')">');
 
+    var forceSpecs = []; // {id, localX, label, color, up, ansD}
+
     if (pack.kind === "solveForce") {
-      // Selfie stick: thin rod + phone block (NOT a plank/boy)
       var xF1 = mapX(0, L), xF2 = mapX(phys.dF2, L), xS = mapX(L / 2, L), xP = mapX(L, L);
       var x0 = xF1, x1 = xP;
       parts.push('<rect x="' + x0 + '" y="' + (y - 4) + '" width="' + (x1 - x0) + '" height="8" rx="3" fill="#94a3b8" stroke="#475569"/>');
-      // phone at far end
       parts.push('<rect x="' + (xP - 6) + '" y="' + (y - 22) + '" width="18" height="36" rx="3" fill="#1e293b" stroke="#0f172a"' + hilite("Wp") + '/>');
       parts.push('<rect x="' + (xP - 2) + '" y="' + (y - 16) + '" width="10" height="16" rx="1" fill="#38bdf8"/>');
       parts.push('<text x="' + (xP + 22) + '" y="' + (y - 8) + '" font-size="12" fill="#64748b">phone</text>');
-      // grip marks
       parts.push('<rect x="' + (xF1 - 2) + '" y="' + (y - 10) + '" width="' + (xF2 - xF1 + 8) + '" height="20" rx="4" fill="#fde68a" fill-opacity="0.55" stroke="#b45309" stroke-dasharray="3 2"/>');
       parts.push(dim(xF1, xF2, y - 58, fmt(phys.dF2) + ' m'));
       parts.push(dim(xF1, xP, y + 86, fmt(phys.L) + ' m'));
-      parts.push(forceArrow(xF1, y, 'F₁ ↓', '#334155', 0.85, "F1"));
-      parts.push(forceArrowUp(xF2, y, 'F₂ ↑ ' + fmt(phys.F2) + ' N', '#1d4ed8', "F2"));
-      parts.push(forceArrow(xS, y, phys.Ws + ' N', '#0f766e', 1, "Ws"));
-      parts.push(forceArrow(xP, y, phys.Wp + ' N', '#b45309', 1, "Wp"));
       parts.push('<text x="' + xS + '" y="' + (y - 18) + '" text-anchor="middle" font-size="11" fill="#0f766e">stick C.G.</text>');
+      forceSpecs.push({ id: "F1", localX: xF1, label: "F₁ ↓", color: "#334155", up: false, ansD: 0 });
+      forceSpecs.push({ id: "F2", localX: xF2, label: "F₂ ↑ " + fmt(phys.F2) + " N", color: "#1d4ed8", up: true, ansD: phys.dF2 });
+      forceSpecs.push({ id: "Ws", localX: xS, label: phys.Ws + " N", color: "#0f766e", up: false, ansD: L / 2 });
+      forceSpecs.push({ id: "Wp", localX: xP, label: phys.Wp + " N", color: "#b45309", up: false, ansD: L });
     } else if (pack.kind === "netMoment") {
       var x0 = mapX(0, L), x1 = mapX(L, L);
       var beamH = pack.printed.ruleTicks ? 14 : 16;
       parts.push('<rect x="' + x0 + '" y="' + (y - beamH / 2) + '" width="' + (x1 - x0) + '" height="' + beamH + '" rx="3" fill="#cbd5e1" stroke="#64748b"/>');
       if (pack.printed.ruleTicks) {
-        // meter-rule ticks every 10 cm
         for (var cm = 0; cm <= 100; cm += 10) {
           var xx = mapX(cm / 100 * L, L);
           var major = cm % 50 === 0;
@@ -300,7 +327,6 @@
         }
       }
       var xCg = mapX(phys.xCg, L), xF = mapX(L, L), xPv = mapX(phys.xP, L);
-      // Print-style dims: left of P and right of P
       var leftArm = phys.xP;
       var rightArm = phys.L - phys.xP;
       if (pack.printed.ruleTicks) {
@@ -310,29 +336,62 @@
         parts.push(dim(x0, xPv, y - 52, fmt(leftArm) + ' ' + pack.lengthUnit));
         parts.push(dim(xPv, x1, y - 52, fmt(rightArm) + ' ' + pack.lengthUnit));
       }
-      parts.push(forceArrow(xCg, y, phys.W + ' ' + pack.forceUnit, '#0f766e', 1, "W"));
-      parts.push(forceArrow(xF, y, phys.F + ' ' + pack.forceUnit, '#b45309', 1, "F"));
       parts.push('<text x="' + xCg + '" y="' + (y - 18) + '" text-anchor="middle" font-size="12" fill="#0f766e">C.G.</text>');
-      // cm→m trap callout for Q7 when inspecting / guided mid steps
       if (pack.printed.ruleTicks && (state.inspected === "F" || state.guidedStep >= 2)) {
         parts.push('<rect x="' + ((xPv + xF) / 2 - 70) + '" y="' + (y + 96) + '" width="140" height="22" rx="6" fill="#ffedd5" stroke="#fdba74"/>');
         parts.push('<text x="' + ((xPv + xF) / 2) + '" y="' + (y + 111) + '" text-anchor="middle" font-size="11" fill="#9a3412">30 cm = 0.3 m</text>');
       }
+      forceSpecs.push({ id: "W", localX: xCg, label: phys.W + " " + pack.forceUnit, color: "#0f766e", up: false, ansD: phys.dW });
+      forceSpecs.push({ id: "F", localX: xF, label: phys.F + " " + pack.forceUnit, color: "#b45309", up: false, ansD: phys.dF });
     } else {
       // Q9 rod
       var xL = mapX(0, L), xPv = mapX(phys.xP, L), xCg = mapX(phys.xCg, L), xR = mapX(L, L);
       parts.push('<rect x="' + xL + '" y="' + (y - 7) + '" width="' + (xR - xL) + '" height="14" rx="3" fill="#cbd5e1" stroke="#64748b"/>');
-      parts.push(dim(xL, xPv, y - 52, 'ℓ/4'));
-      parts.push(dim(xL, xR, y + 86, 'ℓ'));
-      parts.push(forceArrow(xL, y, phys.F14 + ' N', '#0f766e', 1, "F14"));
-      var wLabel = phys.hideW ? '?' : ('W=' + fmt(phys.W) + ' N');
-      parts.push(forceArrow(xCg, y, wLabel, '#1d4ed8', 1, "W"));
-      parts.push(forceArrow(xR, y, phys.F3 + ' N', '#b45309', 1, "F3"));
+      parts.push(dim(xL, xPv, y - 52, "ℓ/4"));
+      parts.push(dim(xL, xR, y + 86, "ℓ"));
       parts.push('<text x="' + xCg + '" y="' + (y - 18) + '" text-anchor="middle" font-size="11" fill="#1d4ed8">C.G. (ℓ/2)</text>');
+      var wLabel = phys.hideW ? "?" : ("W=" + fmt(phys.W) + " N");
+      forceSpecs.push({ id: "F14", localX: xL, label: phys.F14 + " N", color: "#0f766e", up: false, ansD: phys.d14 });
+      forceSpecs.push({ id: "W", localX: xCg, label: wLabel, color: "#1d4ed8", up: false, ansD: phys.dW });
+      forceSpecs.push({ id: "F3", localX: xR, label: phys.F3 + " N", color: "#b45309", up: false, ansD: phys.d3 });
     }
-    parts.push('</g>');
+    parts.push("</g>");
 
-    // pivot / hand support (fixed, not tilting with beam excessively — still under pivot)
+    // World-vertical force arrows (true gravity) — outside rotating group
+    forceSpecs.forEach(function (fs) {
+      var wp = worldPoint(fs.localX, y, pivotX, y, tilt);
+      if (fs.up) parts.push(forceArrowUp(wp.x, wp.y, fs.label, fs.color, fs.id));
+      else parts.push(forceArrow(wp.x, wp.y, fs.label, fs.color, 1, fs.id));
+    });
+
+    // d sinθ overlay: vertical LoA + horizontal ⊥ arm from pivot
+    if (state.dsinShown) {
+      var offsets = [-8, 6, 12, 18];
+      forceSpecs.forEach(function (fs, i) {
+        if (fs.ansD == null || fs.ansD < 1e-6) return; // skip F1 about itself
+        var wp = worldPoint(fs.localX, y, pivotX, y, tilt);
+        var armY = y + (offsets[i % offsets.length] || 10);
+        var col = fs.color;
+        parts.push('<line x1="' + wp.x + '" y1="' + (y - 70) + '" x2="' + wp.x + '" y2="' + (y + 70) + '" stroke="#8a8f98" stroke-width="1.1" stroke-dasharray="7 5" stroke-opacity="0.8"/>');
+        parts.push('<line x1="' + pivotX + '" y1="' + armY + '" x2="' + wp.x + '" y2="' + armY + '" stroke="' + col + '" stroke-width="2.2" stroke-dasharray="8 5" stroke-opacity="0.95"/>');
+        parts.push('<line x1="' + pivotX + '" y1="' + (armY - 5) + '" x2="' + pivotX + '" y2="' + (armY + 5) + '" stroke="' + col + '" stroke-width="2" stroke-linecap="round"/>');
+        parts.push('<line x1="' + wp.x + '" y1="' + (armY - 5) + '" x2="' + wp.x + '" y2="' + (armY + 5) + '" stroke="' + col + '" stroke-width="2" stroke-linecap="round"/>');
+        // right angle at foot (world H+V)
+        var s = 8.5;
+        var ra = wp.x >= pivotX
+          ? ("M " + (wp.x - s) + " " + armY + " L " + (wp.x - s) + " " + (armY - s) + " L " + wp.x + " " + (armY - s))
+          : ("M " + (wp.x + s) + " " + armY + " L " + (wp.x + s) + " " + (armY - s) + " L " + wp.x + " " + (armY - s));
+        parts.push('<path d="' + ra + '" fill="none" stroke="' + col + '" stroke-width="1.6"/>');
+        var midX = (pivotX + wp.x) / 2;
+        var drawn = Math.abs(wp.x - pivotX);
+        var pxPerM = (690 - 70) / L;
+        var drawnM = pxPerM > 0 ? drawn / pxPerM : fs.ansD;
+        parts.push('<text x="' + midX + '" y="' + (armY - 6) + '" text-anchor="middle" font-size="11" font-weight="700" fill="' + col + '" stroke="#fffdf8" stroke-width="3" paint-order="stroke">d sinθ = ' + fmt(drawnM) + '</text>');
+        parts.push('<text x="' + midX + '" y="' + (armY + 14) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#5b6470" stroke="#fffdf8" stroke-width="2.5" paint-order="stroke">d = ' + fmt(fs.ansD) + '</text>');
+      });
+    }
+
+    // pivot / hand support (fixed)
     if (pack.kind === "solveForce") {
       var hx = mapX(phys.dF2 / 2, L);
       parts.push('<ellipse cx="' + hx + '" cy="' + (y + 42) + '" rx="32" ry="18" fill="#fde68a" stroke="#b45309"/>');
@@ -340,19 +399,20 @@
       parts.push('<text x="' + hx + '" y="' + (y + 72) + '" text-anchor="middle" font-size="11" fill="#64748b">moments about F₁</text>');
     } else {
       var px = mapX(phys.xP, L);
-      parts.push('<polygon points="' + px + ',' + y + ' ' + (px - 18) + ',' + (y + 36) + ' ' + (px + 18) + ',' + (y + 36) + '" fill="#93c5fd" stroke="#1d4ed8"/>');
+      parts.push('<polygon points="' + px + "," + y + " " + (px - 18) + "," + (y + 36) + " " + (px + 18) + "," + (y + 36) + '" fill="#93c5fd" stroke="#1d4ed8"/>');
       parts.push('<text x="' + px + '" y="' + (y + 54) + '" text-anchor="middle" font-size="13" font-weight="700">P</text>');
       if (phys.dir !== "BAL") {
-        parts.push('<text x="' + px + '" y="' + (y + 74) + '" text-anchor="middle" font-size="12" fill="' + (phys.dir === "ACW" ? "#0f766e" : "#b45309") + '">' + (phys.dir === "ACW" ? "↺ ACW" : "↻ CW") + '</text>');
+        parts.push('<text x="' + px + '" y="' + (y + 74) + '" text-anchor="middle" font-size="12" fill="' + (phys.dir === "ACW" ? "#0f766e" : "#b45309") + '">' + (phys.dir === "ACW" ? "↺ ACW" : "↻ CW") + "</text>");
       } else {
         parts.push('<text x="' + px + '" y="' + (y + 74) + '" text-anchor="middle" font-size="12" fill="#15803d">⚖ balanced</text>');
       }
       if (state.showReaction && phys.R) {
-        parts.push(forceArrowUp(px, y, 'R=' + fmt(phys.R) + ' ' + pack.forceUnit, '#7c3aed'));
+        parts.push(forceArrowUp(px, y, "R=" + fmt(phys.R) + " " + pack.forceUnit, "#7c3aed"));
       }
     }
     el.svg.innerHTML = parts.join("");
   }
+
 
   function dim(xA, xB, y, label) {
     var mid = (xA + xB) / 2;

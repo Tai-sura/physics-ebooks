@@ -425,6 +425,30 @@
     color: #fff;
   }
 
+  .dsin-btn {
+    border: 1px solid #f0a030;
+    background: #fff8eb;
+    color: #9a5b00;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    transition: all 0.15s;
+  }
+
+  .dsin-btn:hover {
+    background: #ffe8c2;
+  }
+
+  .dsin-btn.on {
+    background: #d97706;
+    border-color: #b45309;
+    color: #fff;
+  }
+
   .svg-wrap {
     background: var(--canvas);
     border: 1px solid var(--border-svg);
@@ -1307,6 +1331,9 @@
               <button type="button" id="btnTrap" class="trap-btn">
                 ⚠ 1 m vs 1.5 m Trap <span class="zh">距離陷阱</span>
               </button>
+              <button type="button" id="btnDsin" class="dsin-btn" aria-pressed="false" title="Show or hide the d sinθ moment-arm overlays (Q1/Q2 style)">
+                Show d sinθ <span class="zh">顯示 d sinθ</span>
+              </button>
             </div>
           </div>
 
@@ -1456,6 +1483,26 @@
                 <path id="raF1" stroke="#d97706" stroke-width="1.7" d="" />
                 <path id="raF2" stroke="#d97706" stroke-width="1.7" d="" />
               </g>
+
+              <!-- d sinθ overlay (Q1/Q2 style): grey dashed LoA + amber dashed perpendicular
+                   arm from the pivot onto each downward force's line of action. Toggled by
+                   btnDsin / chkSbDsin. Inside plankGroup so local vertical LoA stays square to
+                   the force arrows when the plank tilts. Always-on L-marks above stay; this
+                   layer adds the dashed arm + LoA only. Skip R (arm = 0 at the pivot). -->
+              <g id="dsinLayer" class="hidden" pointer-events="none">
+                <!-- Boy W -->
+                <line id="dsinLoaBoy" x1="115" y1="150" x2="115" y2="285" stroke="#8c8374" stroke-width="1.1" stroke-dasharray="7 5" stroke-opacity="0.85" />
+                <line id="dsinArmBoy" x1="250" y1="180" x2="115" y2="180" stroke="#d97706" stroke-width="2.6" stroke-dasharray="7 4" stroke-opacity="0.92" />
+                <text id="dsinLabBoy" x="182" y="168" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#d97706" stroke="#fffdf8" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round">d sinθ</text>
+                <!-- F1 / plank -->
+                <line id="dsinLoaF1" x1="385" y1="150" x2="385" y2="285" stroke="#8c8374" stroke-width="1.1" stroke-dasharray="7 5" stroke-opacity="0.85" />
+                <line id="dsinArmF1" x1="250" y1="180" x2="385" y2="180" stroke="#d97706" stroke-width="2.6" stroke-dasharray="7 4" stroke-opacity="0.92" />
+                <text id="dsinLabF1" x="317" y="168" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#d97706" stroke="#fffdf8" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round">d sinθ</text>
+                <!-- F2 / right -->
+                <line id="dsinLoaF2" x1="655" y1="150" x2="655" y2="285" stroke="#8c8374" stroke-width="1.1" stroke-dasharray="7 5" stroke-opacity="0.85" />
+                <line id="dsinArmF2" x1="250" y1="180" x2="655" y2="180" stroke="#d97706" stroke-width="2.6" stroke-dasharray="7 4" stroke-opacity="0.92" />
+                <text id="dsinLabF2" x="452" y="168" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#d97706" stroke="#fffdf8" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round">d sinθ</text>
+              </g>
               </g>
 
               <!-- Upward Pivot Reaction R (optional concept deep-dive) -->
@@ -1573,6 +1620,16 @@
               <input type="checkbox" id="chkSbReaction">
               <div>
                 <div class="toggle-title">Show pivot reaction force <i>R</i> <span class="zh">顯示支點反作用力 <i>R</i></span></div>
+              </div>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" id="chkSbDsin">
+              <div>
+                <div class="toggle-title">Show <i>d</i> sinθ moment arms <span class="zh">顯示力臂 <i>d</i> sinθ 虛線</span></div>
+                <div class="toggle-desc">
+                  Grey dashed line of action + amber perpendicular arm from the pivot (same pattern as Q1/Q2).
+                  <span class="zh-block">灰虛線作用線 + 由支點垂直落到作用線的琥珀色力臂（同 Q1／Q2）。</span>
+                </div>
               </div>
             </label>
           </div>
@@ -1735,6 +1792,7 @@
     showReaction: false,
     lightPlank: false,
     showTrap: false,
+    dsinShown: false, // Q1/Q2-style d sinθ LoA + amber arm overlay (default off like Q2)
     inspectedForce: null, // 'boy' | 'plank' | 'right' | 'reaction' | null
     exploreSelectedOpt: null,
 
@@ -1944,6 +2002,7 @@
     statusPill: document.getElementById("statusPill"),
     statusText: document.getElementById("statusText"),
     btnTrap: document.getElementById("btnTrap"),
+    btnDsin: document.getElementById("btnDsin"),
     simSvg: document.getElementById("simSvg"),
 
     // SVG refs
@@ -1978,6 +2037,16 @@
     raBoyHalo: document.getElementById("raBoyHalo"),
     raF1Halo: document.getElementById("raF1Halo"),
     raF2Halo: document.getElementById("raF2Halo"),
+    dsinLayer: document.getElementById("dsinLayer"),
+    dsinLoaBoy: document.getElementById("dsinLoaBoy"),
+    dsinArmBoy: document.getElementById("dsinArmBoy"),
+    dsinLabBoy: document.getElementById("dsinLabBoy"),
+    dsinLoaF1: document.getElementById("dsinLoaF1"),
+    dsinArmF1: document.getElementById("dsinArmF1"),
+    dsinLabF1: document.getElementById("dsinLabF1"),
+    dsinLoaF2: document.getElementById("dsinLoaF2"),
+    dsinArmF2: document.getElementById("dsinArmF2"),
+    dsinLabF2: document.getElementById("dsinLabF2"),
 
     pivotTri: document.getElementById("pivotTri"),
     pivotBase: document.getElementById("pivotBase"),
@@ -2088,6 +2157,7 @@
     sbTeacherFeedback: document.getElementById("sbTeacherFeedback"),
     chkSbAutoBalance: document.getElementById("chkSbAutoBalance"),
     chkSbReaction: document.getElementById("chkSbReaction"),
+    chkSbDsin: document.getElementById("chkSbDsin"),
     btnSbSnapW: document.getElementById("btnSbSnapW"),
     sbRowW: document.getElementById("sbRowW"),
     sbSliderW: document.getElementById("sbSliderW"),
@@ -2398,6 +2468,7 @@
       : "Click or hover any force arrow to inspect its distance from the pivot · 點擊或懸停力箭頭可量度力臂";
 
     renderRightAngles(phys, c);
+    renderDsinLayer(phys, c);
     renderInspectorDetail(phys);
   }
 
@@ -2438,6 +2509,66 @@
     var f2 = phys.isSandbox ? state.sandbox.F2 : state.scenario.F2;
     var showF2 = phys.dRight > 0.001 && Math.abs(c.rightX - c.pivotX) >= RA_MIN_ARM && f2 > 0;
     setRightAngle(el.raF2, el.raF2Halo, c.rightX, c.pivotX, "#d97706", showF2);
+  }
+
+  /* ---- Q1/Q2-style d sinθ overlay ----
+   * Forces are drawn vertical in plank-local coords; the plank is the local horizontal. The
+   * perpendicular from the pivot onto each force's line of action therefore runs along the
+   * plank top (y = RA_FOOT_Y), foot at (fx, RA_FOOT_Y) — same feet as the always-on L-marks.
+   * When the plank tilts, this group rotates with it, so the LoA stays square to the drawn
+   * arrows (true ⊥ in the drawing frame). Pivot reaction R is skipped (d = 0). */
+  var DSIN_LOA_Y0 = 150;
+  var DSIN_LOA_Y1 = 285;
+  var DSIN_ARM_Y = RA_FOOT_Y;
+
+  function setDsinArm(loa, arm, lab, fx, pivotX, show) {
+    if (!show) {
+      loa.setAttribute("visibility", "hidden");
+      arm.setAttribute("visibility", "hidden");
+      lab.setAttribute("visibility", "hidden");
+      return;
+    }
+    loa.setAttribute("visibility", "visible");
+    arm.setAttribute("visibility", "visible");
+    lab.setAttribute("visibility", "visible");
+    loa.setAttribute("x1", fx);
+    loa.setAttribute("x2", fx);
+    loa.setAttribute("y1", DSIN_LOA_Y0);
+    loa.setAttribute("y2", DSIN_LOA_Y1);
+    arm.setAttribute("x1", pivotX);
+    arm.setAttribute("y1", DSIN_ARM_Y);
+    arm.setAttribute("x2", fx);
+    arm.setAttribute("y2", DSIN_ARM_Y);
+    var midX = (pivotX + fx) / 2;
+    // Keep the label above the plank so it clears the force arrows below.
+    lab.setAttribute("x", midX);
+    lab.setAttribute("y", DSIN_ARM_Y - 12);
+    lab.textContent = "d sin\u03B8";
+  }
+
+  function renderDsinLayer(phys, c) {
+    var on = !!state.dsinShown;
+    el.dsinLayer.classList.toggle("hidden", !on);
+    el.btnDsin.classList.toggle("on", on);
+    el.btnDsin.setAttribute("aria-pressed", on ? "true" : "false");
+    el.btnDsin.innerHTML = on
+      ? 'Hide d sin\u03B8 <span class="zh">隱藏 d sin\u03B8</span>'
+      : 'Show d sin\u03B8 <span class="zh">顯示 d sin\u03B8</span>';
+    if (el.chkSbDsin) el.chkSbDsin.checked = on;
+
+    if (!on) {
+      // Leave geometry alone while hidden; next show rewrites from live coords.
+      return;
+    }
+
+    var f2 = phys.isSandbox ? state.sandbox.F2 : state.scenario.F2;
+    var showBoy = phys.activeW > 0 && phys.dW > 0.001 && Math.abs(c.pivotX - c.boyX) >= RA_MIN_ARM;
+    var showF1 = phys.activeWp > 0 && Math.abs(phys.dF1) > 0.001 && Math.abs(c.pivotX - c.cgX) >= RA_MIN_ARM;
+    var showF2 = f2 > 0 && phys.dRight > 0.001 && Math.abs(c.rightX - c.pivotX) >= RA_MIN_ARM;
+
+    setDsinArm(el.dsinLoaBoy, el.dsinArmBoy, el.dsinLabBoy, c.boyX, c.pivotX, showBoy);
+    setDsinArm(el.dsinLoaF1, el.dsinArmF1, el.dsinLabF1, c.cgX, c.pivotX, showF1);
+    setDsinArm(el.dsinLoaF2, el.dsinArmF2, el.dsinLabF2, c.rightX, c.pivotX, showF2);
   }
 
   function renderInspectorDetail(phys) {
@@ -3054,6 +3185,7 @@
     el.chkSbAutoBalance.checked = sb.autoBalance;
     el.chkSbAutoBalance.disabled = sb.teacherHideW;
     el.chkSbReaction.checked = sb.showReaction;
+    el.chkSbDsin.checked = !!state.dsinShown;
 
     el.sbSliderW.disabled = sb.autoBalance || sb.teacherHideW;
     if (skipSliderId !== 'sbSliderW') el.sbSliderW.value = sb.W;
@@ -3158,6 +3290,19 @@
       state.inspectedForce = "right";
     }
     renderAll();
+  });
+
+  function setDsinShown(on) {
+    state.dsinShown = !!on;
+    renderAll();
+  }
+
+  el.btnDsin.addEventListener("click", function () {
+    setDsinShown(!state.dsinShown);
+  });
+
+  el.chkSbDsin.addEventListener("change", function () {
+    setDsinShown(el.chkSbDsin.checked);
   });
 
   // Force inspection via SVG or chips

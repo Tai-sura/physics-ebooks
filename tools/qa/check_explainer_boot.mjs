@@ -380,6 +380,13 @@ if (scriptMatch) {
     if (!dsin) bad("lab missing #btnDsin after boot");
     else if (!(dsin.listeners || []).length) bad("#btnDsin has 0 listeners after lab boot");
     else ok(`#btnDsin listeners=${dsin.listeners.length}`);
+    // Sandbox controls are injected via panelSandbox.innerHTML during boot renderAll.
+    for (const id of ["sbReset", "sbBalance", "sbAuto"]) {
+      const el = byId[id];
+      const n = (el?.listeners || []).length;
+      if (!el || n < 1) bad(`lab #${id} listeners=${n} after boot (Reset/AutoBalance dead?)`);
+      else ok(`#${id} listeners=${n}`);
+    }
     // Sandbox-only labs keep a non-clickable .mode-tab label; require lang + dsin instead of 4 mode buttons.
     const modeTabs = Object.values(byId).filter((el) => el.classList && el.classList.contains("mode-tab"));
     const wired = modeTabs.filter((el) => (el.listeners || []).length > 0);

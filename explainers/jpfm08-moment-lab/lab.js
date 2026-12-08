@@ -57,6 +57,50 @@
     return { L: p.L, xP: p.xP, F14: p.F14, F3: p.F3, W: p.W };
   }
 
+
+  function balanceNetMoment(sb) {
+    // Solve end-load F so ACW = CW when CG and end load sit on opposite sides of P.
+    // Fallback: move pivot to the two-force centre so net moment is 0.
+    var L = sb.L, xP = sb.xP, W = sb.W, F = sb.F;
+    var xCg = L / 2;
+    var armCg = xCg - xP; // >0 CG right of P → CW
+    var armF = L - xP;    // end load at right end
+    if (armCg < -1e-9 && armF > 1e-9) {
+      // Classic Q6/Q7 layout: weight left of P (ACW), end load right (CW)
+      sb.F = Math.max(0, r1(W * (-armCg) / armF));
+      return "F";
+    }
+    if (armCg > 1e-9 && armF < -1e-9) {
+      sb.F = Math.max(0, r1(W * armCg / (-armF)));
+      return "F";
+    }
+    // Same-side or degenerate arms: move P to (W·xCg + F·L) / (W+F)
+    var den = W + F;
+    if (den > 1e-9) {
+      sb.xP = clamp(r1((W * xCg + F * L) / den), 0.2, L - 0.2);
+      return "xP";
+    }
+    return null;
+  }
+
+  function applyAutoBalance() {
+    if (!state.autoBalance || state.teacherHideW) return;
+    if (state.mode !== "sandbox") return;
+    if (pack.kind === "solveWeight") {
+      var probe = physics();
+      state.sandbox.W = Math.max(0, r1(probe.Wreq));
+      return;
+    }
+    if (pack.kind === "solveForce") {
+      var probe2 = physics();
+      state.sandbox.F2 = probe2.F2req;
+      return;
+    }
+    if (pack.kind === "netMoment") {
+      balanceNetMoment(state.sandbox);
+    }
+  }
+
   function physics() {
     var src = state.mode === "sandbox" ? state.sandbox : state.scenario;
     if (pack.kind === "netMoment") {
@@ -648,17 +692,15 @@
 
   function renderLive() {
     if (state.autoBalance && state.mode === "sandbox" && !state.teacherHideW) {
-      var probe = physics();
-      if (probe.kind === "solveWeight") {
-        state.sandbox.W = Math.max(0, r1(probe.Wreq));
-        var sw = document.getElementById("sbW");
-        if (sw) { sw.value = String(state.sandbox.W); }
-      }
-      if (probe.kind === "solveForce") {
-        state.sandbox.F2 = probe.F2req;
-        var sf = document.getElementById("sbF2");
-        if (sf) { sf.value = String(state.sandbox.F2); }
-      }
+      applyAutoBalance();
+      var sw = document.getElementById("sbW");
+      if (sw && state.sandbox.W != null) sw.value = String(state.sandbox.W);
+      var sf = document.getElementById("sbF2");
+      if (sf && state.sandbox.F2 != null) sf.value = String(state.sandbox.F2);
+      var sF = document.getElementById("sbF");
+      if (sF && state.sandbox.F != null) sF.value = String(state.sandbox.F);
+      var sP = document.getElementById("sbP");
+      if (sP && state.sandbox.xP != null) sP.value = String(state.sandbox.xP);
     }
     var phys = physics();
     setTiltTarget(phys);
@@ -699,14 +741,17 @@
   function renderSandbox(phys) {
     var html = '<h2>Sandbox Lab <span class="zh">自訂實驗</span></h2>';
     html += '<div class="btn-row"><button type="button" class="btn" id="sbReset">Q' + pack.id.slice(1) + ' 還原</button>';
-    if (pack.kind !== "netMoment") html += '<button type="button" class="btn primary" id="sbBalance">Balance 一鍵平衡</button>';
+    html += '<button type="button" class="btn primary" id="sbBalance">Balance 一鍵平衡</button>';
     if (pack.kind === "solveWeight") {
       html += '<button type="button" class="btn' + (state.teacherHideW ? ' primary' : '') + '" id="sbHideW">' +
         (state.teacherHideW ? 'Show W 顯示 W' : 'Hide W (exam) 隱藏 W') + '</button>';
     }
     html += "</div>";
     if (!(pack.kind === "solveWeight" && state.teacherHideW)) {
-      html += '<label class="check"><input type="checkbox" id="sbAuto"' + (state.autoBalance ? " checked" : "") + '> Auto-Balance <span class="zh">自動維持平衡</span></label>';
+      html += '<label class="check"><input type="checkbox" id="sbAuto"' + (state.autoBalance ? " checked" : "") + '> Auto-Balance' +
+        (pack.kind === "netMoment" ? ' (solve end load) <span class="zh">自動維持平衡（調末端力）</span>' :
+          (pack.kind === "solveForce" ? ' (solve F₂) <span class="zh">自動維持平衡</span>' :
+            ' (solve W) <span class="zh">自動維持平衡</span>')) + '</label>';
     }
     if (pack.kind !== "solveForce") {
       html += '<label class="check"><input type="checkbox" id="sbR"' + (state.showReaction ? " checked" : "") + '> Show pivot reaction R <span class="zh">顯示支點反作用力 R</span></label>';
@@ -764,7 +809,20 @@
     bind("sbW", "W"); bind("sbF", "F"); bind("sbL", "L"); bind("sbP", "xP");
     bind("sbF2", "F2"); bind("sbDF2", "dF2"); bind("sbWs", "Ws"); bind("sbWp", "Wp");
     bind("sb14", "F14"); bind("sb3", "F3");
-    document.getElementById("sbReset").addEventListener("click", function () {
+    if (pack.kind === "netMoment" && state.autoBalance) {
+      var lockF = document.getElementById("sbF");
+      if (lockF) lockF.disabled = true;
+    }
+    if (pack.kind === "solveForce" && state.autoBalance) {
+      var lockF2 = document.getElementById("sbF2");
+      if (lockF2) lockF2.disabled = true;
+    }
+    if (pack.kind === "solveWeight" && state.autoBalance && !state.teacherHideW) {
+      var lockW = document.getElementById("sbW");
+      if (lockW) lockW.disabled = true;
+    }
+    var resetBtn = document.getElementById("sbReset");
+    if (resetBtn) resetBtn.addEventListener("click", function () {
       state.sandbox = makeSandboxDefaults();
       state.autoBalance = false;
       state.teacherHideW = false;
@@ -772,11 +830,15 @@
     });
     var bal = document.getElementById("sbBalance");
     if (bal) bal.addEventListener("click", function () {
-      var p = physics();
-      if (p.kind === "solveForce") state.sandbox.F2 = p.F2req;
-      if (p.kind === "solveWeight") {
-        state.sandbox.W = Math.max(0, p.Wreq);
-        state.teacherHideW = false;
+      if (pack.kind === "netMoment") {
+        balanceNetMoment(state.sandbox);
+      } else {
+        var p = physics();
+        if (p.kind === "solveForce") state.sandbox.F2 = p.F2req;
+        if (p.kind === "solveWeight") {
+          state.sandbox.W = Math.max(0, p.Wreq);
+          state.teacherHideW = false;
+        }
       }
       renderAll();
     });
@@ -804,9 +866,7 @@
   function renderAll() {
     state.mode = "sandbox";
     if (state.autoBalance && !state.teacherHideW) {
-      var probe = physics();
-      if (probe.kind === "solveWeight") state.sandbox.W = Math.max(0, r1(probe.Wreq));
-      if (probe.kind === "solveForce") state.sandbox.F2 = probe.F2req;
+      applyAutoBalance();
     }
     var phys = physics();
     if (el.panelSandbox) el.panelSandbox.classList.remove("hidden");

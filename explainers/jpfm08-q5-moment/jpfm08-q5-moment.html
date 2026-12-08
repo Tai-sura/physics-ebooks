@@ -2913,32 +2913,20 @@
     }
 
     var f2 = phys.isSandbox ? (phys.activeF2 != null ? phys.activeF2 : state.sandbox.F2) : state.scenario.F2;
+    // Show every live force arm while d sinθ is on. Inspect still drives the
+    // detail panel / force halo, but must NOT hide the opposite arm — that made
+    // the right-side dashed overlay vanish after clicking the left boy (user bug).
     var showBoy = phys.activeW > 0 && phys.dW > 0.001 && Math.abs(c.pivotX - c.boyX) >= RA_MIN_ARM;
     var showF1 = phys.activeWp > 0 && Math.abs(phys.dF1) > 0.001 && Math.abs(c.pivotX - c.cgX) >= RA_MIN_ARM;
     var showF2 = f2 > 0 && phys.dRight > 0.001 && Math.abs(c.rightX - c.pivotX) >= RA_MIN_ARM;
-
-    var insp = state.inspectedForce;
-    if (insp === "boy") {
-      showF1 = false;
-      showF2 = false;
-    } else if (insp === "plank") {
-      showBoy = false;
-      showF2 = false;
-    } else if (insp === "right") {
-      showBoy = false;
-      showF1 = false;
-    } else if (insp === "reaction") {
-      showBoy = false;
-      showF1 = false;
-      showF2 = false;
-    }
 
     var colW = "#163a86";
     var colF1 = el.vecPlank.getAttribute("stroke") || "#d97706";
     var colF2 = "#0f766e";
 
+    // Paint order: F1 then boy then F2 so the right teal arm stays on top near the pivot.
+    setDsinArm(el.dsinHypF1, el.dsinLoaF1, el.dsinArmF1, el.dsinRaF1, el.dsinTickPF1, el.dsinTickFF1, el.dsinLabF1, el.dsinRLabF1, c.cgX, c.pivotX, c.pxPerM, colF1, showF1, Math.abs(phys.dF1), DSIN_OFF_F1, "₁");
     setDsinArm(el.dsinHypBoy, el.dsinLoaBoy, el.dsinArmBoy, el.dsinRaBoy, el.dsinTickPBoy, el.dsinTickFBoy, el.dsinLabBoy, el.dsinRLabBoy, c.boyX, c.pivotX, c.pxPerM, colW, showBoy, phys.dW, DSIN_OFF_W, "_L");
-    setDsinArm(el.dsinHypF1, el.dsinLoaF1, el.dsinArmF1, el.dsinRaF1, el.dsinTickPF1, el.dsinTickFF1, el.dsinLabF1, el.dsinRLabF1, c.cgX, c.pivotX, c.pxPerM, colF1, showF1, Math.abs(phys.dF1), DSIN_OFF_F1, "\u2081");
     setDsinArm(el.dsinHypF2, el.dsinLoaF2, el.dsinArmF2, el.dsinRaF2, el.dsinTickPF2, el.dsinTickFF2, el.dsinLabF2, el.dsinRLabF2, c.rightX, c.pivotX, c.pxPerM, colF2, showF2, phys.dRight, DSIN_OFF_F2, "_R");
   }
 

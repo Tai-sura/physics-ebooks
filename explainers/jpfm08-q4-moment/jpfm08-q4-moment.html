@@ -1349,6 +1349,9 @@
                 <marker id="arrAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                   <path d="M 1 2 L 9 5 L 1 8 z" fill="#d97706" />
                 </marker>
+                <marker id="arrTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 1 2 L 9 5 L 1 8 z" fill="#0f766e" />
+                </marker>
                 <marker id="arrGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                   <path d="M 1 2 L 9 5 L 1 8 z" fill="#1d8a4a" />
                 </marker>
@@ -1462,11 +1465,11 @@
                   <text id="lblPlank" x="396" y="242" text-anchor="start" font-family="Times New Roman, serif" font-size="15" font-weight="bold" fill="#9a5b00">100 N</text>
                 </g>
 
-                <!-- Force 3: Right Load F2 (CW) -->
+                <!-- Force 3: Right Load F2 (CW) — teal so d sinθ / L-mark can pair by colour -->
                 <g id="forceRight" class="force-hit sb-drag" data-force="right" data-drag="right">
-                  <rect id="haloRight" class="force-halo" x="632" y="191" width="46" height="82" rx="10" fill="#d97706" />
-                  <line id="vecRight" x1="655" y1="191" x2="655" y2="262" stroke="#d97706" stroke-width="3.2" marker-end="url(#arrAmber)" />
-                  <text id="lblRight" x="665" y="256" text-anchor="start" font-family="Times New Roman, serif" font-size="15" font-weight="bold" fill="#9a5b00">200 N</text>
+                  <rect id="haloRight" class="force-halo" x="632" y="191" width="46" height="82" rx="10" fill="#0f766e" />
+                  <line id="vecRight" x1="655" y1="191" x2="655" y2="262" stroke="#0f766e" stroke-width="3.2" marker-end="url(#arrTeal)" />
+                  <text id="lblRight" x="665" y="256" text-anchor="start" font-family="Times New Roman, serif" font-size="15" font-weight="bold" fill="#0f766e">200 N</text>
                 </g>
 
               <!-- Right-angle marks: foot where each force's (vertical) line of action meets the
@@ -1481,27 +1484,30 @@
                 <path id="raF2Halo" stroke="#fffdf8" stroke-width="4.2" d="" />
                 <path id="raBoy" stroke="#163a86" stroke-width="1.7" d="" />
                 <path id="raF1" stroke="#d97706" stroke-width="1.7" d="" />
-                <path id="raF2" stroke="#d97706" stroke-width="1.7" d="" />
+                <path id="raF2" stroke="#0f766e" stroke-width="1.7" d="" />
               </g>
 
-              <!-- d sinθ overlay (Q1/Q2 style): grey dashed LoA + amber dashed perpendicular
-                   arm from the pivot onto each downward force's line of action. Toggled by
-                   btnDsin / chkSbDsin. Inside plankGroup so local vertical LoA stays square to
-                   the force arrows when the plank tilts. Always-on L-marks above stay; this
-                   layer adds the dashed arm + LoA only. Skip R (arm = 0 at the pivot). -->
+              <!-- d sinθ overlay (Q1/Q2 style): LoA along each downward force + perpendicular
+                   arm from the PIVOT onto that LoA (foot at force x, y = PIVOT_Y). Colours pair
+                   with each force (W blue, F1 amber/blue, F2 teal). Inside plankGroup so the
+                   local-vertical LoA stays square to the drawn arrows when the plank tilts —
+                   which is exactly Q1's "perp from O onto the force's line of action". Skip R. -->
               <g id="dsinLayer" class="hidden" pointer-events="none">
-                <!-- Boy W -->
-                <line id="dsinLoaBoy" x1="115" y1="150" x2="115" y2="285" stroke="#8c8374" stroke-width="1.1" stroke-dasharray="7 5" stroke-opacity="0.85" />
-                <line id="dsinArmBoy" x1="250" y1="180" x2="115" y2="180" stroke="#d97706" stroke-width="2.6" stroke-dasharray="7 4" stroke-opacity="0.92" />
-                <text id="dsinLabBoy" x="182" y="168" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#d97706" stroke="#fffdf8" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round">d sinθ</text>
-                <!-- F1 / plank -->
-                <line id="dsinLoaF1" x1="385" y1="150" x2="385" y2="285" stroke="#8c8374" stroke-width="1.1" stroke-dasharray="7 5" stroke-opacity="0.85" />
-                <line id="dsinArmF1" x1="250" y1="180" x2="385" y2="180" stroke="#d97706" stroke-width="2.6" stroke-dasharray="7 4" stroke-opacity="0.92" />
-                <text id="dsinLabF1" x="317" y="168" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#d97706" stroke="#fffdf8" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round">d sinθ</text>
-                <!-- F2 / right -->
-                <line id="dsinLoaF2" x1="655" y1="150" x2="655" y2="285" stroke="#8c8374" stroke-width="1.1" stroke-dasharray="7 5" stroke-opacity="0.85" />
-                <line id="dsinArmF2" x1="250" y1="180" x2="655" y2="180" stroke="#d97706" stroke-width="2.6" stroke-dasharray="7 4" stroke-opacity="0.92" />
-                <text id="dsinLabF2" x="452" y="168" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#d97706" stroke="#fffdf8" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round">d sinθ</text>
+                <!-- Boy W — blue -->
+                <line id="dsinLoaBoy" x1="115" y1="150" x2="115" y2="300" stroke="#8c8374" stroke-width="1.1" stroke-dasharray="7 5" stroke-opacity="0.85" />
+                <line id="dsinArmBoy" x1="250" y1="191" x2="115" y2="191" stroke="#163a86" stroke-width="2.6" stroke-dasharray="7 4" stroke-opacity="0.92" />
+                <path id="dsinRaBoy" d="" fill="none" stroke="#163a86" stroke-width="1.3" stroke-linejoin="miter" />
+                <text id="dsinLabBoy" x="182" y="179" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#163a86" stroke="#fffdf8" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round">d sinθ</text>
+                <!-- F1 / plank — follows vecPlank (amber or blue) -->
+                <line id="dsinLoaF1" x1="385" y1="150" x2="385" y2="300" stroke="#8c8374" stroke-width="1.1" stroke-dasharray="7 5" stroke-opacity="0.85" />
+                <line id="dsinArmF1" x1="250" y1="191" x2="385" y2="191" stroke="#d97706" stroke-width="2.6" stroke-dasharray="7 4" stroke-opacity="0.92" />
+                <path id="dsinRaF1" d="" fill="none" stroke="#d97706" stroke-width="1.3" stroke-linejoin="miter" />
+                <text id="dsinLabF1" x="317" y="179" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#d97706" stroke="#fffdf8" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round">d sinθ</text>
+                <!-- F2 / right — teal (distinct from F1 amber) -->
+                <line id="dsinLoaF2" x1="655" y1="150" x2="655" y2="300" stroke="#8c8374" stroke-width="1.1" stroke-dasharray="7 5" stroke-opacity="0.85" />
+                <line id="dsinArmF2" x1="250" y1="191" x2="655" y2="191" stroke="#0f766e" stroke-width="2.6" stroke-dasharray="7 4" stroke-opacity="0.92" />
+                <path id="dsinRaF2" d="" fill="none" stroke="#0f766e" stroke-width="1.3" stroke-linejoin="miter" />
+                <text id="dsinLabF2" x="452" y="179" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#0f766e" stroke="#fffdf8" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round">d sinθ</text>
               </g>
               </g>
 
@@ -1563,7 +1569,7 @@
 
           <div class="cw-breakdown" id="cwBreakdown">
             <span><i class="dot" style="background:#f59e0b;"></i>Plank <span class="zh">木板</span>: <b id="txtCwPlank">100 × 0.5 = 50 N m</b></span>
-            <span><i class="dot" style="background:#d97706;"></i>Right load <span class="zh">右端</span>: <b id="txtCwRight">200 × 1.5 = 300 N m</b></span>
+            <span><i class="dot" style="background:#0f766e;"></i>Right load <span class="zh">右端</span>: <b id="txtCwRight">200 × 1.5 = 300 N m</b></span>
           </div>
 
           <div class="eq-box" id="eqBox">
@@ -2040,12 +2046,15 @@
     dsinLayer: document.getElementById("dsinLayer"),
     dsinLoaBoy: document.getElementById("dsinLoaBoy"),
     dsinArmBoy: document.getElementById("dsinArmBoy"),
+    dsinRaBoy: document.getElementById("dsinRaBoy"),
     dsinLabBoy: document.getElementById("dsinLabBoy"),
     dsinLoaF1: document.getElementById("dsinLoaF1"),
     dsinArmF1: document.getElementById("dsinArmF1"),
+    dsinRaF1: document.getElementById("dsinRaF1"),
     dsinLabF1: document.getElementById("dsinLabF1"),
     dsinLoaF2: document.getElementById("dsinLoaF2"),
     dsinArmF2: document.getElementById("dsinArmF2"),
+    dsinRaF2: document.getElementById("dsinRaF2"),
     dsinLabF2: document.getElementById("dsinLabF2"),
 
     pivotTri: document.getElementById("pivotTri"),
@@ -2342,6 +2351,10 @@
     // Right load force
     var rightLen = Math.max(44, Math.min(88, 36 + activeF2 * 0.12));
     el.vecRight.setAttribute("y2", 191 + rightLen);
+    el.vecRight.setAttribute("stroke", "#0f766e");
+    el.vecRight.setAttribute("marker-end", "url(#arrTeal)");
+    el.haloRight.setAttribute("fill", "#0f766e");
+    el.lblRight.setAttribute("fill", "#0f766e");
     el.lblRight.textContent = activeF2 + " N";
 
     // Reaction force R
@@ -2508,41 +2521,74 @@
     // F2 (right load) <-> dF2
     var f2 = phys.isSandbox ? state.sandbox.F2 : state.scenario.F2;
     var showF2 = phys.dRight > 0.001 && Math.abs(c.rightX - c.pivotX) >= RA_MIN_ARM && f2 > 0;
-    setRightAngle(el.raF2, el.raF2Halo, c.rightX, c.pivotX, "#d97706", showF2);
+    setRightAngle(el.raF2, el.raF2Halo, c.rightX, c.pivotX, "#0f766e", showF2);
   }
 
   /* ---- Q1/Q2-style d sinθ overlay ----
-   * Forces are drawn vertical in plank-local coords; the plank is the local horizontal. The
-   * perpendicular from the pivot onto each force's line of action therefore runs along the
-   * plank top (y = RA_FOOT_Y), foot at (fx, RA_FOOT_Y) — same feet as the always-on L-marks.
-   * When the plank tilts, this group rotates with it, so the LoA stays square to the drawn
-   * arrows (true ⊥ in the drawing frame). Pivot reaction R is skipped (d = 0). */
-  var DSIN_LOA_Y0 = 150;
-  var DSIN_LOA_Y1 = 285;
-  var DSIN_ARM_Y = RA_FOOT_Y;
+   * Q1 equation: τ = F · d with d = perpendicular distance from the pivot onto the force's
+   * line of action. Forces are drawn vertical in plank-local coords, so the LoA is the local
+   * vertical through the application point and the ⊥ from the pivot lands at (fx, PIVOT_Y) —
+   * the arm must run FROM THE PIVOT (y = PIVOT_Y), not along the plank-top stub at y = 180.
+   * Inside plankGroup: when the plank tilts, LoA stays square to the drawn arrows and the arm
+   * still meets Q1 (local ⊥). Colours pair with each force arrow. Skip R (d = 0). */
+  var DSIN_ARM_Y = PIVOT_Y; // through the pivot — Q1 foot on a vertical LoA
+  var DSIN_LOA_PAD_TOP = 40;
+  var DSIN_LOA_PAD_BOT = 110;
+  var DSIN_RA_K = 10;
 
-  function setDsinArm(loa, arm, lab, fx, pivotX, show) {
+  function dsinRightAngleD(fx, pivotX, armY) {
+    var sx = pivotX >= fx ? 1 : -1; // toward the pivot along the arm
+    var k = DSIN_RA_K;
+    // Q1 square at the foot: one leg up the LoA, one along the arm toward the pivot
+    return "M " + fx + " " + (armY - k) +
+      " L " + (fx + sx * k) + " " + (armY - k) +
+      " L " + (fx + sx * k) + " " + armY;
+  }
+
+  function setDsinArm(loa, arm, ra, lab, fx, pivotX, color, show) {
     if (!show) {
       loa.setAttribute("visibility", "hidden");
       arm.setAttribute("visibility", "hidden");
+      if (ra) {
+        ra.setAttribute("visibility", "hidden");
+        ra.setAttribute("d", "");
+      }
       lab.setAttribute("visibility", "hidden");
       return;
     }
+    var armY = DSIN_ARM_Y;
+    var armLen = Math.abs(pivotX - fx);
     loa.setAttribute("visibility", "visible");
     arm.setAttribute("visibility", "visible");
     lab.setAttribute("visibility", "visible");
+    // LoA: extend above the arm and down through the force arrow tip region
     loa.setAttribute("x1", fx);
     loa.setAttribute("x2", fx);
-    loa.setAttribute("y1", DSIN_LOA_Y0);
-    loa.setAttribute("y2", DSIN_LOA_Y1);
+    loa.setAttribute("y1", armY - DSIN_LOA_PAD_TOP);
+    loa.setAttribute("y2", armY + DSIN_LOA_PAD_BOT);
+    loa.setAttribute("stroke", "#8c8374");
+    // Arm: from pivot onto the LoA (horizontal in local frame = Q1 ⊥ for vertical force)
     arm.setAttribute("x1", pivotX);
-    arm.setAttribute("y1", DSIN_ARM_Y);
+    arm.setAttribute("y1", armY);
     arm.setAttribute("x2", fx);
-    arm.setAttribute("y2", DSIN_ARM_Y);
+    arm.setAttribute("y2", armY);
+    arm.setAttribute("stroke", color);
+    // Right angle at the foot (skip when the arm is only a few px)
+    if (ra) {
+      if (armLen >= RA_MIN_ARM) {
+        ra.setAttribute("visibility", "visible");
+        ra.setAttribute("d", dsinRightAngleD(fx, pivotX, armY));
+        ra.setAttribute("stroke", color);
+      } else {
+        ra.setAttribute("visibility", "hidden");
+        ra.setAttribute("d", "");
+      }
+    }
     var midX = (pivotX + fx) / 2;
-    // Keep the label above the plank so it clears the force arrows below.
+    // Label sits just above the arm (clears force arrows that hang below the plank)
     lab.setAttribute("x", midX);
-    lab.setAttribute("y", DSIN_ARM_Y - 12);
+    lab.setAttribute("y", armY - 12);
+    lab.setAttribute("fill", color);
     lab.textContent = "d sin\u03B8";
   }
 
@@ -2566,9 +2612,13 @@
     var showF1 = phys.activeWp > 0 && Math.abs(phys.dF1) > 0.001 && Math.abs(c.pivotX - c.cgX) >= RA_MIN_ARM;
     var showF2 = f2 > 0 && phys.dRight > 0.001 && Math.abs(c.rightX - c.pivotX) >= RA_MIN_ARM;
 
-    setDsinArm(el.dsinLoaBoy, el.dsinArmBoy, el.dsinLabBoy, c.boyX, c.pivotX, showBoy);
-    setDsinArm(el.dsinLoaF1, el.dsinArmF1, el.dsinLabF1, c.cgX, c.pivotX, showF1);
-    setDsinArm(el.dsinLoaF2, el.dsinArmF2, el.dsinLabF2, c.rightX, c.pivotX, showF2);
+    var colW = "#163a86";
+    var colF1 = el.vecPlank.getAttribute("stroke") || "#d97706";
+    var colF2 = "#0f766e";
+
+    setDsinArm(el.dsinLoaBoy, el.dsinArmBoy, el.dsinRaBoy, el.dsinLabBoy, c.boyX, c.pivotX, colW, showBoy);
+    setDsinArm(el.dsinLoaF1, el.dsinArmF1, el.dsinRaF1, el.dsinLabF1, c.cgX, c.pivotX, colF1, showF1);
+    setDsinArm(el.dsinLoaF2, el.dsinArmF2, el.dsinRaF2, el.dsinLabF2, c.rightX, c.pivotX, colF2, showF2);
   }
 
   function renderInspectorDetail(phys) {
@@ -2596,7 +2646,7 @@
     } else if (f === "right") {
       var distExpr = phys.isSandbox ? ('<b>' + fmt(phys.dRight) + ' m</b>') : (fmt(sc.d2) + ' + ' + fmt(sc.d3) + ' = <b>' + fmt(phys.dRight) + ' m</b>');
       el.inspDetail.innerHTML =
-        '<span><b style="color:var(--amber-text);">Right Load (' + activeF2 + ' N)</b>: ↻ Clockwise · <i>d</i> = ' + distExpr + '</span>' +
+        '<span><b style="color:#0f766e;">Right Load (' + activeF2 + ' N)</b>: ↻ Clockwise · <i>d</i> = ' + distExpr + '</span>' +
         '<span>Moment = <b>' + activeF2 + ' × ' + fmt(phys.dRight) + ' = ' + fmt(phys.cwRight) + ' N m</b></span>';
     } else if (f === "reaction") {
       el.inspDetail.innerHTML =
@@ -2709,12 +2759,12 @@
         : (Math.abs(phys.dF1) <= 0.001
           ? '<span><i class="dot" style="background:#1d8a4a;"></i><i>F</i><sub>1</sub> (At pivot): <b>' + fmt(phys.activeWp) + ' × 0 = 0 N m</b></span>'
           : '<span><i class="dot" style="background:#f59e0b;"></i><i>F</i><sub>1</sub> (↻ CW): <b>' + fmt(phys.activeWp) + ' × ' + fmt(phys.dF1) + ' = ' + fmt(phys.cwPlank) + ' N m</b></span>');
-      var f2Tag = '<span><i class="dot" style="background:#d97706;"></i><i>F</i><sub>2</sub> (↻ CW): <b>' + activeF2 + ' × ' + fmt(phys.dRight) + ' = ' + fmt(phys.cwRight) + ' N m</b></span>';
+      var f2Tag = '<span><i class="dot" style="background:#0f766e;"></i><i>F</i><sub>2</sub> (↻ CW): <b>' + activeF2 + ' × ' + fmt(phys.dRight) + ' = ' + fmt(phys.cwRight) + ' N m</b></span>';
       el.cwBreakdown.innerHTML = f1Tag + f2Tag;
     } else {
       el.cwBreakdown.innerHTML =
         '<span><i class="dot" style="background:#f59e0b;"></i>Plank <span class="zh">木板</span>: <b>' + fmt(phys.activeWp) + ' × ' + fmt(sc.d2) + ' = ' + fmt(phys.cwPlank) + ' N m</b></span>' +
-        '<span><i class="dot" style="background:#d97706;"></i>Right load <span class="zh">右端</span>: <b>' + activeF2 + ' × ' + fmt(phys.dRight) + ' = ' + fmt(phys.cwRight) + ' N m</b></span>';
+        '<span><i class="dot" style="background:#0f766e;"></i>Right load <span class="zh">右端</span>: <b>' + activeF2 + ' × ' + fmt(phys.dRight) + ' = ' + fmt(phys.cwRight) + ' N m</b></span>';
     }
 
     // Synced Equation

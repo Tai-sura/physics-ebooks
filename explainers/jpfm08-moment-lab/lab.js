@@ -24,7 +24,7 @@
   }
 
   var state = {
-    mode: "explore",
+    mode: "sandbox",
     lang: "both",
     scenario: clone(pack.printed),
     showReaction: false,
@@ -43,7 +43,7 @@
     tiltTarget: 0,
     tiltRaf: 0,
     liveRaf: 0,
-    panelsBuilt: { explore: false, guided: false, practice: false, sandbox: false }
+    panelsBuilt: { sandbox: false }
   };
 
   function makeSandboxDefaults() {
@@ -134,11 +134,8 @@
   root.innerHTML = [
     '<div class="topbar">',
     '  <div><span class="brand-title" id="titleEn"></span><span class="brand-zh zh" id="titleZh"></span></div>',
-    '  <div class="mode-tabs">',
-    '    <button type="button" class="mode-tab on" data-mode="explore">Explore <span class="zh">自由探索</span></button>',
-    '    <button type="button" class="mode-tab" data-mode="guided">Step-by-Step <span class="zh">分步解題</span></button>',
-    '    <button type="button" class="mode-tab" data-mode="practice">Variation <span class="zh">變式挑戰</span></button>',
-    '    <button type="button" class="mode-tab" data-mode="sandbox">Sandbox <span class="zh">自訂實驗</span></button>',
+    '  <div class="mode-tabs" role="tablist" aria-label="Sandbox only">',
+    '    <span class="mode-tab on" id="tabSandboxLabel" style="cursor:default">Sandbox <span class="zh">自訂實驗</span></span>',
     '    <button type="button" class="lang-btn on" data-lang="both">EN + 繁中</button>',
     '    <button type="button" class="lang-btn" data-lang="en">EN</button>',
     '    <button type="button" class="lang-btn" data-lang="zh">繁中</button>',
@@ -156,18 +153,25 @@
     '      <div class="insp-detail" id="inspDetail"></div>',
     '    </div>',
     '    <div class="card"><h2>Moment Balance & Synced Equation <span class="zh">力矩錶與算式聯動</span></h2>',
-    '      <div class="meter-rows">',
-    '        <div class="meter-row"><span style="color:var(--acw);font-weight:700">ACW ↺</span><div class="meter-track"><div class="meter-fill-acw" id="mAcw"></div></div><span id="mAcwVal">0</span></div>',
-    '        <div class="meter-row"><span style="color:var(--cw);font-weight:700">CW ↻</span><div class="meter-track"><div class="meter-fill-cw" id="mCw"></div></div><span id="mCwVal">0</span></div>',
+    '      <div class="cmp-bar" id="cmpBar">',
+    '        <div class="cmp-labels" id="cmpLabels">',
+    '          <div class="cmp-lbl acw" id="cmpLblAcw">↺ ACW <span class="zh">逆時針</span> <span id="cmpValAcw">0</span></div>',
+    '          <div class="cmp-lbl cw" id="cmpLblCw"><span id="cmpValCw">0</span> ↻ CW <span class="zh">順時針</span></div>',
+    '        </div>',
+    '        <div class="cmp-plot" id="cmpPlot" role="img" aria-label="Counterclockwise vs clockwise moment compare bar">',
+    '          <div class="cmp-baseline" aria-hidden="true"></div>',
+    '          <div class="cmp-side cmp-side-acw"><div class="cmp-fill cmp-fill-acw" id="cmpFillAcw" style="width:100%;"></div></div>',
+    '          <div class="cmp-side cmp-side-cw"><div class="cmp-fill cmp-fill-cw" id="cmpFillCw" style="width:100%;"></div></div>',
+    '          <div class="cmp-spine" aria-hidden="true"></div>',
+    '        </div>',
+    '        <div class="cmp-caption"><span class="cmp-en">Bar length = force × distance</span> <span class="zh">力矩條長度 = 力 × 距離</span></div>',
+    '        <div class="cmp-state" id="cmpState" aria-live="polite">—</div>',
     '      </div>',
     '      <div class="eq-box" id="eqBox" style="margin-top:8px"></div>',
     '    </div>',
     '  </div>',
     '  <div class="col-right">',
-    '    <div class="card panel" id="panelExplore"></div>',
-    '    <div class="card panel hidden" id="panelGuided"></div>',
-    '    <div class="card panel hidden" id="panelPractice"></div>',
-    '    <div class="card panel hidden" id="panelSandbox"></div>',
+    '    <div class="card panel" id="panelSandbox"></div>',
     '    <p class="cap" id="capNote"></p>',
     '  </div>',
     '</div>'
@@ -184,14 +188,16 @@
     svg: document.getElementById("simSvg"),
     inspBar: document.getElementById("inspBar"),
     inspDetail: document.getElementById("inspDetail"),
-    mAcw: document.getElementById("mAcw"),
-    mCw: document.getElementById("mCw"),
-    mAcwVal: document.getElementById("mAcwVal"),
-    mCwVal: document.getElementById("mCwVal"),
+    cmpBar: document.getElementById("cmpBar"),
+    cmpLabels: document.getElementById("cmpLabels"),
+    cmpLblAcw: document.getElementById("cmpLblAcw"),
+    cmpLblCw: document.getElementById("cmpLblCw"),
+    cmpValAcw: document.getElementById("cmpValAcw"),
+    cmpValCw: document.getElementById("cmpValCw"),
+    cmpFillAcw: document.getElementById("cmpFillAcw"),
+    cmpFillCw: document.getElementById("cmpFillCw"),
+    cmpState: document.getElementById("cmpState"),
     eqBox: document.getElementById("eqBox"),
-    panelExplore: document.getElementById("panelExplore"),
-    panelGuided: document.getElementById("panelGuided"),
-    panelPractice: document.getElementById("panelPractice"),
     panelSandbox: document.getElementById("panelSandbox"),
     capNote: document.getElementById("capNote")
   };
@@ -205,24 +211,7 @@
   el.trapPill.title = pack.trapEn + " | " + pack.trapZh;
   el.capNote.innerHTML = pack.signsNoteEn + '<span class="zh-block">' + pack.signsNoteZh + "</span>";
 
-  document.querySelectorAll(".mode-tab").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      state.mode = btn.getAttribute("data-mode");
-      document.querySelectorAll(".mode-tab").forEach(function (b) { b.classList.toggle("on", b === btn); });
-      if (state.mode === "explore" || state.mode === "guided") state.scenario = clone(pack.printed);
-      if (state.mode === "practice") randomizePractice();
-      if (state.mode === "sandbox") {
-        state.sandbox = makeSandboxDefaults();
-        state.teacherHideW = false;
-        state.autoBalance = false;
-      }
-      state.guidedStep = 1;
-      state.guidedAnswers = {};
-      state.exploreChoice = null;
-      state.practiceOk = null;
-      renderAll();
-    });
-  });
+  // Sandbox-only: Explore / Step-by-Step / Variation tabs removed (Q4 parity).
   document.querySelectorAll(".lang-btn").forEach(function (btn) {
     btn.addEventListener("click", function () {
       state.lang = btn.getAttribute("data-lang");
@@ -435,12 +424,71 @@
       '<text x="' + (x + 8) + '" y="' + (y - 40) + '" font-size="12" font-weight="700" fill="' + color + '">' + label + '</text></g>';
   }
 
+  var cmpLastFracs = { a: 1, c: 1 };
+  var cmpResizeQueued = false;
+  function positionCompareLabels(fracAcw, fracCw) {
+    var row = el.cmpLabels;
+    if (!row) return;
+    var W = row.clientWidth || 0;
+    if (!W) return;
+    var wA = el.cmpLblAcw.offsetWidth || 0;
+    var wC = el.cmpLblCw.offsetWidth || 0;
+    var gap = 12;
+    var narrow = (wA + wC + gap > W) || (W < 300);
+    el.cmpBar.classList.toggle("narrow", narrow);
+    if (narrow) {
+      el.cmpLblAcw.style.left = "";
+      el.cmpLblCw.style.right = "";
+      return;
+    }
+    var half = W / 2;
+    var endA = half - fracAcw * half;
+    var leftA = Math.min(endA, half - gap / 2 - wA);
+    leftA = Math.max(0, leftA);
+    var endC = half - fracCw * half;
+    var rightC = Math.min(endC, half - gap / 2 - wC);
+    rightC = Math.max(0, rightC);
+    el.cmpLblAcw.style.left = leftA.toFixed(1) + "px";
+    el.cmpLblCw.style.right = rightC.toFixed(1) + "px";
+  }
+  window.addEventListener("resize", function () {
+    if (cmpResizeQueued) return;
+    cmpResizeQueued = true;
+    requestAnimationFrame(function () {
+      cmpResizeQueued = false;
+      positionCompareLabels(cmpLastFracs.a, cmpLastFracs.c);
+    });
+  });
+
   function renderMeters(phys) {
-    var maxM = Math.max(phys.acw, phys.cw, 0.01) * 1.15;
-    el.mAcw.style.width = (100 * phys.acw / maxM) + "%";
-    el.mCw.style.width = (100 * phys.cw / maxM) + "%";
-    el.mAcwVal.textContent = fmt(phys.acw) + " " + pack.momentUnit;
-    el.mCwVal.textContent = fmt(phys.cw) + " " + pack.momentUnit;
+    var acw = Math.max(0, phys.acw || 0);
+    var cw = Math.max(0, phys.cw || 0);
+    var maxM = Math.max(acw, cw, 1e-6);
+    var fracAcw = acw / maxM;
+    var fracCw = cw / maxM;
+    el.cmpFillAcw.style.width = (fracAcw * 100).toFixed(2) + "%";
+    el.cmpFillCw.style.width = (fracCw * 100).toFixed(2) + "%";
+    el.cmpValAcw.textContent = fmt(phys.acw) + " " + pack.momentUnit;
+    el.cmpValCw.textContent = fmt(phys.cw) + " " + pack.momentUnit;
+    el.cmpState.classList.toggle("ok", !!phys.balanced);
+    var unit = pack.momentUnit;
+    if (phys.balanced) {
+      el.cmpState.innerHTML =
+        '<span class="cmp-en">Balanced —— Clockwise = Counterclockwise = ' + fmt(phys.acw) + ' ' + unit + '</span>' +
+        ' <span class="zh">平衡 —— 順時針 = 逆時針 = ' + fmt(phys.acw) + ' ' + unit + '</span>';
+    } else if (phys.dir === "CW") {
+      el.cmpState.innerHTML =
+        '<span class="cmp-en">Clockwise larger by ' + fmt(Math.abs(phys.net)) + ' ' + unit + '</span>' +
+        ' <span class="zh">順時針大 ' + fmt(Math.abs(phys.net)) + ' ' + unit + '</span>';
+    } else {
+      el.cmpState.innerHTML =
+        '<span class="cmp-en">Counterclockwise larger by ' + fmt(Math.abs(phys.net)) + ' ' + unit + '</span>' +
+        ' <span class="zh">逆時針大 ' + fmt(Math.abs(phys.net)) + ' ' + unit + '</span>';
+    }
+    cmpLastFracs.a = fracAcw;
+    cmpLastFracs.c = fracCw;
+    positionCompareLabels(fracAcw, fracCw);
+
     if (phys.kind === "netMoment") {
       var cgEq = phys.cgSide === "left"
         ? ('M<sub>ACW</sub> = ' + fmt(phys.W) + '×' + fmt(phys.dW) + ' = <b>' + fmt(phys.acw) + '</b> ' + pack.momentUnit)
@@ -642,197 +690,10 @@
     });
   }
 
-  function renderExplore(phys) {
-    var html = '<h2>Explore <span class="zh">自由探索</span></h2>';
-    html += '<p style="margin:0 0 8px;color:#62748a;font-size:13px">Printed defaults loaded. Use the trial control, then check the MCQ. <span class="zh-block">已載入印刷預設；可調試探值後核對 MCQ。</span></p>';
-    if (pack.kind !== "solveForce") {
-      html += '<label class="check"><input type="checkbox" id="chkR"' + (state.showReaction ? " checked" : "") + '> Show pivot reaction R <span class="zh">顯示支點反作用力 R</span></label>';
-    }
-    if (pack.kind === "solveWeight") {
-      html += '<h3 style="font-size:13px;margin:8px 0 6px">Assessment trial <span class="zh">考核試探</span></h3>';
-      html += sliderRow("exploreW", "Trial W (N)", state.scenario.W, 0, 20, 0.5);
-      html += '<div class="feedback info" id="exploreWLive"></div>';
-    }
-    if (pack.kind === "solveForce") {
-      var trial = state.scenario.F2Trial != null ? state.scenario.F2Trial : phys.F2req;
-      html += '<h3 style="font-size:13px;margin:8px 0 6px">Assessment trial <span class="zh">考核試探</span></h3>';
-      html += sliderRow("exploreF2", "Trial F₂ (N)", trial, 0, 40, 0.1);
-      html += '<div class="feedback info" id="exploreF2Live"></div>';
-    }
-    if (pack.kind === "netMoment") {
-      html += '<h3 style="font-size:13px;margin:8px 0 6px">Assessment sliders <span class="zh">考核重點滑桿</span></h3>';
-      if (pack.id === "q6") {
-        html += sliderRow("exploreW", "Beam weight (kN)", state.scenario.W, 1, 10, 0.5);
-        html += sliderRow("exploreF", "Right-end force (kN)", state.scenario.F, 0, 8, 0.5);
-        html += sliderRow("exploreP", "Pivot P from left (m)", state.scenario.xP, 0.5, state.scenario.L - 0.5, 0.1);
-        html += '<p class="cap">Printed: W=4 kN, P at 3 m (1 m from right), F=2 kN → net 2 kN m ACW (B). <span class="zh-block">印刷：樑重 4 kN、P 距左 3 m（右 1 m）、右端 2 kN → 合力矩 2 kN m 逆時針（B）。</span></p>';
-      } else {
-        // Q7 metre rule — expose cm teaching
-        html += sliderRow("exploreW", "Rule weight (N)", state.scenario.W, 0.5, 8, 0.5);
-        html += sliderRow("exploreF", "Hang weight at 100 cm (N)", state.scenario.F, 0, 10, 0.5);
-        html += sliderRow("exploreP", "Pivot mark (cm)", Math.round(state.scenario.xP * 100), 40, 90, 1);
-        html += '<p class="cap">Printed: 2 N rule, P at 70 cm, 5 N at 100 cm → 1.1 N m CW (C). Convert cm→m. <span class="zh-block">印刷：米尺 2 N、支於 70 cm、5 N 在 100 cm → 1.1 N m 順時針（C）。先 cm→m。</span></p>';
-      }
-      html += '<div class="feedback info" id="exploreArmLive" style="margin-bottom:6px"></div>';
-      html += '<div class="feedback info" id="exploreNetLive"></div>';
-    }
-    html += '<div class="mcq" style="margin-top:8px">';
-    pack.options.forEach(function (opt) {
-      var cls = "";
-      if (state.exploreChoice === opt.id) cls = opt.id === pack.answerLetter ? "on-ok" : "on-bad";
-      html += '<button type="button" data-opt="' + opt.id + '" class="' + cls + '"><b>' + opt.id + '.</b> ' + opt.en + '<span class="zh-block">' + opt.zh + "</span></button>";
-    });
-    html += "</div>";
-    if (state.exploreChoice) {
-      html += state.exploreChoice === pack.answerLetter
-        ? '<div class="feedback ok">Correct — matches ANS / solutions.js. <span class="zh">正確，與 ANS 一致。</span></div>'
-        : '<div class="feedback bad">Not yet — ' + pack.trapEn + ' <span class="zh-block">' + pack.trapZh + '</span></div>';
-    }
-    html += '<div class="btn-row"><button type="button" class="btn" id="btnResetPrinted">Reset printed <span class="zh">還原印刷</span></button></div>';
-    el.panelExplore.innerHTML = html;
-    var chk = document.getElementById("chkR");
-    if (chk) chk.addEventListener("change", function () { state.showReaction = chk.checked; scheduleLive(); });
-    bindRangeLive("exploreW", function (v) { state.scenario.W = v; });
-    bindRangeLive("exploreF", function (v) { state.scenario.F = v; });
-    bindRangeLive("exploreP", function (v) {
-      if (pack.id === "q7") state.scenario.xP = clamp(v / 100, 0.2, state.scenario.L - 0.05);
-      else state.scenario.xP = clamp(v, 0.2, state.scenario.L - 0.2);
-    });
-    bindRangeLive("exploreF2", function (v) { state.scenario.F2Trial = v; });
-    updateLivePanelReadouts(phys);
-    el.panelExplore.querySelectorAll("[data-opt]").forEach(function (b) {
-      b.addEventListener("click", function () { state.exploreChoice = b.getAttribute("data-opt"); renderAll(); });
-    });
-    var br = document.getElementById("btnResetPrinted");
-    if (br) br.addEventListener("click", function () {
-      state.scenario = clone(pack.printed);
-      state.exploreChoice = null;
-      renderAll();
-    });
-  }
+  // Explore / Guided / Variation panel renderers removed — sandbox only.
 
   function sliderRow(id, label, val, min, max, step) {
     return '<div class="row"><label>' + label + '</label><input type="range" id="' + id + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '"><output>' + val + '</output></div>';
-  }
-
-  function renderGuided(phys) {
-    var steps = pack.worked;
-    var stepsZh = pack.workedZh;
-    var html = '<h2>Step-by-Step <span class="zh">分步解題</span></h2>';
-    html += '<div class="status-row"><span class="pill">Step ' + state.guidedStep + ' / ' + steps.length + '</span></div>';
-    html += '<div class="feedback info">' + steps[state.guidedStep - 1] + '<span class="zh-block">' + stepsZh[state.guidedStep - 1] + "</span></div>";
-    if (state.guidedStep === steps.length) {
-      html += '<div class="mcq" style="margin-top:8px">';
-      pack.options.forEach(function (opt) {
-        var cls = "";
-        if (state.exploreChoice === opt.id) cls = opt.id === pack.answerLetter ? "on-ok" : "on-bad";
-        html += '<button type="button" data-opt="' + opt.id + '" class="' + cls + '"><b>' + opt.id + '.</b> ' + opt.en + "</button>";
-      });
-      html += "</div>";
-      if (state.exploreChoice) {
-        html += state.exploreChoice === pack.answerLetter
-          ? '<div class="feedback ok">Correct. <span class="zh">正確。</span></div>'
-          : '<div class="feedback bad">Try again — ' + pack.trapEn + '</div>';
-      }
-    }
-    html += '<div class="btn-row">';
-    html += '<button type="button" class="btn" id="gPrev"' + (state.guidedStep === 1 ? " disabled" : "") + '>Back</button>';
-    html += '<button type="button" class="btn primary" id="gNext"' + (state.guidedStep === steps.length ? " disabled" : "") + '>Next</button>';
-    html += "</div>";
-    html += '<p class="cap">⚠ ' + pack.trapEn + '<span class="zh-block">' + pack.trapZh + "</span></p>";
-    el.panelGuided.innerHTML = html;
-    document.getElementById("gPrev").addEventListener("click", function () { state.guidedStep = Math.max(1, state.guidedStep - 1); renderAll(); });
-    document.getElementById("gNext").addEventListener("click", function () { state.guidedStep = Math.min(steps.length, state.guidedStep + 1); renderAll(); });
-    el.panelGuided.querySelectorAll("[data-opt]").forEach(function (b) {
-      b.addEventListener("click", function () { state.exploreChoice = b.getAttribute("data-opt"); renderAll(); });
-    });
-  }
-
-  function randomizePractice() {
-    state.practiceInput = "";
-    state.practiceOk = null;
-    state.guidedAnswers = {};
-    if (pack.kind === "netMoment") {
-      var base = clone(pack.printed);
-      var choices = pack.id === "q6"
-        ? [{ W: 4, F: 2 }, { W: 5, F: 3 }, { W: 6, F: 2 }, { W: 3, F: 1 }]
-        : [{ W: 2, F: 5 }, { W: 2, F: 4 }, { W: 3, F: 5 }, { W: 1, F: 5 }];
-      var pick = choices[Math.floor(Math.random() * choices.length)];
-      base.W = pick.W; base.F = pick.F;
-      state.scenario = base;
-    } else if (pack.kind === "solveForce") {
-      var L = 0.7, dF2 = [0.08, 0.1, 0.12][Math.floor(Math.random() * 3)];
-      var Ws = 1.5, Wp = 2.0;
-      state.scenario = { L: L, dF2: dF2, Ws: Ws, Wp: Wp, F2: r2((Ws * L / 2 + Wp * L) / dF2) };
-    } else {
-      var pairs = [{ F14: 14, F3: 3, W: 5 }, { F14: 11, F3: 2, W: 5 }, { F14: 17, F3: 4, W: 5 }, { F14: 10, F3: 1, W: 7 }];
-      var p = pairs[Math.floor(Math.random() * pairs.length)];
-      state.scenario = { L: 1, xP: 0.25, F14: p.F14, F3: p.F3, W: p.W };
-    }
-  }
-
-  function liveWorkedLines(phys) {
-    if (phys.kind === "netMoment") {
-      return [
-        "Weight arm about P = " + fmt(phys.dW) + " m (" + (phys.cgSide === "left" ? "ACW" : "CW") + ").",
-        "End force arm = " + fmt(phys.dF) + " m (CW).",
-        "M_ACW = " + fmt(phys.acw) + " " + pack.momentUnit + "; M_CW = " + fmt(phys.cw) + " " + pack.momentUnit + ".",
-        "Resultant = " + fmt(Math.abs(phys.net)) + " " + pack.momentUnit + " " + (phys.dir === "ACW" ? "anti-clockwise" : (phys.dir === "CW" ? "clockwise" : "0")) + "."
-      ];
-    }
-    if (phys.kind === "solveForce") {
-      return [
-        "Moments about F₁ (F₁ arm = 0).",
-        fmt(phys.Ws) + "(" + fmt(phys.L / 2) + ")+" + fmt(phys.Wp) + "(" + fmt(phys.L) + ") = F₂(" + fmt(phys.dF2) + ")",
-        "F₂ = " + approxPrintF2(phys.F2req) + " N."
-      ];
-    }
-    return [
-      "Take moments about the pivot.",
-      phys.F14 + "(ℓ/4) = W(ℓ/4)+" + phys.F3 + "(3ℓ/4)",
-      "W = " + fmt(phys.Wreq) + " N."
-    ];
-  }
-
-  function practiceAnswer(phys) {
-    if (phys.kind === "netMoment") return { value: Math.abs(phys.net), dir: phys.dir, label: fmt(Math.abs(phys.net)) + " " + pack.momentUnit + " " + (phys.dir === "ACW" ? "ACW" : "CW") };
-    if (phys.kind === "solveForce") return { value: phys.F2req, label: approxPrintF2(phys.F2req) + " N" };
-    return { value: phys.Wreq, label: fmt(phys.Wreq) + " N" };
-  }
-
-  function renderPractice(phys) {
-    var ans = practiceAnswer(phys);
-    var html = '<h2>Variation <span class="zh">變式挑戰</span></h2>';
-    html += '<p style="margin:0 0 8px;color:#62748a;font-size:13px">Same geometry family, fresh numbers. Enter the answer. <span class="zh-block">同族幾何、新數值；輸入答案。</span></p>';
-    html += '<div class="row"><label>Your answer</label><input type="number" id="pracIn" step="0.1" value="' + (state.practiceInput || "") + '"><span style="color:#8492a6;font-size:12px">' + (phys.kind === "netMoment" ? pack.momentUnit + " (+ dir)" : pack.forceUnit) + "</span></div>";
-    if (phys.kind === "netMoment") {
-      html += '<div class="choice-pills" style="margin-bottom:8px">';
-      html += '<button type="button" class="choice-pill' + (state.guidedAnswers.dir === "ACW" ? " ok" : "") + '" data-dir="ACW">↺ ACW</button>';
-      html += '<button type="button" class="choice-pill' + (state.guidedAnswers.dir === "CW" ? " ok" : "") + '" data-dir="CW">↻ CW</button>';
-      html += "</div>";
-    }
-    html += '<div class="btn-row"><button type="button" class="btn primary" id="pracCheck">Check</button><button type="button" class="btn" id="pracNext">New variation</button><button type="button" class="btn" id="pracReveal">Show solution</button></div>';
-    html += '<div>Streak: <b>' + state.streak + '</b></div>';
-    if (state.practiceOk === true) html += '<div class="feedback ok">Correct: ' + ans.label + '</div>';
-    if (state.practiceOk === false) html += '<div class="feedback bad">Not yet. Hint: ' + pack.trapEn + '</div>';
-    if (state.practiceOk === "reveal") {
-      html += '<div class="feedback info">' + liveWorkedLines(phys).map(function (s, i) { return (i + 1) + ". " + s; }).join("<br>") + "</div>";
-    }
-    el.panelPractice.innerHTML = html;
-    document.getElementById("pracIn").addEventListener("input", function (e) { state.practiceInput = e.target.value; });
-    el.panelPractice.querySelectorAll("[data-dir]").forEach(function (b) {
-      b.addEventListener("click", function () { state.guidedAnswers.dir = b.getAttribute("data-dir"); renderAll(); });
-    });
-    document.getElementById("pracCheck").addEventListener("click", function () {
-      var v = Number(state.practiceInput);
-      var ok = Math.abs(v - ans.value) <= 0.15;
-      if (phys.kind === "netMoment") ok = ok && state.guidedAnswers.dir === ans.dir;
-      state.practiceOk = ok;
-      if (ok) state.streak += 1; else state.streak = 0;
-      renderAll();
-    });
-    document.getElementById("pracNext").addEventListener("click", function () { randomizePractice(); renderAll(); });
-    document.getElementById("pracReveal").addEventListener("click", function () { state.practiceOk = "reveal"; renderAll(); });
   }
 
   function renderSandbox(phys) {
@@ -880,6 +741,11 @@
     function bind(id, key) {
       var node = document.getElementById(id);
       if (!node) return;
+      function syncOut() {
+        var parent = node.parentElement;
+        var out = parent && parent.querySelector ? parent.querySelector("output") : null;
+        if (out) out.textContent = node.value;
+      }
       node.addEventListener("input", function () {
         state.sandbox[key] = Number(node.value);
         if (key === "L" && state.sandbox.xP != null) {
@@ -890,12 +756,10 @@
             pNode.value = String(state.sandbox.xP);
           }
         }
-        var out = node.parentElement.querySelector("output");
-        if (out) out.textContent = node.value;
+        syncOut();
         scheduleLive();
       });
-      var out = node.parentElement.querySelector("output");
-      if (out) out.textContent = node.value;
+      syncOut();
     }
     bind("sbW", "W"); bind("sbF", "F"); bind("sbL", "L"); bind("sbP", "xP");
     bind("sbF2", "F2"); bind("sbDF2", "dF2"); bind("sbWs", "Ws"); bind("sbWp", "Wp");
@@ -938,26 +802,21 @@
   }
 
   function renderAll() {
-    if (state.autoBalance && state.mode === "sandbox" && !state.teacherHideW) {
+    state.mode = "sandbox";
+    if (state.autoBalance && !state.teacherHideW) {
       var probe = physics();
       if (probe.kind === "solveWeight") state.sandbox.W = Math.max(0, r1(probe.Wreq));
       if (probe.kind === "solveForce") state.sandbox.F2 = probe.F2req;
     }
     var phys = physics();
-    el.panelExplore.classList.toggle("hidden", state.mode !== "explore");
-    el.panelGuided.classList.toggle("hidden", state.mode !== "guided");
-    el.panelPractice.classList.toggle("hidden", state.mode !== "practice");
-    el.panelSandbox.classList.toggle("hidden", state.mode !== "sandbox");
+    if (el.panelSandbox) el.panelSandbox.classList.remove("hidden");
     setTiltTarget(phys);
     renderSvg(phys);
     renderMeters(phys);
     statusFor(phys);
     renderInspector(phys, false);
-    // Full panel rebuild only on renderAll (mode / discrete UI changes) — NOT on slider drag.
-    if (state.mode === "explore") renderExplore(phys);
-    if (state.mode === "guided") renderGuided(phys);
-    if (state.mode === "practice") renderPractice(phys);
-    if (state.mode === "sandbox") renderSandbox(phys);
+    // Full panel rebuild only on renderAll (discrete UI changes) — NOT on slider drag.
+    renderSandbox(phys);
   }
 
   // Seed explore trial F2 for selfie stick at printed required value

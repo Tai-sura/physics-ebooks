@@ -380,10 +380,17 @@ if (scriptMatch) {
     if (!dsin) bad("lab missing #btnDsin after boot");
     else if (!(dsin.listeners || []).length) bad("#btnDsin has 0 listeners after lab boot");
     else ok(`#btnDsin listeners=${dsin.listeners.length}`);
+    // Sandbox-only labs keep a non-clickable .mode-tab label; require lang + dsin instead of 4 mode buttons.
     const modeTabs = Object.values(byId).filter((el) => el.classList && el.classList.contains("mode-tab"));
     const wired = modeTabs.filter((el) => (el.listeners || []).length > 0);
-    if (wired.length < 4) bad(`lab mode-tab listeners wired=${wired.length} (expected >=4)`);
-    else ok(`lab mode-tabs wired=${wired.length}`);
+    const sandboxLabel = modeTabs.find((el) => el.id === "tabSandboxLabel") || modeTabs[0];
+    if (sandboxLabel && modeTabs.length >= 1 && wired.length === 0) {
+      ok(`lab sandbox-only mode label present (mode-tabs=${modeTabs.length}, clickable=0)`);
+    } else if (wired.length >= 4) {
+      ok(`lab mode-tabs wired=${wired.length}`);
+    } else {
+      bad(`lab mode-tab listeners wired=${wired.length} (expected sandbox label or >=4 wired tabs)`);
+    }
     const langs = Object.values(byId).filter((el) => el.classList && el.classList.contains("lang-btn"));
     const langWired = langs.filter((el) => (el.listeners || []).length > 0);
     if (langWired.length < 1) bad("lab lang-btn listeners missing");

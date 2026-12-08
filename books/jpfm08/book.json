@@ -797,6 +797,20 @@
       "title": "力矩：彈簧秤 P 與 Q（q13）",
       "sub": "Moment of force · Q13",
       "src": "explainers/jpfm08-q13-moment/jpfm08-q13-moment.html"
+    },
+    {
+      "page": 11,
+      "q": "q27",
+      "title": "力矩：斜杆與接觸點（q27）",
+      "sub": "Moment of force · Q27",
+      "src": "explainers/jpfm08-q27-moment/jpfm08-q27-moment.html"
+    },
+    {
+      "page": 12,
+      "q": "q28",
+      "title": "力矩：鉸接杆與繩（q28）",
+      "sub": "Moment of force · Q28",
+      "src": "explainers/jpfm08-q28-moment/jpfm08-q28-moment.html"
     }
   ]
 }

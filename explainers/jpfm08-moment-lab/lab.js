@@ -66,6 +66,12 @@
     if (pack.kind === "dualSupport") {
       return { L: p.L, xP: p.xP, xQ: p.xQ, W: p.W, Q: p.Q };
     }
+    if (pack.kind === "contactRod") {
+      return { L: p.L, W: p.W, F: p.F, theta: p.theta, fMode: p.fMode || "vertical" };
+    }
+    if (pack.kind === "hingedString") {
+      return { L: p.L, Wrod: p.Wrod, Wblock: p.Wblock, T: p.T, alpha: p.alpha };
+    }
     return { L: p.L, xP: p.xP, F14: p.F14, F3: p.F3, W: p.W };
   }
 
@@ -130,6 +136,17 @@
     if (pack.kind === "dualSupport") {
       var probeQ = physics();
       state.sandbox.Q = r1(probeQ.Qreq);
+      return;
+    }
+    if (pack.kind === "contactRod") {
+      var probeC = physics();
+      state.sandbox.F = r1(probeC.Freq);
+      return;
+    }
+    if (pack.kind === "hingedString") {
+      var probeT = physics();
+      state.sandbox.T = r1(probeT.Treq);
+      return;
     }
   }
 
@@ -298,6 +315,74 @@
         acw: acw, cw: cw, net: net,
         balanced: Math.abs(net) < 0.05, R: r2(P + Q),
         dir: net > 0.05 ? "CW" : (net < -0.05 ? "ACW" : "BAL")
+      };
+    }
+    if (pack.kind === "contactRod") {
+      // Q27: inclined rod, moments about contact.
+      // Vertical F: 50(0.6)cosθ = F(1.2)cosθ ⇒ F = W/2.
+      // Perp F: F·L = W·(L/2)·cosθ.
+      var L = src.L, W = src.W, theta = src.theta != null ? src.theta : 30;
+      theta = clamp(theta, 5, 80);
+      var fMode = src.fMode === "perp" ? "perp" : "vertical";
+      var cos = Math.cos(theta * Math.PI / 180);
+      var armW = (L / 2) * cos;
+      var armF = fMode === "vertical" ? (L * cos) : L;
+      var Freq = armF > 1e-9 ? r2(W * armW / armF) : 0;
+      if (fMode === "vertical") Freq = r1(W / 2);
+      var F = src.F != null ? src.F : Freq;
+      if (state.autoBalance && state.mode === "sandbox") {
+        F = r1(Freq);
+        state.sandbox.F = F;
+        state.sandbox.theta = theta;
+        state.sandbox.fMode = fMode;
+      }
+      var Fv = fMode === "vertical" ? F : (F * cos);
+      var Rreq = r2(W - (fMode === "vertical" ? Freq : (Freq * cos)));
+      var R = r2(W - Fv);
+      var cw = r2(W * armW);
+      var acw = r2(F * armF);
+      var net = r2(cw - acw);
+      return {
+        kind: "contactRod", L: L, W: W, F: F, Freq: Freq, theta: theta, fMode: fMode,
+        cos: cos, armW: armW, armF: armF, Fv: Fv, R: R, Rreq: Rreq,
+        xP: 0, acw: acw, cw: cw, net: net,
+        balanced: Math.abs(net) < 0.08,
+        dir: net > 0.08 ? "CW" : (net < -0.08 ? "ACW" : "BAL")
+      };
+    }
+    if (pack.kind === "hingedString") {
+      // Q28: horizontal rod + string at alpha. Moments about P.
+      var L = src.L, Wrod = src.Wrod, Wblock = src.Wblock;
+      var alpha = src.alpha != null ? src.alpha : 30;
+      alpha = clamp(alpha, 5, 85);
+      var sinA = Math.sin(alpha * Math.PI / 180);
+      var cosA = Math.cos(alpha * Math.PI / 180);
+      var armT = L * sinA;
+      var Treq = armT > 1e-9 ? r2((Wrod * (L / 2) + Wblock * L) / armT) : 0;
+      var T = src.T != null ? src.T : Treq;
+      if (state.autoBalance && state.mode === "sandbox") {
+        T = r1(Treq);
+        state.sandbox.T = T;
+        state.sandbox.alpha = alpha;
+      }
+      var Ty = r2(T * sinA);
+      var Tx = r2(T * cosA);
+      var Fgrav = r2(Wrod + Wblock);
+      var Ry = r2(Fgrav - Ty);
+      var Rx = r2(Tx);
+      var Rmag = r2(Math.sqrt(Rx * Rx + Ry * Ry));
+      var Rdeg = Math.abs(Rx) > 1e-9 ? r1(Math.atan2(Math.abs(Ry), Math.abs(Rx)) * 180 / Math.PI) : 90;
+      var cw = r2(Wrod * (L / 2) + Wblock * L);
+      var acw = r2(T * armT);
+      var net = r2(cw - acw);
+      return {
+        kind: "hingedString", L: L, Wrod: Wrod, Wblock: Wblock, W: Fgrav,
+        T: T, Treq: Treq, alpha: alpha, armT: armT, Ty: Ty, Tx: Tx,
+        Fgrav: Fgrav, Rx: Rx, Ry: Ry, R: Rmag, Rdeg: Rdeg,
+        xP: 0, xCg: L / 2,
+        acw: acw, cw: cw, net: net,
+        balanced: Math.abs(net) < 0.15,
+        dir: net > 0.15 ? "CW" : (net < -0.15 ? "ACW" : "BAL")
       };
     }
     // solveWeight (Q9), L in ℓ units
@@ -484,7 +569,8 @@
     var pivotX = pack.kind === "solveForce" ? mapX(0, L)
       : (pack.kind === "solveReaction" ? mapX(L, L)
         : (pack.kind === "dualSupport" ? mapX(phys.xP, L)
-          : mapX(phys.xP != null ? phys.xP : 0, L)));
+          : (pack.kind === "contactRod" || pack.kind === "hingedString" ? mapX(0, L)
+            : mapX(phys.xP != null ? phys.xP : 0, L))));
     var parts = [];
     parts.push('<defs>');
     parts.push('<marker id="arrowDown" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#1f2933"/></marker>');
@@ -640,6 +726,37 @@
       forceSpecs.push({ id: "W", localX: xCg, label: fmt(phys.W) + " N", color: "#0f766e", up: false, ansD: phys.dW });
       forceSpecs.push({ id: "P", localX: xPs, label: "P=" + fmt(phys.P) + " N", color: "#1d4ed8", up: true, ansD: 0 });
       forceSpecs.push({ id: "Q", localX: xQs, label: "Q=" + fmt(phys.Q) + " N", color: "#b45309", up: true, ansD: phys.dQ });
+    } else if (pack.kind === "contactRod") {
+      // Teaching silhouette: contact at left, free end up-right at theta.
+      var xC = mapX(0, L);
+      var rodPx = (690 - 70); // usable width matching mapX span
+      var ang = phys.theta * Math.PI / 180;
+      var xEnd = xC + rodPx * Math.cos(ang);
+      var yEnd = y - rodPx * Math.sin(ang);
+      var xMid = (xC + xEnd) / 2;
+      var yMid = (y + yEnd) / 2;
+      // ground
+      parts.push('<rect x="40" y="' + (y + 8) + '" width="680" height="18" fill="#d6d0c4" stroke="#9a9284"/>');
+      parts.push('<line x1="40" y1="' + (y + 8) + '" x2="720" y2="' + (y + 8) + '" stroke="#64748b" stroke-width="2"/>');
+      // rod
+      parts.push('<line x1="' + xC + '" y1="' + y + '" x2="' + xEnd + '" y2="' + yEnd + '" stroke="#1e293b" stroke-width="10" stroke-linecap="round"/>');
+      parts.push('<circle cx="' + xC + '" cy="' + y + '" r="7" fill="#0f172a"/>');
+      parts.push('<text x="' + (xC - 8) + '" y="' + (y + 28) + '" font-size="12" font-weight="700">C</text>');
+      parts.push('<text x="' + (xC + 28) + '" y="' + (y - 8) + '" font-size="12" fill="#b45309">' + fmt(phys.theta) + '°</text>');
+      parts.push('<text x="' + xMid + '" y="' + (yMid - 14) + '" text-anchor="middle" font-size="12" fill="#64748b">rod ' + fmt(phys.L) + ' m</text>');
+      // stash geometry on phys for post-draw (via closure vars below)
+      phys._c = { xC: xC, yC: y, xEnd: xEnd, yEnd: yEnd, xMid: xMid, yMid: yMid };
+    } else if (pack.kind === "hingedString") {
+      var x0 = mapX(0, L), x1 = mapX(L, L), xCg = mapX(L / 2, L);
+      parts.push('<rect x="' + x0 + '" y="' + (y - 6) + '" width="' + (x1 - x0) + '" height="12" rx="2" fill="#1e293b" stroke="#0f172a"/>');
+      parts.push(dim(x0, x1, y + 78, fmt(phys.L) + ' m'));
+      parts.push('<text x="' + xCg + '" y="' + (y - 16) + '" text-anchor="middle" font-size="11" fill="#0f766e">rod C.G.</text>');
+      // block at Q
+      parts.push('<rect x="' + (x1 - 16) + '" y="' + (y + 10) + '" width="32" height="28" rx="3" fill="#94a3b8" stroke="#334155"' + hilite("Wb") + '/>');
+      parts.push('<text x="' + x1 + '" y="' + (y + 58) + '" text-anchor="middle" font-size="11" fill="#334155">5 kg</text>');
+      forceSpecs.push({ id: "Wr", localX: xCg, label: fmt(phys.Wrod) + " N", color: "#0f766e", up: false, ansD: L / 2 });
+      forceSpecs.push({ id: "Wb", localX: x1, label: fmt(phys.Wblock) + " N", color: "#b45309", up: false, ansD: L });
+      phys._h = { x0: x0, x1: x1, y: y };
     } else {
       // Q9 rod
       var xL = mapX(0, L), xPv = mapX(phys.xP, L), xCg = mapX(phys.xCg, L), xR = mapX(L, L);
@@ -688,6 +805,101 @@
       });
     }
 
+    // Custom world-space overlays for angled bodies
+    if (pack.kind === "contactRod" && phys._c) {
+      var c = phys._c;
+      var hiF = state.inspected === "F" ? ' filter="url(#glow)"' : "";
+      var hiW = state.inspected === "W" ? ' filter="url(#glow)"' : "";
+      // Weight ↓ at mid (true gravity)
+      parts.push('<g' + hiW + '><line x1="' + c.xMid + '" y1="' + (c.yMid + 8) + '" x2="' + c.xMid + '" y2="' + (c.yMid + 62) + '" stroke="#0f766e" stroke-width="2.4" marker-end="url(#arrowDown)"/>');
+      parts.push('<text x="' + (c.xMid + 8) + '" y="' + (c.yMid + 36) + '" font-size="12" font-weight="700" fill="#0f766e">' + fmt(phys.W) + ' N</text></g>');
+      // F at free end
+      if (phys.fMode === "vertical") {
+        parts.push('<g' + hiF + '><line x1="' + c.xEnd + '" y1="' + (c.yEnd - 8) + '" x2="' + c.xEnd + '" y2="' + (c.yEnd - 62) + '" stroke="#1d4ed8" stroke-width="2.4"/>');
+        parts.push('<polygon points="' + c.xEnd + ',' + (c.yEnd - 66) + ' ' + (c.xEnd - 6) + ',' + (c.yEnd - 54) + ' ' + (c.xEnd + 6) + ',' + (c.yEnd - 54) + '" fill="#1d4ed8"/>');
+        parts.push('<text x="' + (c.xEnd + 8) + '" y="' + (c.yEnd - 40) + '" font-size="12" font-weight="700" fill="#1d4ed8">F=' + fmt(phys.F) + ' N</text></g>');
+      } else {
+        // perpendicular to rod (outward normal upward-ish)
+        var ux = (c.xEnd - c.xC), uy = (c.yEnd - c.yC);
+        var len = Math.sqrt(ux * ux + uy * uy) || 1;
+        ux /= len; uy /= len;
+        // rotate -90° in screen coords (x right, y down): (-uy, ux) points "above" rod
+        var nx = -uy, ny = ux;
+        var fx2 = c.xEnd + nx * 56, fy2 = c.yEnd + ny * 56;
+        parts.push('<g' + hiF + '><line x1="' + c.xEnd + '" y1="' + c.yEnd + '" x2="' + fx2 + '" y2="' + fy2 + '" stroke="#1d4ed8" stroke-width="2.4"/>');
+        parts.push('<circle cx="' + fx2 + '" cy="' + fy2 + '" r="3" fill="#1d4ed8"/>');
+        parts.push('<text x="' + (fx2 + 6) + '" y="' + (fy2 + 4) + '" font-size="12" font-weight="700" fill="#1d4ed8">F⊥=' + fmt(phys.F) + ' N</text></g>');
+      }
+      if (state.showReaction) {
+        parts.push(forceArrowUp(c.xC, c.yC, "R=" + fmt(phys.R) + " N", "#7c3aed", "R"));
+      }
+      if (state.dsinShown) {
+        // horizontal arms from contact to vertical LoAs (ANS model)
+        var armYW = c.yC + 40;
+        var armYF = c.yC + 52;
+        parts.push('<line x1="' + c.xMid + '" y1="' + (c.yMid - 40) + '" x2="' + c.xMid + '" y2="' + (c.yC + 70) + '" stroke="#8a8f98" stroke-width="1.1" stroke-dasharray="7 5"/>');
+        parts.push('<line x1="' + c.xC + '" y1="' + armYW + '" x2="' + c.xMid + '" y2="' + armYW + '" stroke="#0f766e" stroke-width="2.2" stroke-dasharray="8 5"/>');
+        parts.push('<text x="' + ((c.xC + c.xMid) / 2) + '" y="' + (armYW - 6) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e" stroke="#fffdf8" stroke-width="3" paint-order="stroke">d sinθ_W = ' + fmt(phys.armW) + '</text>');
+        if (phys.fMode === "vertical") {
+          parts.push('<line x1="' + c.xEnd + '" y1="' + (c.yEnd - 40) + '" x2="' + c.xEnd + '" y2="' + (c.yC + 70) + '" stroke="#8a8f98" stroke-width="1.1" stroke-dasharray="7 5"/>');
+          parts.push('<line x1="' + c.xC + '" y1="' + armYF + '" x2="' + c.xEnd + '" y2="' + armYF + '" stroke="#1d4ed8" stroke-width="2.2" stroke-dasharray="8 5"/>');
+          parts.push('<text x="' + ((c.xC + c.xEnd) / 2) + '" y="' + (armYF - 6) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8" stroke="#fffdf8" stroke-width="3" paint-order="stroke">d sinθ_F = ' + fmt(phys.armF) + '</text>');
+        } else {
+          parts.push('<text x="380" y="48" text-anchor="middle" font-size="11" fill="#1d4ed8">perp F · arm = L = ' + fmt(phys.armF) + ' m (ANS)</text>');
+        }
+      }
+      parts.push('<text x="720" y="28" text-anchor="end" font-size="12" fill="#64748b">moments about contact</text>');
+      if (phys.dir === "BAL") {
+        parts.push('<text x="380" y="318" text-anchor="middle" font-size="12" fill="#15803d">⚖ W·(L/2)cosθ = F·arm_F · F=' + fmt(phys.Freq) + ' N</text>');
+      } else {
+        parts.push('<text x="380" y="318" text-anchor="middle" font-size="12" fill="' + (phys.dir === "ACW" ? "#0f766e" : "#b45309") + '">' +
+          (phys.dir === "ACW" ? "↺ net ACW about contact" : "↻ net CW about contact") + "</text>");
+      }
+    }
+
+    if (pack.kind === "hingedString" && phys._h) {
+      var h = phys._h;
+      var alpha = phys.alpha * Math.PI / 180;
+      // string from Q up-left at alpha to horizontal
+      var strLen = 110;
+      var qx = h.x1, qy = h.y;
+      var rx = qx - strLen * Math.cos(alpha);
+      var ry = qy - strLen * Math.sin(alpha);
+      parts.push('<line x1="' + qx + '" y1="' + qy + '" x2="' + rx + '" y2="' + ry + '" stroke="#b45309" stroke-width="2.4"/>');
+      parts.push('<circle cx="' + rx + '" cy="' + ry + '" r="4" fill="#b45309"/>');
+      parts.push('<text x="' + (rx - 8) + '" y="' + (ry - 8) + '" font-size="12" font-weight="700" fill="#b45309">R</text>');
+      parts.push('<text x="' + ((qx + rx) / 2 - 10) + '" y="' + ((qy + ry) / 2) + '" font-size="12" font-weight="700" fill="#b45309">T=' + fmt(phys.T) + ' N</text>');
+      parts.push('<text x="' + (qx - 36) + '" y="' + (qy - 8) + '" font-size="11" fill="#b45309">' + fmt(phys.alpha) + '°</text>');
+      // hinge at P
+      parts.push('<circle cx="' + h.x0 + '" cy="' + h.y + '" r="8" fill="#93c5fd" stroke="#1d4ed8" stroke-width="2"/>');
+      parts.push('<text x="' + h.x0 + '" y="' + (h.y + 28) + '" text-anchor="middle" font-size="13" font-weight="700">P</text>');
+      parts.push('<text x="' + h.x0 + '" y="' + (h.y + 44) + '" text-anchor="middle" font-size="11" fill="#64748b">hinge</text>');
+      if (state.showReaction) {
+        // hinge resultant roughly along rod (small angle)
+        var rd = phys.Rdeg * Math.PI / 180;
+        var hx2 = h.x0 + 54 * Math.cos(rd);
+        var hy2 = h.y - 54 * Math.sin(rd);
+        parts.push('<line x1="' + h.x0 + '" y1="' + h.y + '" x2="' + hx2 + '" y2="' + hy2 + '" stroke="#7c3aed" stroke-width="2.4"/>');
+        parts.push('<text x="' + (hx2 + 4) + '" y="' + hy2 + '" font-size="11" font-weight="700" fill="#7c3aed">R=' + fmt(phys.R) + ' N @ ' + fmt(phys.Rdeg) + '°</text>');
+      }
+      if (state.dsinShown) {
+        // moment arm of T = L sinα — horizontal distance from P to LoA approx: show vertical drop marker at Q and arm label
+        var armY = h.y + 36;
+        var armEnd = h.x0 + ((690 - 70) * (phys.armT / Math.max(phys.L, 1e-9)));
+        // Better: draw dashed vertical through a point distance armT from P along... actually LoA of T is the string line.
+        // Perp distance from P to string = armT. Annotate with dimension under rod of length corresponding to armT in meters mapped? Use text callout.
+        parts.push('<line x1="' + h.x0 + '" y1="' + armY + '" x2="' + h.x1 + '" y2="' + armY + '" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4 3"/>');
+        parts.push('<text x="380" y="48" text-anchor="middle" font-size="11" fill="#b45309">T arm = L sinα = ' + fmt(phys.armT) + ' m · weights use along-rod d</text>');
+      }
+      parts.push('<text x="720" y="28" text-anchor="end" font-size="12" fill="#64748b">moments about P</text>');
+      if (phys.dir === "BAL") {
+        parts.push('<text x="380" y="318" text-anchor="middle" font-size="12" fill="#15803d">⚖ T(L sinα)=Wrod(L/2)+Wblock(L) · T=' + fmt(phys.Treq) + ' N</text>');
+      } else {
+        parts.push('<text x="380" y="318" text-anchor="middle" font-size="12" fill="' + (phys.dir === "ACW" ? "#0f766e" : "#b45309") + '">' +
+          (phys.dir === "ACW" ? "↺ net ACW about P" : "↻ net CW about P") + "</text>");
+      }
+    }
+
     // pivot / hand support (fixed)
     if (pack.kind === "solveForce") {
       var hx = mapX(phys.dF2 / 2, L);
@@ -711,7 +923,7 @@
       } else {
         parts.push('<text x="380" y="318" text-anchor="middle" font-size="12" fill="#15803d">⚖ 50(0.3)=Q(0.5) · P+Q=W · balanced</text>');
       }
-    } else if (pack.kind !== "solveForce") {
+    } else if (pack.kind !== "solveForce" && pack.kind !== "contactRod" && pack.kind !== "hingedString") {
       var px = mapX(phys.xP, L);
       parts.push('<polygon points="' + px + "," + y + " " + (px - 18) + "," + (y + 36) + " " + (px + 18) + "," + (y + 36) + '" fill="#93c5fd" stroke="#1d4ed8"/>');
       parts.push('<text x="' + px + '" y="' + (y + 54) + '" text-anchor="middle" font-size="13" font-weight="700">P</text>');
@@ -852,6 +1064,19 @@
         'Q = <b>' + fmt(phys.Qreq) + '</b> N · P = W − Q = <b>' + fmt(phys.Preq) + '</b> N' +
         (Math.abs(phys.Qreq - 30) < 1e-6 ? ' <span class="zh">(印刷選項 B)</span>' : '') + '<br>' +
         'trial Q=' + fmt(phys.Q) + ' N · P=' + fmt(phys.P) + ' N';
+    } else if (phys.kind === "contactRod") {
+      el.eqBox.innerHTML = 'Moments about contact (' + (phys.fMode === "perp" ? "F ⊥ rod" : "F vertical") + ', θ=' + fmt(phys.theta) + '°):<br>' +
+        (phys.fMode === "vertical"
+          ? ('50(0.6)cosθ = F(1.2)cosθ ⇒ F = <b>' + fmt(phys.Freq) + '</b> N (cos cancels)')
+          : ('F(1.2) = 50(0.6)cosθ ⇒ F = <b>' + fmt(phys.Freq) + '</b> N')) + '<br>' +
+        'R = W − F<sub>v</sub> = <b>' + fmt(phys.R) + '</b> N · trial F=' + fmt(phys.F) + ' N' +
+        '<br><span class="zh">印刷：(a)(c) 25 N；(b) R=25 N；(d) 21.7 / 16.1 N</span>';
+    } else if (phys.kind === "hingedString") {
+      el.eqBox.innerHTML = 'x = L sinα = <b>' + fmt(phys.armT) + '</b> m · about P:<br>' +
+        'T(' + fmt(phys.armT) + ') = ' + fmt(phys.Wrod) + '(' + fmt(phys.L / 2) + ')+' + fmt(phys.Wblock) + '(' + fmt(phys.L) + ')<br>' +
+        'T = <b>' + fmt(phys.Treq) + '</b> N · T<sub>y</sub> = <b>' + fmt(phys.Ty) + '</b> N · F<sub>grav</sub> = <b>' + fmt(phys.Fgrav) + '</b> N<br>' +
+        'Hinge R = <b>' + fmt(phys.R) + '</b> N at <b>' + fmt(phys.Rdeg) + '</b>° · trial T=' + fmt(phys.T) + ' N' +
+        '<br><span class="zh">印刷：T=110 N；Ty=55 N；F=60 N；R=95.4 N @ 3°</span>';
     } else {
       var wShow = phys.hideW ? '?' : fmt(phys.W);
       el.eqBox.innerHTML = '14(ℓ/4) = W(ℓ/4)+3(3ℓ/4)<br>' +
@@ -924,6 +1149,19 @@
         { id: "P", label: "P " + fmt(phys.P) + " N" },
         { id: "Q", label: "Q " + fmt(phys.Q) + " N" }
       ];
+    } else if (phys.kind === "contactRod") {
+      chips = [
+        { id: "W", label: "Weight " + fmt(phys.W) + " N" },
+        { id: "F", label: "F " + fmt(phys.F) + " N" },
+        { id: "R", label: "R " + fmt(phys.R) + " N" }
+      ];
+    } else if (phys.kind === "hingedString") {
+      chips = [
+        { id: "Wr", label: "Rod " + fmt(phys.Wrod) + " N" },
+        { id: "Wb", label: "Block " + fmt(phys.Wblock) + " N" },
+        { id: "T", label: "T " + fmt(phys.T) + " N" },
+        { id: "R", label: "Hinge " + fmt(phys.R) + " N" }
+      ];
     } else {
       chips = [
         { id: "F14", label: "14 N" },
@@ -994,13 +1232,27 @@
       detail = "Reading P ↑ at support · arm about P = 0 · P = W − Q = <b>" + fmt(phys.P) + "</b> N (required " + fmt(phys.Preq) + " N)";
     } else if (state.inspected === "Q" && phys.kind === "dualSupport") {
       detail = "Reading Q ↑ ↺ ACW about P · d = " + fmt(phys.dQ) + " m · Moment = " + fmt(phys.Q) + " × " + fmt(phys.dQ) + " = <b>" + fmt(phys.acw) + "</b> N m · required <b>" + fmt(phys.Qreq) + "</b> N";
+    } else if (state.inspected === "W" && phys.kind === "contactRod") {
+      detail = "Rod weight about contact · horizontal arm = " + fmt(phys.armW) + " m · Moment = " + fmt(phys.W) + " × " + fmt(phys.armW) + " = <b>" + fmt(phys.cw) + "</b> N m";
+    } else if (state.inspected === "F" && phys.kind === "contactRod") {
+      detail = "F (" + (phys.fMode === "perp" ? "⊥ rod" : "vertical") + ") about contact · arm = " + fmt(phys.armF) + " m · Moment = " + fmt(phys.F) + " × " + fmt(phys.armF) + " = <b>" + fmt(phys.acw) + "</b> N m · required F = <b>" + fmt(phys.Freq) + "</b> N";
+    } else if (state.inspected === "R" && phys.kind === "contactRod") {
+      detail = "Normal reaction at contact · R = W − F<sub>v</sub> = <b>" + fmt(phys.R) + "</b> N (required " + fmt(phys.Rreq) + " N)";
+    } else if (state.inspected === "Wr") {
+      detail = "Rod weight about P · d = " + fmt(phys.L / 2) + " m · Moment = " + fmt(phys.Wrod) + " × " + fmt(phys.L / 2) + " = <b>" + fmt(r2(phys.Wrod * phys.L / 2)) + "</b> N m";
+    } else if (state.inspected === "Wb") {
+      detail = "Block weight about P · d = " + fmt(phys.L) + " m · Moment = " + fmt(phys.Wblock) + " × " + fmt(phys.L) + " = <b>" + fmt(r2(phys.Wblock * phys.L)) + "</b> N m";
+    } else if (state.inspected === "T") {
+      detail = "Tension about P · arm = L sinα = " + fmt(phys.armT) + " m · Moment = " + fmt(phys.T) + " × " + fmt(phys.armT) + " = <b>" + fmt(phys.acw) + "</b> N m · required T = <b>" + fmt(phys.Treq) + "</b> N";
+    } else if (state.inspected === "R" && phys.kind === "hingedString") {
+      detail = "Hinge force R = <b>" + fmt(phys.R) + "</b> N at <b>" + fmt(phys.Rdeg) + "</b>° · R<sub>x</sub>=" + fmt(phys.Rx) + " N · R<sub>y</sub>=" + fmt(phys.Ry) + " N (Ty≠Fgrav ⇒ hinge has vertical component)";
     }
     el.inspDetail.innerHTML = detail;
   }
 
   function setTiltTarget(phys) {
     // Trolley rests on both wheels — keep level; imbalance shown via meters / caption only.
-    if (pack.kind === "solveReaction" || pack.kind === "dualSupport") {
+    if (pack.kind === "solveReaction" || pack.kind === "dualSupport" || pack.kind === "contactRod" || pack.kind === "hingedString") {
       state.tiltTarget = 0;
       state.tilt = 0;
       return;
@@ -1065,6 +1317,20 @@
         '</b> N · trial Q=<b>' + fmt(phys.Q) + '</b> N · ' + (phys.balanced ? "⚖ balanced" : ("net " + phys.dir)) +
         '. Printed: 50(0.3)=Q(0.5)⇒Q=30 N; P=20 N. <span class="zh-block">印刷：Q=30 N、P=20 N → B。</span>';
     }
+    var cLive = document.getElementById("exploreCLive");
+    if (cLive && phys.kind === "contactRod") {
+      cLive.innerHTML = 'Required F = <b>' + fmt(phys.Freq) + '</b> N · R = <b>' + fmt(phys.Rreq) +
+        '</b> N · trial F=<b>' + fmt(phys.F) + '</b> N · θ=' + fmt(phys.theta) + '° · mode=' + phys.fMode +
+        ' · ' + (phys.balanced ? "⚖ balanced" : ("net " + phys.dir)) +
+        '. <span class="zh-block">印刷：鉛直 F=25 N；垂直於杆 21.7 / 16.1 N。</span>';
+    }
+    var tLive = document.getElementById("exploreTLive");
+    if (tLive && phys.kind === "hingedString") {
+      tLive.innerHTML = 'Required T = <b>' + fmt(phys.Treq) + '</b> N · Ty=<b>' + fmt(phys.Ty) +
+        '</b> N · Fgrav=<b>' + fmt(phys.Fgrav) + '</b> N · R=<b>' + fmt(phys.R) + '</b> N @ ' + fmt(phys.Rdeg) +
+        '° · trial T=<b>' + fmt(phys.T) + '</b> N · ' + (phys.balanced ? "⚖ balanced" : ("net " + phys.dir)) +
+        '. <span class="zh-block">印刷：T=110 N；Ty=55 N；F=60 N；R=95.4 N @ 3°。</span>';
+    }
   }
 
   function syncSliderOutputs() {
@@ -1087,6 +1353,8 @@
       if (sP && state.sandbox.xP != null) sP.value = String(state.sandbox.xP);
       var sRX = document.getElementById("sbRX");
       if (sRX && state.sandbox.RX != null) sRX.value = String(state.sandbox.RX);
+      var sT = document.getElementById("sbT");
+      if (sT && state.sandbox.T != null) sT.value = String(state.sandbox.T);
     }
     var phys = physics();
     setTiltTarget(phys);
@@ -1141,7 +1409,9 @@
               (pack.kind === "solveEndForce" ? ' (solve F) <span class="zh">自動維持平衡（求 F）</span>' :
                 (pack.kind === "solveDistance" ? ' (solve d) <span class="zh">自動維持平衡（求 d）</span>' :
                   (pack.kind === "dualSupport" ? ' (solve Q) <span class="zh">自動維持平衡（求 Q）</span>' :
-                    ' (solve W) <span class="zh">自動維持平衡</span>')))))) + '</label>';
+                    (pack.kind === "contactRod" ? ' (solve F) <span class="zh">自動維持平衡（求 F）</span>' :
+                      (pack.kind === "hingedString" ? ' (solve T) <span class="zh">自動維持平衡（求 T）</span>' :
+                        ' (solve W) <span class="zh">自動維持平衡</span>')))))))) + '</label>';
     }
     if (pack.kind !== "solveForce" && pack.kind !== "solveReaction" && pack.kind !== "dualSupport" && pack.kind !== "solveDistance") {
       html += '<label class="check"><input type="checkbox" id="sbR"' + (state.showReaction ? " checked" : "") + '> Show pivot reaction R <span class="zh">顯示支點反作用力 R</span></label>';
@@ -1199,6 +1469,30 @@
       html += sliderRow("sbQ", "Trial Q (N)", sb.Q, 0, 80, 1);
       html += '<p class="cap" id="exploreQLive">Required Q = <b>' + fmt(phys.Qreq) + '</b> N · P = <b>' + fmt(phys.Preq) +
         '</b> N. Printed: 50(0.3)=Q(0.5)⇒30 N; P=20 N. <span class="zh-block">印刷：Q=30 N、P=20 N → B。</span></p>';
+    } else if (pack.kind === "contactRod") {
+      html += '<h3 style="font-size:13px;margin:10px 0 6px">Geometry &amp; mode</h3>';
+      html += sliderRow("sbTheta", "Angle θ (°)", sb.theta, 10, 70, 1);
+      html += sliderRow("sbL", "Rod length L (m)", sb.L, 0.6, 2.0, 0.1);
+      html += sliderRow("sbW", "Rod weight W (N)", sb.W, 10, 100, 1);
+      html += '<div class="btn-row" style="margin:6px 0">';
+      html += '<button type="button" class="btn' + (sb.fMode !== "perp" ? ' primary' : '') + '" id="sbModeVert">F vertical 鉛直</button>';
+      html += '<button type="button" class="btn' + (sb.fMode === "perp" ? ' primary' : '') + '" id="sbModePerp">F ⊥ rod 垂直於杆</button>';
+      html += '</div>';
+      html += '<h3 style="font-size:13px;margin:10px 0 6px">Force</h3>';
+      html += sliderRow("sbF", "Trial F (N)", sb.F, 0, 60, 0.1);
+      html += '<p class="cap" id="exploreCLive">Required F = <b>' + fmt(phys.Freq) + '</b> N · R = <b>' + fmt(phys.Rreq) +
+        '</b> N. <span class="zh-block">印刷：鉛直 F=25 N；⊥杆 21.7(30°)/16.1(50°) N。</span></p>';
+    } else if (pack.kind === "hingedString") {
+      html += '<h3 style="font-size:13px;margin:10px 0 6px">Loads &amp; geometry</h3>';
+      html += sliderRow("sbWrod", "Rod weight (N)", sb.Wrod, 2, 40, 1);
+      html += sliderRow("sbWblock", "Block weight (N)", sb.Wblock, 10, 120, 1);
+      html += sliderRow("sbL", "Rod length L (m)", sb.L, 0.5, 2.0, 0.05);
+      html += sliderRow("sbAlpha", "String angle α (°)", sb.alpha, 10, 80, 1);
+      html += '<h3 style="font-size:13px;margin:10px 0 6px">Tension</h3>';
+      html += sliderRow("sbT", "Trial T (N)", sb.T, 0, 250, 1);
+      html += '<p class="cap" id="exploreTLive">Required T = <b>' + fmt(phys.Treq) + '</b> N · Ty = <b>' + fmt(phys.Ty) +
+        '</b> N · Fgrav = <b>' + fmt(phys.Fgrav) + '</b> N · R = <b>' + fmt(phys.R) + '</b> N @ ' + fmt(phys.Rdeg) +
+        '°. <span class="zh-block">印刷：T=110；Ty=55；F=60；R=95.4 N @ 3°。</span></p>';
     } else {
       if (!state.teacherHideW) html += sliderRow("sbW", "Rod weight W (N)", sb.W, 0, 20, 0.5);
       else {
@@ -1239,6 +1533,8 @@
     bind("sbDGY", "dGY"); bind("sbRX", "RX");
     bind("sbMP", "mP"); bind("sbMQ", "mQ"); bind("sbMBar", "mBar"); bind("sbD", "d");
     bind("sbXQ", "xQ"); bind("sbQ", "Q");
+    bind("sbTheta", "theta"); bind("sbT", "T"); bind("sbAlpha", "alpha");
+    bind("sbWrod", "Wrod"); bind("sbWblock", "Wblock");
     if (pack.kind === "solveReaction") {
       var sbLnode = document.getElementById("sbL");
       if (sbLnode) {
@@ -1282,6 +1578,26 @@
       var lockQ = document.getElementById("sbQ");
       if (lockQ) lockQ.disabled = true;
     }
+    if (pack.kind === "contactRod" && state.autoBalance) {
+      var lockCF = document.getElementById("sbF");
+      if (lockCF) lockCF.disabled = true;
+    }
+    if (pack.kind === "hingedString" && state.autoBalance) {
+      var lockT = document.getElementById("sbT");
+      if (lockT) lockT.disabled = true;
+    }
+    var modeV = document.getElementById("sbModeVert");
+    if (modeV) modeV.addEventListener("click", function () {
+      state.sandbox.fMode = "vertical";
+      if (state.autoBalance) applyAutoBalance();
+      renderAll();
+    });
+    var modeP = document.getElementById("sbModePerp");
+    if (modeP) modeP.addEventListener("click", function () {
+      state.sandbox.fMode = "perp";
+      if (state.autoBalance) applyAutoBalance();
+      renderAll();
+    });
     var resetBtn = document.getElementById("sbReset");
     if (resetBtn) resetBtn.addEventListener("click", function () {
       state.sandbox = makeSandboxDefaults();
@@ -1304,6 +1620,8 @@
         if (p.kind === "solveEndForce") state.sandbox.F = r1(p.Freq);
         if (p.kind === "solveDistance") state.sandbox.d = p.dReq;
         if (p.kind === "dualSupport") state.sandbox.Q = r1(p.Qreq);
+        if (p.kind === "contactRod") state.sandbox.F = r1(p.Freq);
+        if (p.kind === "hingedString") state.sandbox.T = r1(p.Treq);
       }
       renderAll();
     });

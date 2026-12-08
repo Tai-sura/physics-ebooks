@@ -40,7 +40,9 @@
     teacherHideW: false,
     tilt: 0,
     tiltTarget: 0,
-    tiltRaf: 0
+    tiltRaf: 0,
+    liveRaf: 0,
+    panelsBuilt: { explore: false, guided: false, practice: false, sandbox: false }
   };
 
   function makeSandboxDefaults() {
@@ -234,10 +236,7 @@
     return left + (x / L) * (right - left);
   }
 
-  function updateTiltTarget(phys) {
-    state.tiltTarget = phys.dir === "CW" ? 5 : (phys.dir === "ACW" ? -5 : 0);
-    if (!state.tiltRaf) state.tiltRaf = requestAnimationFrame(stepSpring);
-  }
+  function updateTiltTarget(phys) { setTiltTarget(phys); }
   function stepSpring() {
     var k = 0.18;
     state.tilt += (state.tiltTarget - state.tilt) * k;
@@ -430,7 +429,7 @@
     }
   }
 
-  function renderInspector(phys) {
+  function renderInspector(phys, liveOnly) {
     var chips = [];
     if (phys.kind === "netMoment") {
       chips = [
@@ -450,17 +449,25 @@
         { id: "F3", label: "3 N" }
       ];
     }
-    el.inspBar.innerHTML = '<span style="font-size:12.5px;color:#62748a">Inspect Force <span class="zh">檢視力臂</span>:</span>' +
-      chips.map(function (c) {
-        return '<button type="button" class="insp-chip' + (state.inspected === c.id ? ' on' : '') + '" data-id="' + c.id + '">' + c.label + '</button>';
-      }).join("") +
-      '<button type="button" class="insp-chip" data-id="">Clear 清除</button>';
-    el.inspBar.querySelectorAll("button").forEach(function (b) {
-      b.addEventListener("click", function () {
-        state.inspected = b.getAttribute("data-id") || null;
-        renderAll();
+    if (!liveOnly) {
+      el.inspBar.innerHTML = '<span style="font-size:12.5px;color:#62748a">Inspect Force <span class="zh">檢視力臂</span>:</span>' +
+        chips.map(function (c) {
+          return '<button type="button" class="insp-chip' + (state.inspected === c.id ? ' on' : '') + '" data-id="' + c.id + '">' + c.label + '</button>';
+        }).join("") +
+        '<button type="button" class="insp-chip" data-id="">Clear 清除</button>';
+      el.inspBar.querySelectorAll("button").forEach(function (b) {
+        b.addEventListener("click", function () {
+          state.inspected = b.getAttribute("data-id") || null;
+          renderAll();
+        });
       });
-    });
+    } else {
+      // Refresh chip labels in place when possible
+      chips.forEach(function (c) {
+        var btn = el.inspBar.querySelector('button[data-id="' + c.id + '"]');
+        if (btn) btn.textContent = c.label;
+      });
+    }
     var detail = "Click a force to read its lever arm and moment. <span class=\"zh\">點選力以顯示力臂與力矩。</span>";
     if (state.inspected === "W" && phys.kind === "netMoment") {
       var sense = phys.cgSide === "left" ? "↺ ACW" : "↻ CW";
@@ -485,6 +492,96 @@
     el.inspDetail.innerHTML = detail;
   }
 
+  function setTiltTarget(phys) {
+    state.tiltTarget = phys.dir === "CW" ? 5 : (phys.dir === "ACW" ? -5 : 0);
+    if (!state.tiltRaf) state.tiltRaf = requestAnimationFrame(stepSpring);
+  }
+
+  function updateLivePanelReadouts(phys) {
+    var netEl = document.getElementById("exploreNetLive");
+    if (netEl && phys.kind === "netMoment") {
+      netEl.innerHTML = 'Resultant = <b>' + fmt(Math.abs(phys.net)) + " " + pack.momentUnit + " " +
+        (phys.dir === "ACW" ? "ACW" : (phys.dir === "CW" ? "CW" : "0")) + '</b>' +
+        '<span class="zh-block">印刷題假設水平支撐；此為對 P 的合力矩。調滑桿睇考核量如何改變合力矩。</span>';
+    }
+    var armEl = document.getElementById("exploreArmLive");
+    if (armEl && phys.kind === "netMoment") {
+      var leftArm = fmt(phys.xP);
+      var rightArm = fmt(phys.L - phys.xP);
+      if (pack.printed.ruleTicks) {
+        armEl.textContent = "P @ " + Math.round(phys.xP * 100) + " cm · left " + Math.round(phys.xP * 100) +
+          " cm · right " + Math.round((phys.L - phys.xP) * 100) + " cm (= " + rightArm + " m) · d(CG)=" +
+          fmt(phys.dW) + " m";
+      } else {
+        armEl.textContent = "P from left = " + leftArm + " m · right arm = " + rightArm + " m · d(CG→P) = " +
+          fmt(phys.dW) + " m (" + phys.cgSide + ")";
+      }
+    }
+    var f2Live = document.getElementById("exploreF2Live");
+    if (f2Live && phys.kind === "solveForce") {
+      f2Live.innerHTML = 'Required F₂ = <b>' + approxPrintF2(phys.F2req) + '</b> N (option B). Trial F₂ = <b>' +
+        fmt(phys.F2) + '</b> N · net ' + fmt(Math.abs(phys.net)) + ' N m ' +
+        (phys.dir === "BAL" ? "balanced" : phys.dir) +
+        '<span class="zh">所需 F₂ 對應選項 B。</span>';
+    }
+    var wLive = document.getElementById("exploreWLive");
+    if (wLive && phys.kind === "solveWeight") {
+      wLive.innerHTML = 'Trial W = <b>' + fmt(phys.W) + '</b> N · required <b>' + fmt(phys.Wreq) +
+        '</b> N · ' + (phys.balanced ? "⚖ balanced" : ("net " + phys.dir));
+    }
+  }
+
+  function syncSliderOutputs() {
+    document.querySelectorAll(".row input[type=range]").forEach(function (node) {
+      var out = node.parentElement && node.parentElement.querySelector("output");
+      if (out) out.textContent = node.value;
+    });
+  }
+
+  function renderLive() {
+    if (state.autoBalance && state.mode === "sandbox" && !state.teacherHideW) {
+      var probe = physics();
+      if (probe.kind === "solveWeight") {
+        state.sandbox.W = Math.max(0, r1(probe.Wreq));
+        var sw = document.getElementById("sbW");
+        if (sw) { sw.value = String(state.sandbox.W); }
+      }
+      if (probe.kind === "solveForce") {
+        state.sandbox.F2 = probe.F2req;
+        var sf = document.getElementById("sbF2");
+        if (sf) { sf.value = String(state.sandbox.F2); }
+      }
+    }
+    var phys = physics();
+    setTiltTarget(phys);
+    renderSvg(phys);
+    renderMeters(phys);
+    statusFor(phys);
+    // Update inspect detail only — do NOT rebuild chips (avoids thrash while dragging).
+    renderInspector(phys, true);
+    updateLivePanelReadouts(phys);
+    syncSliderOutputs();
+  }
+
+  function scheduleLive() {
+    if (state.liveRaf) return;
+    state.liveRaf = requestAnimationFrame(function () {
+      state.liveRaf = 0;
+      renderLive();
+    });
+  }
+
+  function bindRangeLive(id, applyFn) {
+    var node = document.getElementById(id);
+    if (!node) return;
+    node.addEventListener("input", function () {
+      applyFn(Number(node.value), node);
+      var out = node.parentElement.querySelector("output");
+      if (out) out.textContent = node.value;
+      scheduleLive();
+    });
+  }
+
   function renderExplore(phys) {
     var html = '<h2>Explore <span class="zh">自由探索</span></h2>';
     html += '<p style="margin:0 0 8px;color:#62748a;font-size:13px">Printed defaults loaded. Use the trial control, then check the MCQ. <span class="zh-block">已載入印刷預設；可調試探值後核對 MCQ。</span></p>';
@@ -492,16 +589,32 @@
       html += '<label class="check"><input type="checkbox" id="chkR"' + (state.showReaction ? " checked" : "") + '> Show pivot reaction R <span class="zh">顯示支點反作用力 R</span></label>';
     }
     if (pack.kind === "solveWeight") {
+      html += '<h3 style="font-size:13px;margin:8px 0 6px">Assessment trial <span class="zh">考核試探</span></h3>';
       html += sliderRow("exploreW", "Trial W (N)", state.scenario.W, 0, 20, 0.5);
+      html += '<div class="feedback info" id="exploreWLive"></div>';
     }
     if (pack.kind === "solveForce") {
       var trial = state.scenario.F2Trial != null ? state.scenario.F2Trial : phys.F2req;
+      html += '<h3 style="font-size:13px;margin:8px 0 6px">Assessment trial <span class="zh">考核試探</span></h3>';
       html += sliderRow("exploreF2", "Trial F₂ (N)", trial, 0, 40, 0.1);
-      html += '<div class="feedback info">Required F₂ = <b>' + approxPrintF2(phys.F2req) + '</b> N (option B). <span class="zh">所需 F₂ 對應選項 B。</span></div>';
+      html += '<div class="feedback info" id="exploreF2Live"></div>';
     }
     if (pack.kind === "netMoment") {
-      html += '<div class="feedback info">Resultant = <b>' + fmt(Math.abs(phys.net)) + " " + pack.momentUnit + " " + (phys.dir === "ACW" ? "ACW" : (phys.dir === "CW" ? "CW" : "0")) + '</b>' +
-        '<span class="zh-block">印刷題假設水平支撐；此為對 P 的合力矩。</span></div>';
+      html += '<h3 style="font-size:13px;margin:8px 0 6px">Assessment sliders <span class="zh">考核重點滑桿</span></h3>';
+      if (pack.id === "q6") {
+        html += sliderRow("exploreW", "Beam weight (kN)", state.scenario.W, 1, 10, 0.5);
+        html += sliderRow("exploreF", "Right-end force (kN)", state.scenario.F, 0, 8, 0.5);
+        html += sliderRow("exploreP", "Pivot P from left (m)", state.scenario.xP, 0.5, state.scenario.L - 0.5, 0.1);
+        html += '<p class="cap">Printed: W=4 kN, P at 3 m (1 m from right), F=2 kN → net 2 kN m ACW (B). <span class="zh-block">印刷：樑重 4 kN、P 距左 3 m（右 1 m）、右端 2 kN → 合力矩 2 kN m 逆時針（B）。</span></p>';
+      } else {
+        // Q7 metre rule — expose cm teaching
+        html += sliderRow("exploreW", "Rule weight (N)", state.scenario.W, 0.5, 8, 0.5);
+        html += sliderRow("exploreF", "Hang weight at 100 cm (N)", state.scenario.F, 0, 10, 0.5);
+        html += sliderRow("exploreP", "Pivot mark (cm)", Math.round(state.scenario.xP * 100), 40, 90, 1);
+        html += '<p class="cap">Printed: 2 N rule, P at 70 cm, 5 N at 100 cm → 1.1 N m CW (C). Convert cm→m. <span class="zh-block">印刷：米尺 2 N、支於 70 cm、5 N 在 100 cm → 1.1 N m 順時針（C）。先 cm→m。</span></p>';
+      }
+      html += '<div class="feedback info" id="exploreArmLive" style="margin-bottom:6px"></div>';
+      html += '<div class="feedback info" id="exploreNetLive"></div>';
     }
     html += '<div class="mcq" style="margin-top:8px">';
     pack.options.forEach(function (opt) {
@@ -518,21 +631,15 @@
     html += '<div class="btn-row"><button type="button" class="btn" id="btnResetPrinted">Reset printed <span class="zh">還原印刷</span></button></div>';
     el.panelExplore.innerHTML = html;
     var chk = document.getElementById("chkR");
-    if (chk) chk.addEventListener("change", function () { state.showReaction = chk.checked; renderAll(); });
-    var sw = document.getElementById("exploreW");
-    if (sw) sw.addEventListener("input", function () {
-      state.scenario.W = Number(sw.value);
-      var out = sw.parentElement.querySelector("output");
-      if (out) out.textContent = sw.value;
-      renderAll();
+    if (chk) chk.addEventListener("change", function () { state.showReaction = chk.checked; scheduleLive(); });
+    bindRangeLive("exploreW", function (v) { state.scenario.W = v; });
+    bindRangeLive("exploreF", function (v) { state.scenario.F = v; });
+    bindRangeLive("exploreP", function (v) {
+      if (pack.id === "q7") state.scenario.xP = clamp(v / 100, 0.2, state.scenario.L - 0.05);
+      else state.scenario.xP = clamp(v, 0.2, state.scenario.L - 0.2);
     });
-    var sf = document.getElementById("exploreF2");
-    if (sf) sf.addEventListener("input", function () {
-      state.scenario.F2Trial = Number(sf.value);
-      var out = sf.parentElement.querySelector("output");
-      if (out) out.textContent = sf.value;
-      renderAll();
-    });
+    bindRangeLive("exploreF2", function (v) { state.scenario.F2Trial = v; });
+    updateLivePanelReadouts(phys);
     el.panelExplore.querySelectorAll("[data-opt]").forEach(function (b) {
       b.addEventListener("click", function () { state.exploreChoice = b.getAttribute("data-opt"); renderAll(); });
     });
@@ -715,10 +822,17 @@
       if (!node) return;
       node.addEventListener("input", function () {
         state.sandbox[key] = Number(node.value);
-        if (key === "L" && state.sandbox.xP != null) state.sandbox.xP = clamp(state.sandbox.xP, 0.2, state.sandbox.L - 0.2);
+        if (key === "L" && state.sandbox.xP != null) {
+          state.sandbox.xP = clamp(state.sandbox.xP, 0.2, state.sandbox.L - 0.2);
+          var pNode = document.getElementById("sbP");
+          if (pNode) {
+            pNode.max = String(state.sandbox.L - 0.2);
+            pNode.value = String(state.sandbox.xP);
+          }
+        }
         var out = node.parentElement.querySelector("output");
         if (out) out.textContent = node.value;
-        renderAll();
+        scheduleLive();
       });
       var out = node.parentElement.querySelector("output");
       if (out) out.textContent = node.value;
@@ -774,11 +888,12 @@
     el.panelGuided.classList.toggle("hidden", state.mode !== "guided");
     el.panelPractice.classList.toggle("hidden", state.mode !== "practice");
     el.panelSandbox.classList.toggle("hidden", state.mode !== "sandbox");
-    updateTiltTarget(phys);
+    setTiltTarget(phys);
     renderSvg(phys);
     renderMeters(phys);
     statusFor(phys);
-    renderInspector(phys);
+    renderInspector(phys, false);
+    // Full panel rebuild only on renderAll (mode / discrete UI changes) — NOT on slider drag.
     if (state.mode === "explore") renderExplore(phys);
     if (state.mode === "guided") renderGuided(phys);
     if (state.mode === "practice") renderPractice(phys);

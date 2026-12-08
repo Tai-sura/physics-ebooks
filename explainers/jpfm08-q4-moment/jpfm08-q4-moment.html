@@ -3316,6 +3316,11 @@
   el.btnGuidedNext.addEventListener("click", function () {
     if (state.guidedStep < 4) {
       state.guidedStep += 1;
+      // Step 2 is lever-arm / distance: auto-open the 1 m vs 1.5 m trap overlay.
+      if (state.guidedStep === 2) {
+        state.showTrap = true;
+        if (!state.inspectedForce) state.inspectedForce = "right";
+      }
       if (state.guidedStep === 4 && !state.guidedMcqChoice) {
         state.W = 500; // start unbalanced so student sees balance click effect
       }
@@ -3331,6 +3336,7 @@
     state.guidedMcqChoice = null;
     state.W = 700;
     state.inspectedForce = null;
+    state.showTrap = false;
     renderAll();
   });
 

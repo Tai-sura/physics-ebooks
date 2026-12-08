@@ -1467,7 +1467,22 @@
                   <path d="M -7 -36 C -7 -44, 6 -44, 7 -36 C 4 -39, -3 -39, -7 -36 Z" fill="#2c3a55" />
                 </g>
 
-              </g><!-- /plankGroup: plank + boy only; forces/RA/dsin are world-space -->
+                <!-- Right boy (lighter) sitting at right end — mirrored 人形公仔 -->
+                <g id="boyFigureRight" class="sb-drag" data-drag="right" transform="translate(655, 180)">
+                  <!-- legs hanging toward centre / off right sitting pose -->
+                  <path d="M 5 0 L -13 -1 L -16 18" fill="none" stroke="#1f2a3d" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+                  <ellipse cx="-18" cy="19" rx="4.5" ry="2.5" fill="#1f2a3d" />
+                  <!-- torso (teal shirt pairs with right-load colour) -->
+                  <path d="M 6 -1 L 3 -26 L -6 -26 L -4 -1 Z" fill="#d1fae5" stroke="#1f2a3d" stroke-width="1.7" stroke-linejoin="round" />
+                  <!-- arm -->
+                  <path d="M -2 -22 L -10 -12 L -13 -3" fill="none" stroke="#1f2a3d" stroke-width="2.5" stroke-linecap="round" />
+                  <!-- head -->
+                  <circle cx="0" cy="-35" r="7.5" fill="#fde6d2" stroke="#1f2a3d" stroke-width="1.6" />
+                  <!-- hair -->
+                  <path d="M 7 -36 C 7 -44, -6 -44, -7 -36 C -4 -39, 3 -39, 7 -36 Z" fill="#2c3a55" />
+                </g>
+
+              </g><!-- /plankGroup: plank + both boys; forces/RA/dsin are world-space -->
 
                 <!-- Force 1: Boy Weight W (ACW) — WORLD space (true gravity: stays vertical) -->
                 <g id="forceBoy" class="force-hit sb-drag" data-force="boy" data-drag="boy">
@@ -2157,6 +2172,7 @@
     pivotHit: document.getElementById("pivotHit"),
     pivotGrip: document.getElementById("pivotGrip"),
     boyFigure: document.getElementById("boyFigure"),
+    boyFigureRight: document.getElementById("boyFigureRight"),
     svgHintTxt: document.getElementById("svgHintTxt"),
 
     momentArcGroup: document.getElementById("momentArcGroup"),
@@ -2392,6 +2408,9 @@
 
     // Boy figure stays on the plank (local); forces are placed in world space below
     el.boyFigure.setAttribute("transform", "translate(" + c.boyX.toFixed(1) + ", 180)");
+    if (el.boyFigureRight) {
+      el.boyFigureRight.setAttribute("transform", "translate(" + c.rightX.toFixed(1) + ", 180)");
+    }
 
     // C.G. tick/dot stay on the plank (local)
     el.cgTick.setAttribute("x1", c.cgX); el.cgTick.setAttribute("x2", c.cgX);

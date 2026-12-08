@@ -41,7 +41,7 @@ and nothing physics is authored there.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `phy11` | Projectile Motion | S4 | live | 10p / 20 | `q6, q14` | — | 4 | — |
 | `phy06-force2` | Force II | S4 | live | 16p / 35 | `q9, q18, q35` | — | 4 | — |
-| `spem02` | Electric Circuits | S5 | live | 20p / 58 | `q2, q3, q6, q9, q16, q19, q20, q32, q36, q41, q46, q56` | — | 9 | — |
+| `spem02` | Electric Circuits | S5 | live | 20p / 58 | `q2, q3, q6, q9, q16, q19, q20, q32, q36, q41, q46, q56` | `q29, q30, q44, q45, q47, q48, q49, q50, q52, q55` | 9 | — |
 | `jpfm08` | Moment of force | S4 | live | 16p / 32 | `q1, q2, p1, q26, q30, q32` | `q3, q4, q11` | 7 | — |
 | `spem05` | Magnetic force on current-carrying wires | S5 | draft | 12p / 19 | `q3, q4, q10, q11, q12, q13, q16, q17, q18, q19` | p3 tab | 2 | `commutator` |
 | `jpwm01` | Nature of waves | S4 | live | 17p / 36 | `q22, q26` | p1×2, p4, p8 tabs | 2 | — |
@@ -191,6 +191,7 @@ All embeds opened inside `.embed-modal` must satisfy `tools/qa/check_embed.mjs`:
 | `explainers/jpwm01-p01-longitudinal/jpwm01-p01-longitudinal.html` | `jpwm01` p1 | Tab `[558.3, 465.3]` | Longitudinal wave compression/rarefaction |
 | `explainers/jpwm01-p04-period/jpwm01-p04-period.html` | `jpwm01` p4 | Tab `[546.3, 367.7]` | Period & frequency wave simulation |
 | `explainers/jpwm01-p08-phase/jpwm01-p08-phase.html` | `jpwm01` p8 | Tab `[568, 400]` | Phase difference interactive graph |
+| `explainers/spem02-q29/spem02-q29.html` … `spem02-q55/spem02-q55.html` (10 embeds) | `spem02` p11, p15–p19 | `q29, q30, q44, q45, q47, q48, q49, q50, q52, q55` buttons | Streamlined Sandbox-only `spem02-circuit-lab` (`Explore/Guided/Variation` omitted; `Hide Ans`, sliders, switches, live compare bars, `is-embed` zero-scroll fit) |
 
 ## 10. Recent Release & Cache Log
 
@@ -200,6 +201,7 @@ All embeds opened inside `.embed-modal` must satisfy `tools/qa/check_embed.mjs`:
 | `physics-ebooks-v206` | `34727d8` | `pre-jpfm08-v206` | Added `explainers/jpfm08-q4-moment/jpfm08-q4-moment.html`, wired `q4` in `books/jpfm08/book.json` & `explainers/index.html` |
 | docs-only (no cache bump) | `6c34d4b` | — | Added `AGENTS.md`; `REPO.md` catalogue/engine/explainer inventory; `docs/chapters/jpfm08.md` Q4 notes |
 | `physics-ebooks-v207` | (this commit) | — | Ported the shared reader engine v235–v242 from the test site: `split-resize.js` + `que-pane.js` (Both/Question/Answer panes, draggable splitter), `widget-fullpage.js` (in-widget full-page), widget ink + ruler, draggable toolbar, pane-scoped drawer; `reader.html` shell matches. No book files changed. |
+| `physics-ebooks-v231` | (SPEM02 release) | `pre-spem02-embeds-v231` | Added `explainers/spem02-circuit-lab/` + 10 Sandbox-only circuit embeds (`q29, q30, q44, q45, q47, q48, q49, q50, q52, q55`) in `books/spem02/book.json` & `explainers/index.html` |
 
 **Live verification of `v206` — 2026-12-07 (HKT), measured on the published site**
 

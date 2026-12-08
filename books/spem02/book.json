@@ -1066,5 +1066,77 @@
       "poster": "media/internal-resistance.jpg",
       "title": "Why the terminal voltage drops: V = e - Ir"
     }
+  ],
+  "embeds": [
+    {
+      "page": 11,
+      "q": "q29",
+      "title": "可變電阻短路燈泡（q29）",
+      "sub": "Short-circuiting bulb · Q29",
+      "src": "explainers/spem02-q29/spem02-q29.html"
+    },
+    {
+      "page": 11,
+      "q": "q30",
+      "title": "開關短路與電壓表讀數（q30）",
+      "sub": "Shorting switch · Q30",
+      "src": "explainers/spem02-q30/spem02-q30.html"
+    },
+    {
+      "page": 15,
+      "q": "q44",
+      "title": "均勻電阻線 PQ 滑動接觸（q44）",
+      "sub": "Resistance wire PQ · Q44",
+      "src": "explainers/spem02-q44/spem02-q44.html"
+    },
+    {
+      "page": 15,
+      "q": "q45",
+      "title": "三個安培計與可變電阻 R₁（q45）",
+      "sub": "Three ammeters · Q45",
+      "src": "explainers/spem02-q45/spem02-q45.html"
+    },
+    {
+      "page": 16,
+      "q": "q47",
+      "title": "接地電路的電勢計算（q47）",
+      "sub": "Electric potential · Q47",
+      "src": "explainers/spem02-q47/spem02-q47.html"
+    },
+    {
+      "page": 16,
+      "q": "q48",
+      "title": "電勢 P、Q 與 R₂ 電流變化（q48）",
+      "sub": "Potentials & branch current · Q48",
+      "src": "explainers/spem02-q48/spem02-q48.html"
+    },
+    {
+      "page": 17,
+      "q": "q49",
+      "title": "伏安法測電阻誤差（q49）",
+      "sub": "Voltmeter across R · Q49",
+      "src": "explainers/spem02-q49/spem02-q49.html"
+    },
+    {
+      "page": 17,
+      "q": "q50",
+      "title": "電壓表分流誤差與適用範圍（q50）",
+      "sub": "Measuring small R · Q50",
+      "src": "explainers/spem02-q50/spem02-q50.html"
+    },
+    {
+      "page": 18,
+      "q": "q52",
+      "title": "含內阻電池與並聯支路電流（q52）",
+      "sub": "Internal resistance · Q52",
+      "src": "explainers/spem02-q52/spem02-q52.html"
+    },
+    {
+      "page": 19,
+      "q": "q55",
+      "title": "旁路開關與未知內阻範圍（q55）",
+      "sub": "Bypass switch & r bound · Q55",
+      "src": "explainers/spem02-q55/spem02-q55.html"
+    }
   ]
 }

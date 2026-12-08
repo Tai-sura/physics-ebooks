@@ -219,3 +219,18 @@ Both answers are complete and correct; only the boxes are too small. Chief is fi
 
 `check_book spem02 --shots` after the fixes: **0 FAIL, 0 WARN** (q48 and q51 became clean once
 layout-engineer widened their regions).
+
+## Interactive embeds added (2026-12, `CACHE v231`)
+
+Shared streamlined Sandbox lab: `explainers/spem02-circuit-lab/` (`lab.css`, `packs.js`, `lab.js`), bound via `books/spem02/book.json` `"embeds"` (question graphic buttons, no margin tabs) and indexed in `explainers/index.html`:
+
+- `q29` (p11): `explainers/spem02-q29/spem02-q29.html` — variable resistor short-circuiting bulb (`R_var = 0 Ω`)
+- `q30` (p11): `explainers/spem02-q30/spem02-q30.html` — voltmeter across series resistors with shorting switch `S`
+- `q44` (p15): `explainers/spem02-q44/spem02-q44.html` — uniform resistance wire `PQ` slider + live U-shaped `I(x)` curve
+- `q45` (p15): `explainers/spem02-q45/spem02-q45.html` — 3-ammeter (`A₁, A₂, A₃`) parallel/series trend with baseline markers
+- `q47` (p16): `explainers/spem02-q47/spem02-q47.html` — earthed circuit potential `V_P` before/after switch `S`
+- `q48` (p16): `explainers/spem02-q48/spem02-q48.html` — earthed circuit potentials `V_P, V_Q` and branch current `I_R2` drop
+- `q49` (p17): `explainers/spem02-q49/spem02-q49.html` — ammeter-voltmeter short connection (`V` across `R`) + long-connection toggle
+- `q50` (p17): `explainers/spem02-q50/spem02-q50.html` — 3-rail short-connection error percentage (`Low R` vs `High R`)
+- `q52` (p18): `explainers/spem02-q52/spem02-q52.html` — 3-rung parallel circuit with internal resistance `r`
+- `q55` (p19): `explainers/spem02-q55/spem02-q55.html` — bypass switch `S` across `3 Ω` + bounded `I_open ∈ (2.0, 3.0) A`

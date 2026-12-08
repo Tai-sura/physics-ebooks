@@ -38,3 +38,10 @@
 
 **保留：** 模式頁籤、雙語、力矩正負／ACW–CW 慣例、方程聯動、狀態 chip、inspect、sandbox 滑桿家族、embed 接線方式。  
 **按題改：** 物體（樑／米尺／自拍棍／杆）、已知／未知、單位（N vs kN）、教學目標（淨力矩 vs 求 W／F2）、陷阱文案、guided 步驟與 MCQ。
+
+
+## Boot 死掣教訓（跨 Q3／Q4）
+
+- Q4 PR #5／v213：boot 中斷 → 全部控制死。
+- Q3 v224：`el.btnSbUniformel.btnSbUniform` 串接 typo → Uniform 起之後 listener 全冇。
+- 閘：`notes/explainer-click-smoke.md`、ADR-0007、`tools/qa/check_explainer_boot.mjs`。

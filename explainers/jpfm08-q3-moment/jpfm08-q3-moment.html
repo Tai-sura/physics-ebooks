@@ -3118,7 +3118,7 @@
       el.qNum.textContent = "⚙";
       if (sb.subMode === "uniform") {
         el.qPrompt.innerHTML =
-          '<b>Sandbox Lab (Uniform beam):</b> Length <b>' + fmt(sb.L) + ' m</b>, pivot <b>' + fmt(sb.xPivot) + ' m</b> from left, left <b>' + sb.W + ' N</b> @ ' + fmt(sb.dW) + ' m, right <i>F</i> = <b>' + (sb.teacherHideW && sb.teacherTestedW === null ? '?' : (phys.activeF2 != null ? phys.activeF2 : sb.F2)) + ' N</b> @ ' + fmt(sb.dF2) + ' m. Beam weight neglected.';
+          '<b>Sandbox Lab (Uniform beam):</b> Length <b>' + fmt(sb.L) + ' m</b>, pivot <b>' + fmt(sb.xPivot) + ' m</b> from left, left <b>' + sb.W + ' N</b> @ ' + fmt(sb.dW) + ' m, right <i>F</i> = <b>' + (sb.teacherHideW && sb.teacherTestedW === null ? '?' : sb.F2) + ' N</b> @ ' + fmt(sb.dF2) + ' m. Beam weight neglected.';
         el.qPromptZh.innerHTML =
           '自訂實驗（均勻樑）：總長 <b>' + fmt(sb.L) + ' m</b>、支點距左端 <b>' + fmt(sb.xPivot) + ' m</b>；左 <b>' + sb.W + ' N</b> @ ' + fmt(sb.dW) + ' m，右 <i>F</i> @ ' + fmt(sb.dF2) + ' m。忽略樑重。';
       } else {
@@ -3840,7 +3840,7 @@
     renderAll();
   }
 
-  el.btnSbUniformel.btnSbUniform.addEventListener("click", function () {
+  el.btnSbUniform.addEventListener("click", function () {
     state.sandbox.subMode = "uniform";
     normalizeSandboxUniform();
     renderAll();

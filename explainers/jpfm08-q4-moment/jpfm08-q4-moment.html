@@ -1233,23 +1233,12 @@
       <span class="brand-badge">S4 JPFM08 · Q4</span>
       <h1 class="brand-title">
         Moment of Force — Plank Equilibrium
-        <span class="brand-zh">力矩平衡互動模擬</span>
+        <span class="brand-zh">力矩平衡 · Sandbox</span>
       </h1>
     </div>
     <div class="topbar-actions">
-      <div class="mode-tabs" role="tablist" aria-label="Learning mode">
-        <button type="button" id="tabExplore" class="on" data-mode="explore">
-          Explore <span class="zh">自由探索</span>
-        </button>
-        <button type="button" id="tabGuided" data-mode="guided">
-          Step-by-Step <span class="zh">分步解題</span>
-        </button>
-        <button type="button" id="tabPractice" data-mode="practice">
-          Variation <span class="zh">變式挑戰</span>
-        </button>
-        <button type="button" id="tabSandbox" data-mode="sandbox">
-          Sandbox <span class="zh">自訂實驗</span>
-        </button>
+      <div class="mode-tabs" role="tablist" aria-label="Sandbox only">
+        <span class="mode-tab on" id="tabSandboxLabel" style="cursor:default">Sandbox <span class="zh">自訂實驗</span></span>
       </div>
       <button type="button" id="btnLang" class="lang-btn on" title="Toggle English / Bilingual">
         EN + 繁中
@@ -1499,135 +1488,9 @@
 
       <!-- Right Column: Mode-Specific Interactive Panels -->
       <div class="col-right">
-        <!-- MODE 1: EXPLORE -->
-        <section class="panel-card" id="panelExplore">
-          <div class="slider-box">
-            <div class="slider-top">
-              <span class="slider-label">Adjust Boy's Weight <i>W</i> <span class="zh">調較男孩重量</span></span>
-              <span class="w-readout" id="wReadout">700 N</span>
-            </div>
-            <input type="range" id="wSlider" min="100" max="1500" step="10" value="700" aria-label="Weight of the boy W in Newtons">
-            <div class="nudge-row">
-              <div class="btn-group">
-                <button type="button" class="btn-nudge" id="btnMinus50">−50 N</button>
-                <button type="button" class="btn-nudge" id="btnPlus50">+50 N</button>
-              </div>
-              <button type="button" class="btn-primary" id="btnSnapBalance">
-                Balance (700 N) <span class="zh">平衡</span>
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <div class="card-title-row" style="margin-bottom:7px;">
-              <span class="card-title">Test Q4 Options <span class="zh">點擊選項即時試錯</span></span>
-            </div>
-            <div class="mcq-grid" id="exploreMcqGrid">
-              <button type="button" class="mcq-opt" data-opt="A" data-val="350"><span class="mcq-letter">A</span> 350 N</button>
-              <button type="button" class="mcq-opt" data-opt="B" data-val="500"><span class="mcq-letter">B</span> 500 N</button>
-              <button type="button" class="mcq-opt" data-opt="C" data-val="700"><span class="mcq-letter">C</span> 700 N</button>
-              <button type="button" class="mcq-opt" data-opt="D" data-val="1400"><span class="mcq-letter">D</span> 1400 N</button>
-            </div>
-          </div>
-
-          <div class="feedback-box info" id="exploreFeedback">
-            Drag the slider or click options <b>A–D</b> to see why only <b>700 N</b> keeps the plank balanced.
-            <span class="zh-block">拖動滑桿或點選 <b>A–D</b>，即時觀察木板如何傾覆，並查看錯因診斷。</span>
-          </div>
-
-          <div class="worked-box hidden" id="exploreWorked">
-            <div>Let <i>W</i> be the weight of the boy.</div>
-            <div>Taking moments about the pivot,</div>
-            <div style="margin-left:14px;"><i>W</i>(0.5) = 100(0.5) + 200(1.5)</div>
-            <div>∴ <i>W</i> = <b><u>700 N</u></b> &nbsp;→&nbsp; The answer is <b><u>C</u></b>.</div>
-            <div class="reason-note zh-block">提示：最後必須把總順時針力矩 350 N m 除以力臂 0.5 m，才得出所需的力 W = 700 N。</div>
-          </div>
-
-          <!-- Concept Deep-Dive Toggles -->
-          <div class="check-card">
-            <div class="card-title">Concept Deep-Dive <span class="zh" style="font-weight:500;color:var(--text-sub);">深化概念開關</span></div>
-            <label class="toggle-row">
-              <input type="checkbox" id="chkReaction">
-              <div>
-                <div class="toggle-title">Show pivot reaction force <i>R</i> <span class="zh">顯示支點反作用力 <i>R</i></span></div>
-                <div class="toggle-desc" id="descReaction">
-                  Shows upward force <i>R</i> at the pivot (1000 N when balanced). Its distance from the pivot is <b>0 m</b>, so its moment is <b>0 N m</b>!
-                  <span class="zh-block">支點對木板有向上支持力 <i>R</i>，但對支點取力矩時力臂為 0 m，因此不產生力矩。</span>
-                </div>
-              </div>
-            </label>
-            <label class="toggle-row">
-              <input type="checkbox" id="chkLightPlank">
-              <div>
-                <div class="toggle-title">Ignore plank weight (Light plank) <span class="zh">切換輕質木板（忽略 100 N）</span></div>
-                <div class="toggle-desc">
-                  Hides the 100 N weight at the plank's centre of gravity. Required <i>W</i> drops from <b>700 N</b> to <b>600 N</b>.
-                  <span class="zh-block">對比「不計木板重」的情況：因少了 100 × 0.5 = 50 N m，平衡所需的 <i>W</i> 變為 600 N。</span>
-                </div>
-              </div>
-            </label>
-          </div>
-        </section>
-
-        <!-- MODE 2: STEP-BY-STEP GUIDED -->
-        <section class="panel-card hidden" id="panelGuided">
-          <div class="step-header">
-            <h2 class="card-title">Scaffolded Problem Solving <span class="zh">分步鷹架解題</span></h2>
-            <span class="step-pill" id="guidedStepPill">Step 1 / 4</span>
-          </div>
-
-          <p class="step-prompt" id="guidedPrompt"></p>
-          <div id="guidedBody"></div>
-          <div class="feedback-box info" id="guidedFeedback"></div>
-
-          <div class="worked-box hidden" id="guidedWorked">
-            <div>Let <i>W</i> be the weight of the boy.</div>
-            <div>Taking moments about the pivot,</div>
-            <div style="margin-left:14px;"><i>W</i>(0.5) = 100(0.5) + 200(1.5)</div>
-            <div>∴ <i>W</i> = <b><u>700 N</u></b> &nbsp;→&nbsp; The answer is <b><u>C</u></b>.</div>
-          </div>
-
-          <div class="step-nav">
-            <button type="button" class="btn-secondary" id="btnGuidedPrev">◀ Prev <span class="zh">上一步</span></button>
-            <button type="button" class="btn-secondary" id="btnGuidedReset">↺ Reset <span class="zh">重設</span></button>
-            <button type="button" class="btn-primary" id="btnGuidedNext">Next <span class="zh">下一步</span> ▶</button>
-          </div>
-        </section>
-
-        <!-- MODE 3: VARIATION PRACTICE -->
-        <section class="panel-card hidden" id="panelPractice">
-          <div class="practice-stats">
-            <span>Variation Challenge <span class="zh">隨機變式挑戰</span></span>
-            <span class="streak-badge" id="streakBadge">Streak 連勝: 0</span>
-          </div>
-
-          <div class="slider-box">
-            <div class="slider-top">
-              <span class="slider-label">Enter your calculated <i>W</i> <span class="zh">輸入計算結果 (N)</span></span>
-            </div>
-            <div class="practice-input-row">
-              <input type="number" class="num-input" id="practiceInput" placeholder="e.g. 700" min="10" max="5000" step="10" aria-label="Enter boy weight in Newtons">
-              <button type="button" class="btn-primary" id="btnTestBalance">
-                Test Balance <span class="zh">測試平衡</span>
-              </button>
-            </div>
-            <div class="practice-actions">
-              <button type="button" class="btn-secondary" id="btnShowPracticeSol">Show Solution <span class="zh">顯示題解</span></button>
-              <button type="button" class="btn-secondary" id="btnNewVariation">New Variation <span class="zh">換新一題</span></button>
-              <button type="button" class="btn-secondary" id="btnBackQ4">Back to Q4 <span class="zh">返回原題</span></button>
-            </div>
-          </div>
-
-          <div class="feedback-box info" id="practiceFeedback">
-            Calculate the required boy's weight <i>W</i> from the diagram above, then press <b>Test Balance</b> to see if the plank stays level!
-            <span class="zh-block">根據上方變式圖中的力與距離計算 <i>W</i>，按「測試平衡」觀察木板是否平穩！</span>
-          </div>
-
-          <div class="worked-box hidden" id="practiceWorked"></div>
-        </section>
-
+        <!-- MODE: SANDBOX LAB ONLY (Explore/Guided/Variation removed) -->
         <!-- MODE 4: SANDBOX LAB -->
-        <section class="panel-card hidden" id="panelSandbox">
+        <section class="panel-card" id="panelSandbox">
           <div class="sandbox-toolbar">
             <div class="seg-toggle" role="group" aria-label="Sandbox physics mode">
               <button type="button" id="btnSbUniform" class="on">Uniform Plank <span class="zh">均勻木板</span></button>
@@ -1802,6 +1665,7 @@
 
   // Default bilingual ON for Hong Kong S4 physics learners
   document.body.classList.add("bilingual");
+  document.body.classList.add("is-sandbox");
 
   // SVG constants
   var PLANK_LEFT_X = 115;
@@ -1823,7 +1687,7 @@
 
   // App state
   var state = {
-    mode: "explore", // 'explore' | 'guided' | 'practice'
+    mode: "sandbox", // sandbox-only slim build
     bilingual: true,
     scenario: cloneScenario(Q4_SCENARIO),
     W: 700,
@@ -2026,10 +1890,10 @@
   // DOM refs
   var el = {
     btnLang: document.getElementById("btnLang"),
-    tabExplore: document.getElementById("tabExplore"),
-    tabGuided: document.getElementById("tabGuided"),
-    tabPractice: document.getElementById("tabPractice"),
-    tabSandbox: document.getElementById("tabSandbox"),
+    tabExplore: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    tabGuided: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    tabPractice: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    tabSandbox: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
     qNum: document.getElementById("qNum"),
     qPrompt: document.getElementById("qPrompt"),
     qPromptZh: document.getElementById("qPromptZh"),
@@ -2127,9 +1991,9 @@
     eqSub: document.getElementById("eqSub"),
 
     // Mode panels
-    panelExplore: document.getElementById("panelExplore"),
-    panelGuided: document.getElementById("panelGuided"),
-    panelPractice: document.getElementById("panelPractice"),
+    panelExplore: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    panelGuided: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    panelPractice: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
     panelSandbox: document.getElementById("panelSandbox"),
 
     // Explore refs
@@ -2139,31 +2003,31 @@
     btnPlus50: document.getElementById("btnPlus50"),
     btnSnapBalance: document.getElementById("btnSnapBalance"),
     exploreMcqGrid: document.getElementById("exploreMcqGrid"),
-    exploreFeedback: document.getElementById("exploreFeedback"),
-    exploreWorked: document.getElementById("exploreWorked"),
+    exploreFeedback: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    exploreWorked: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
     chkReaction: document.getElementById("chkReaction"),
-    chkLightPlank: document.getElementById("chkLightPlank"),
+    chkLightPlank: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
     descReaction: document.getElementById("descReaction"),
 
     // Guided refs
-    guidedStepPill: document.getElementById("guidedStepPill"),
-    guidedPrompt: document.getElementById("guidedPrompt"),
-    guidedBody: document.getElementById("guidedBody"),
-    guidedFeedback: document.getElementById("guidedFeedback"),
-    guidedWorked: document.getElementById("guidedWorked"),
-    btnGuidedPrev: document.getElementById("btnGuidedPrev"),
-    btnGuidedReset: document.getElementById("btnGuidedReset"),
-    btnGuidedNext: document.getElementById("btnGuidedNext"),
+    guidedStepPill: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    guidedPrompt: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    guidedBody: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    guidedFeedback: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    guidedWorked: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    btnGuidedPrev: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    btnGuidedReset: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    btnGuidedNext: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
 
     // Practice refs
     streakBadge: document.getElementById("streakBadge"),
-    practiceInput: document.getElementById("practiceInput"),
-    btnTestBalance: document.getElementById("btnTestBalance"),
+    practiceInput: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    btnTestBalance: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
     btnShowPracticeSol: document.getElementById("btnShowPracticeSol"),
     btnNewVariation: document.getElementById("btnNewVariation"),
     btnBackQ4: document.getElementById("btnBackQ4"),
-    practiceFeedback: document.getElementById("practiceFeedback"),
-    practiceWorked: document.getElementById("practiceWorked"),
+    practiceFeedback: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
+    practiceWorked: { classList: { toggle: function () {}, add: function () {}, remove: function () {} }, addEventListener: function () {}, removeEventListener: function () {}, value: "", innerHTML: "", textContent: "", checked: false, disabled: false, style: {}, focus: function () {}, blur: function () {} },
 
     // Sandbox refs
     btnSbUniform: document.getElementById("btnSbUniform"),
@@ -3025,7 +2889,7 @@
     renderAll();
   }
 
-  function renderSandbox(phys) {
+  function renderSandbox(phys, skipSliderId) {
     var sb = state.sandbox;
     el.btnSbUniform.classList.toggle("on", sb.subMode === "uniform");
     el.btnSbFree.classList.toggle("on", sb.subMode === "free");
@@ -3045,13 +2909,13 @@
     el.chkSbReaction.checked = sb.showReaction;
 
     el.sbSliderW.disabled = sb.autoBalance || sb.teacherHideW;
-    el.sbSliderW.value = sb.W;
+    if (skipSliderId !== 'sbSliderW') el.sbSliderW.value = sb.W;
     el.sbValW.textContent = sb.W + " N" + (sb.autoBalance ? " 🔒" : "");
     el.btnSbSnapW.disabled = !phys.wEqPossible || sb.autoBalance;
 
-    el.sbSliderF1.value = sb.F1;
+    if (skipSliderId !== 'sbSliderF1') el.sbSliderF1.value = sb.F1;
     el.sbValF1.textContent = sb.F1 + " N";
-    el.sbSliderF2.value = sb.F2;
+    if (skipSliderId !== 'sbSliderF2') el.sbSliderF2.value = sb.F2;
     el.sbValF2.textContent = sb.F2 + " N";
 
     el.sbF1DirBadge.classList.remove("acw", "cw", "zero");
@@ -3067,76 +2931,37 @@
     }
 
     if (sb.subMode === "uniform") {
-      el.sbSliderL.value = sb.L;
+      if (skipSliderId !== 'sbSliderL') el.sbSliderL.value = sb.L;
       el.sbValL.textContent = fmt(sb.L) + " m";
 
       el.sbSliderPivot.max = r1(sb.L - 0.2);
-      el.sbSliderPivot.value = sb.xPivot;
+      if (skipSliderId !== 'sbSliderPivot') el.sbSliderPivot.value = sb.xPivot;
       el.sbValPivot.textContent = fmt(sb.xPivot) + " m (C.G. at " + fmt(r2(sb.L / 2)) + " m)";
 
       el.sbSliderDW_u.max = sb.xPivot;
-      el.sbSliderDW_u.value = sb.dW;
+      if (skipSliderId !== 'sbSliderDW_u') el.sbSliderDW_u.value = sb.dW;
       el.sbValDW_u.textContent = fmt(sb.dW) + " m";
 
       el.sbSliderDF2_u.max = r1(sb.L - sb.xPivot);
-      el.sbSliderDF2_u.value = sb.dF2;
+      if (skipSliderId !== 'sbSliderDF2_u') el.sbSliderDF2_u.value = sb.dF2;
       el.sbValDF2_u.textContent = fmt(sb.dF2) + " m";
     } else {
-      el.sbSliderDW_f.value = sb.dW;
+      if (skipSliderId !== 'sbSliderDW_f') el.sbSliderDW_f.value = sb.dW;
       el.sbValDW_f.textContent = fmt(sb.dW) + " m";
 
-      el.sbSliderDF1_f.value = sb.dF1;
+      if (skipSliderId !== 'sbSliderDF1_f') el.sbSliderDF1_f.value = sb.dF1;
       el.sbValDF1_f.textContent = (sb.dF1 > 0 ? "+" : "") + fmt(sb.dF1) + " m";
 
-      el.sbSliderDF2_f.value = sb.dF2;
+      if (skipSliderId !== 'sbSliderDF2_f') el.sbSliderDF2_f.value = sb.dF2;
       el.sbValDF2_f.textContent = fmt(sb.dF2) + " m";
     }
   }
 
-  // Switch Mode
+  // Switch Mode (sandbox-only build: no other modes)
   function switchMode(newMode) {
-    state.mode = newMode;
-    document.body.classList.toggle("is-sandbox", newMode === "sandbox");
-    el.tabExplore.classList.toggle("on", newMode === "explore");
-    el.tabGuided.classList.toggle("on", newMode === "guided");
-    el.tabPractice.classList.toggle("on", newMode === "practice");
-    el.tabSandbox.classList.toggle("on", newMode === "sandbox");
-
-    el.panelExplore.classList.toggle("hidden", newMode !== "explore");
-    el.panelGuided.classList.toggle("hidden", newMode !== "guided");
-    el.panelPractice.classList.toggle("hidden", newMode !== "practice");
-    el.panelSandbox.classList.toggle("hidden", newMode !== "sandbox");
-
-    if (newMode === "explore") {
-      state.scenario = cloneScenario(Q4_SCENARIO);
-      if (state.W <= 0) state.W = 700;
-    } else if (newMode === "guided") {
-      state.scenario = cloneScenario(Q4_SCENARIO);
-      state.lightPlank = false;
-      state.showReaction = false;
-      if (state.guidedStep < 4) {
-        state.W = 700;
-      }
-      renderGuided();
-    } else if (newMode === "practice") {
-      if (state.scenario.isQ4) {
-        state.scenario = generateVariation();
-      }
-      state.practiceSolvedCurrent = false;
-      state.practiceRevealSol = false;
-      state.W = 0;
-      el.practiceInput.value = "";
-      el.practiceWorked.classList.add("hidden");
-      el.practiceFeedback.className = "feedback-box info";
-      el.practiceFeedback.innerHTML =
-        'Calculate the required boy\'s weight <i>W</i> from the diagram above, then press <b>Test Balance</b> to see if the plank stays level!' +
-        '<span class="zh-block">根據上方變式圖中的力與距離計算 <i>W</i>，按「測試平衡」觀察木板是否平穩！</span>';
-    } else if (newMode === "sandbox") {
-      if (state.sandbox.subMode === "uniform") {
-        normalizeSandboxUniform();
-      }
-    }
-
+    state.mode = "sandbox";
+    document.body.classList.add("is-sandbox");
+    if (state.sandbox.subMode === "uniform") normalizeSandboxUniform();
     renderAll();
   }
 
@@ -3146,14 +2971,26 @@
     renderQuestionCard();
     renderSvg(phys);
     renderMetersAndEquation(phys);
-    if (state.mode === "explore") {
-      renderExplore(phys);
-    } else if (state.mode === "guided") {
-      renderGuided();
-    } else if (state.mode === "sandbox") {
-      renderSandbox(phys);
-    }
+    renderSandbox(phys);
     updateTiltTarget(phys);
+  }
+
+  /** Live path while dragging: update diagram/meters without fighting the active range input. */
+  var liveRaf = 0;
+  var liveSkipSliderId = null;
+  function scheduleLive(skipSliderId) {
+    liveSkipSliderId = skipSliderId || null;
+    if (liveRaf) return;
+    liveRaf = requestAnimationFrame(function () {
+      liveRaf = 0;
+      var phys = computePhysics();
+      renderQuestionCard();
+      renderSvg(phys);
+      renderMetersAndEquation(phys);
+      renderSandbox(phys, liveSkipSliderId);
+      updateTiltTarget(phys);
+      liveSkipSliderId = null;
+    });
   }
 
   // Event Wiring
@@ -3164,11 +3001,8 @@
     el.btnLang.textContent = state.bilingual ? "EN + 繁中" : "EN Only";
   });
 
-  [el.tabExplore, el.tabGuided, el.tabPractice, el.tabSandbox].forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      switchMode(btn.getAttribute("data-mode"));
-    });
-  });
+  // Mode tabs removed — sandbox only.
+
 
   el.btnTrap.addEventListener("click", function () {
     state.showTrap = !state.showTrap;
@@ -3491,56 +3325,56 @@
 
   el.sbSliderW.addEventListener("input", function () {
     state.sandbox.W = Number(el.sbSliderW.value);
-    renderAll();
+    scheduleLive('sbSliderW');
   });
 
   el.sbSliderF1.addEventListener("input", function () {
     state.sandbox.F1 = Number(el.sbSliderF1.value);
-    renderAll();
+    scheduleLive('sbSliderF1');
   });
 
   el.sbSliderF2.addEventListener("input", function () {
     state.sandbox.F2 = Number(el.sbSliderF2.value);
-    renderAll();
+    scheduleLive('sbSliderF2');
   });
 
   el.sbSliderL.addEventListener("input", function () {
     state.sandbox.L = Number(el.sbSliderL.value);
     normalizeSandboxUniform();
-    renderAll();
+    scheduleLive('sbSliderL');
   });
 
   el.sbSliderPivot.addEventListener("input", function () {
     state.sandbox.xPivot = Number(el.sbSliderPivot.value);
     normalizeSandboxUniform();
-    renderAll();
+    scheduleLive('sbSliderPivot');
   });
 
   el.sbSliderDW_u.addEventListener("input", function () {
     state.sandbox.dW = Number(el.sbSliderDW_u.value);
     normalizeSandboxUniform();
-    renderAll();
+    scheduleLive('sbSliderDW_u');
   });
 
   el.sbSliderDF2_u.addEventListener("input", function () {
     state.sandbox.dF2 = Number(el.sbSliderDF2_u.value);
     normalizeSandboxUniform();
-    renderAll();
+    scheduleLive('sbSliderDF2_u');
   });
 
   el.sbSliderDW_f.addEventListener("input", function () {
     state.sandbox.dW = Number(el.sbSliderDW_f.value);
-    renderAll();
+    scheduleLive('sbSliderDW_f');
   });
 
   el.sbSliderDF1_f.addEventListener("input", function () {
     state.sandbox.dF1 = Number(el.sbSliderDF1_f.value);
-    renderAll();
+    scheduleLive('sbSliderDF1_f');
   });
 
   el.sbSliderDF2_f.addEventListener("input", function () {
     state.sandbox.dF2 = Number(el.sbSliderDF2_f.value);
-    renderAll();
+    scheduleLive('sbSliderDF2_f');
   });
 
   // Direct horizontal dragging on SVG in Sandbox mode
@@ -3640,8 +3474,26 @@
   el.simSvg.addEventListener("pointercancel", endSvgDrag);
 
   // Initial render
+
+  // Sandbox-only boot: print-default Q4 scenario
+  state.mode = "sandbox";
+  document.body.classList.add("is-sandbox");
+  state.scenario = cloneScenario(Q4_SCENARIO);
+  state.sandbox.subMode = "uniform";
+  state.sandbox.L = Q4_SCENARIO.L;
+  state.sandbox.xPivot = Q4_SCENARIO.d1;
+  state.sandbox.dW = Q4_SCENARIO.d1;
+  state.sandbox.dF1 = Q4_SCENARIO.d2;
+  state.sandbox.dF2 = Q4_SCENARIO.d2 + Q4_SCENARIO.d3;
+  state.sandbox.W = Q4_SCENARIO.W_ans;
+  state.sandbox.F1 = Q4_SCENARIO.Wp;
+  state.sandbox.F2 = Q4_SCENARIO.F2;
+  state.sandbox.teacherHideW = false;
+  state.sandbox.teacherTestedW = null;
+  state.sandbox.autoBalance = false;
+  state.sandbox.showReaction = false;
+  normalizeSandboxUniform();
+  state.W = Q4_SCENARIO.W_ans;
+
   renderAll();
 })();
-</script>
-</body>
-</html>

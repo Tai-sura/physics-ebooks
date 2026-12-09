@@ -298,5 +298,76 @@ window.MOMENT_LAB_PACKS = {
     ],
     trapEn: "Option C swaps P and Q. Taking moments about the mid-point or mixing the 0.3 m end overhang with the weight arm are common traps.",
     trapZh: "選 C 把 P、Q 對調。對中點取矩，或把右端懸臂 0.3 m 誤當杆重力臂，都是常見錯。"
+  },
+  q27: {
+    id: "q27",
+    page: 11,
+    kind: "contactRod",
+    body: "rod-contact",
+    titleEn: "Moment of Force — Rod on Rough Ground (Q27)",
+    titleZh: "力矩平衡互動模擬：斜杆與接觸點",
+    promptEn: "Uniform rod 1.2 m, weight 50 N, rests at angle θ to the ground. Force F at the free end. Find F (and R) for equilibrium — vertical F, then F perpendicular to the rod.",
+    promptZh: "均勻杆長 1.2 m、重 50 N，與地面成 θ。自由端施力 F。求平衡時的 F（與 R）——先鉛直 F，再垂直於杆的 F。",
+    forceUnit: "N",
+    momentUnit: "N m",
+    lengthUnit: "m",
+    answerLetter: null,
+    options: [],
+    // Vertical F: 50(0.6)cosθ = F(1.2)cosθ ⇒ F=25. Perp F: F(1.2)=50(0.6)cosθ.
+    printed: { L: 1.2, W: 50, F: 25, theta: 30, fMode: "vertical" },
+    signsNoteEn: "Moments about the contact point. Vertical forces use horizontal arms (along-rod × cosθ). Perpendicular F uses arm = full rod length L.",
+    signsNoteZh: "對接觸點取矩。鉛直力的力臂是水平距離（沿杆距離 × cosθ）。垂直於杆的 F 力臂為整段杆長 L。",
+    worked: [
+      "(a) About contact: 50(0.6)cos30° = F(1.2)cos30° ⇒ F = 25 N.",
+      "(b) Vertical: R + 25 = 50 ⇒ R = 25 N.",
+      "(c) At 50° the cos cancels the same way ⇒ F = 25 N.",
+      "(d) Perp F: F(1.2) = 50(0.6)cosθ ⇒ 30°: 21.7 N; 50°: 16.1 N."
+    ],
+    workedZh: [
+      "(a) 對接觸點：50(0.6)cos30° = F(1.2)cos30° ⇒ F = 25 N。",
+      "(b) 鉛直：R+25=50 ⇒ R=25 N。",
+      "(c) 50° 時 cos 同樣約去 ⇒ F=25 N。",
+      "(d) 垂直於杆：F(1.2)=50(0.6)cosθ ⇒ 30°：21.7 N；50°：16.1 N。"
+    ],
+    trapEn: "In (a)(c) do not drop only one cos — both arms carry cosθ, so F stays 25 N. In (d) only the weight keeps the cos.",
+    trapZh: "(a)(c) 不要只消一邊的 cos——兩邊都有 cosθ，故 F 仍是 25 N。(d) 只有杆重保留 cos。"
+  },
+  q28: {
+    id: "q28",
+    page: 12,
+    kind: "hingedString",
+    body: "hinged-rod-string",
+    titleEn: "Moment of Force — Hinged Rod & String (Q28)",
+    titleZh: "力矩平衡互動模擬：鉸接杆與繩",
+    promptEn: "Uniform rod PQ (1 m, 1 kg) hinged at P, 5 kg block at Q, string at Q at 30° to the horizontal. Find T, Ty, total gravity force, hinge force.",
+    promptZh: "均勻杆 PQ（1 m、1 kg）鉸於 P，Q 端固定 5 kg，繩於 Q 與水平成 30°。求 T、Ty、總重力、鉸力。",
+    forceUnit: "N",
+    momentUnit: "N m",
+    lengthUnit: "m",
+    answerLetter: null,
+    options: [],
+    // T(0.5)=10(0.5)+50(1)⇒T=110; Ty=55; Fgrav=60; R=95.4 at 3°.
+    printed: { L: 1.0, Wrod: 10, Wblock: 50, T: 110, alpha: 30 },
+    signsNoteEn: "Moments about hinge P. Moment arm of T is L sinα (=0.5 m). Weights act vertically; hinge also has a vertical component because Ty ≠ total weight.",
+    signsNoteZh: "對鉸 P 取矩。T 的力臂是 L sinα（=0.5 m）。重力鉛直；因 Ty ≠ 總重，鉸亦有鉛直分量。",
+    worked: [
+      "(a) x = PQ sin30° = 0.5 m. About P: T(0.5) = 10(0.5)+50(1) ⇒ T = 110 N.",
+      "(b) Ty = 110 sin30° = 55 N.",
+      "(c) Total gravity on rod+block: F = 10+50 = 60 N.",
+      "(d) Hinge must supply the missing vertical force (Ty ≠ 60 N).",
+      "(e) R sinθ + 55 = 60 ⇒ R sinθ = 5; R cosθ = 110 cos30° = 95.2; R = 95.4 N at 3°.",
+      "(f) Draw T 110 N at 30°, 10 N at centre, 50 N at Q, hinge 95.4 N at 3°."
+    ],
+    workedZh: [
+      "(a) x = PQ sin30° = 0.5 m。對 P：T(0.5)=10(0.5)+50(1) ⇒ T=110 N。",
+      "(b) Ty = 110 sin30° = 55 N。",
+      "(c) 杆+塊總重力 F=10+50=60 N。",
+      "(d) 鉸須補上鉛直差（Ty ≠ 60 N）。",
+      "(e) R sinθ+55=60 ⇒ R sinθ=5；R cosθ=110 cos30°=95.2；R=95.4 N、3°。",
+      "(f) 畫：T 110 N@30°、中點 10 N、Q 端 50 N、鉸 95.4 N@3°。"
+    ],
+    trapEn: "Do not take the moment arm of T as the full 1 m — it is L sin30° = 0.5 m. Part (c) asks for total gravity (60 N), not the hinge force.",
+    trapZh: "T 的力臂不是整段 1 m，而是 L sin30°=0.5 m。(c) 問的是總重力 60 N，不是鉸力。"
   }
 };
+

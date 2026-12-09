@@ -905,8 +905,10 @@
       }
       if (state.dsinShown) {
         // Level rod: θ=90° to vertical weights ⇒ d sinθ = d. One clean callout (no generic overlay / no on-rod stack).
-        parts.push('<text x="200" y="300" text-anchor="start" font-size="11" fill="#b45309">T arm = L sinα = ' + fmt(phys.armT) + ' m</text>');
-        parts.push('<text x="200" y="316" text-anchor="start" font-size="11" fill="#0f766e">weights: d sinθ = d (level) · Wrod d=' + fmt(phys.L / 2) + ' · Wblock d=' + fmt(phys.L) + '</text>');
+        // Q28 dsin captions: lift both rows into the clear band between the L dimension line (ticks end y=238)
+        // and the status line (baseline 318) so the three baselines 262 / 282 / 318 are ≥18 px apart.
+        parts.push('<text x="200" y="262" text-anchor="start" font-size="11" fill="#b45309">T arm = L sinα = ' + fmt(phys.armT) + ' m</text>');
+        parts.push('<text x="200" y="282" text-anchor="start" font-size="11" fill="#0f766e">weights: d sinθ = d (level) · Wrod d=' + fmt(phys.L / 2) + ' · Wblock d=' + fmt(phys.L) + '</text>');
       }
       parts.push('<text x="720" y="28" text-anchor="end" font-size="12" fill="#64748b">moments about P</text>');
       if (phys.dir === "BAL") {

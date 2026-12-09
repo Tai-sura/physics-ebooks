@@ -41,7 +41,7 @@ and nothing physics is authored there.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `phy11` | Projectile Motion | S4 | live | 10p / 20 | `q6, q14` | — | 4 | — |
 | `phy06-force2` | Force II | S4 | live | 16p / 35 | `q9, q18, q35` | — | 4 | — |
-| `spem02` | Electric Circuits | S5 | live | 20p / 58 | `q2, q3, q32, q36, q41, q46, q56` (overridden: `q6, q9, q16, q19, q20`) | `q6, q9, q13, q15, q16, q18, q19, q20, q22, q24, q25, q26, q27, q28, q29, q30, q33, q33b, q34, q35, q44, q45, q47, q48, q49, q50, q52, q55` | 9 | — |
+| `spem02` | Electric Circuits | S5 | live | 20p / 58 | `q2, q3, q32, q36, q41` (overridden: `q6, q9, q16, q19, q20, q46, q56`) | `q6, q9, q13, q15, q16, q18, q19, q20, q22, q24, q25, q26, q27, q28, q29, q30, q33, q33b, q34, q35, q44, q45, q46, q47, q48, q49, q50, q52, q55, q56, q57` | 9 | — |
 | `jpfm08` | Moment of force | S4 | live | 16p / 32 | `q1, q2, p1, q26, q30, q32` | `q3, q4, q11` | 7 | — |
 | `spem05` | Magnetic force on current-carrying wires | S5 | draft | 12p / 19 | `q3, q4, q10, q11, q12, q13, q16, q17, q18, q19` | p3 tab | 2 | `commutator` |
 | `jpwm01` | Nature of waves | S4 | live | 17p / 36 | `q22, q26` | p1×2, p4, p8 tabs | 2 | — |
@@ -191,7 +191,7 @@ All embeds opened inside `.embed-modal` must satisfy `tools/qa/check_embed.mjs`:
 | `explainers/jpwm01-p01-longitudinal/jpwm01-p01-longitudinal.html` | `jpwm01` p1 | Tab `[558.3, 465.3]` | Longitudinal wave compression/rarefaction |
 | `explainers/jpwm01-p04-period/jpwm01-p04-period.html` | `jpwm01` p4 | Tab `[546.3, 367.7]` | Period & frequency wave simulation |
 | `explainers/jpwm01-p08-phase/jpwm01-p08-phase.html` | `jpwm01` p8 | Tab `[568, 400]` | Phase difference interactive graph |
-| `explainers/spem02-q6/spem02-q6.html` … `spem02-q55/spem02-q55.html` (28 embeds) | `spem02` p3–p4, p6–p12, p15–p19 | 28 question buttons (`q6..q55`) | Streamlined Sandbox-only `spem02-circuit-lab` (`packs.js` + `packs-net.js` + `render-net.js` + `lab.js`; slow animated current beads + `#btnFlow` ON/OFF, `Hide Ans`, sliders, switches, live compare bars, `is-embed` zero-scroll fit) |
+| `explainers/spem02-q6/spem02-q6.html` … `spem02-q57/spem02-q57.html` (31 embeds) | `spem02` p3–p4, p6–p12, p15–p20 | 31 question buttons (`q6..q57`) | Streamlined Sandbox-only `spem02-circuit-lab` (`packs.js` + `packs-net.js` + `render-net.js` + `lab.js`; slow animated current beads + `#btnFlow` ON/OFF, `Hide Ans`, sliders, switches, live compare bars, `is-embed` zero-scroll fit) |
 
 ## 10. Recent Release & Cache Log
 
@@ -206,7 +206,8 @@ All embeds opened inside `.embed-modal` must satisfy `tools/qa/check_embed.mjs`:
 | `physics-ebooks-v233` | (SPEM02 current anim) | `pre-spem02-current-anim-v233` | Added slow animated current-flow beads (`currPath`) + `⚡ Current: ON/OFF` toggle (`#btnFlow`) across all 10 SPEM02 circuit widgets |
 | `physics-ebooks-v234` | `fe9b25b` | `pre-jpfm08-q28-caption-v234` | Fixed Q28 moment-lab: with Show d sinθ the orange `T arm` / green `weights` caption rows (baselines 300/316) moved up to 262/282 so they no longer overlap the status line (318) |
 | `physics-ebooks-v235` | `bb65f88` | `pre-spem02-q6-20-v235` | Added 5 animated Sandbox circuit widgets (`q6, q9, q16, q19, q20`) with slow current beads + `#btnFlow` toggle in `spem02-circuit-lab`, plus `#app` full-height embed scroll fix |
-| `physics-ebooks-v236` | (SPEM02 Q13–Q35) | `pre-spem02-q13-35-v236` | Added 13 animated Sandbox network circuit widgets (`q13, q15, q18, q22, q24, q25, q26, q27, q28, q33, q33b, q34, q35`) via modular `packs-net.js` + `render-net.js` |
+| `physics-ebooks-v236` | `fe6b808` | `pre-spem02-q13-35-v236` | Added 13 animated Sandbox network circuit widgets (`q13, q15, q18, q22, q24, q25, q26, q27, q28, q33, q33b, q34, q35`) via modular `packs-net.js` + `render-net.js` |
+| `physics-ebooks-v237` | (SPEM02 Q46, Q56, Q57) | `pre-spem02-q46-57-v237` | Added `q46` (movable earth), `q56` (`V = ε − Ir` graph + cell), and `q57` (Fig a/b non-ideal meters) animated widgets + battery label gap polish |
 
 **Live verification of `v206` — 2026-12-07 (HKT), measured on the published site**
 

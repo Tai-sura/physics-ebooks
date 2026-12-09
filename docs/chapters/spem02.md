@@ -222,7 +222,7 @@ layout-engineer widened their regions).
 
 ## Interactive embeds added (2026-12, `CACHE v231`–current)
 
-Shared streamlined Sandbox lab: `explainers/spem02-circuit-lab/` (`lab.css`, `packs.js`, `packs-net.js`, `render-net.js`, `lab.js`), bound via `books/spem02/book.json` `"embeds"` (28 question graphic buttons, no margin tabs, all with slow animated current beads + `#btnFlow` ON/OFF toggle) and indexed in `explainers/index.html`:
+Shared streamlined Sandbox lab: `explainers/spem02-circuit-lab/` (`lab.css`, `packs.js`, `packs-net.js`, `render-net.js`, `lab.js`), bound via `books/spem02/book.json` `"embeds"` (31 question graphic buttons, no margin tabs, all with slow animated current beads + `#btnFlow` ON/OFF toggle) and indexed in `explainers/index.html`:
 
 - `q6` (p3): `explainers/spem02-q6/spem02-q6.html` — piecewise non-ohmic `I–V` curve + live test circuit (`R = V/I` vs `ΔV/ΔI`)
 - `q9` (p4): `explainers/spem02-q9/spem02-q9.html` — cylindrical wire resistivity `ρ` & halving length (`R = 0.6 → 0.3 Ω`, `ρ` constant)
@@ -246,9 +246,12 @@ Shared streamlined Sandbox lab: `explainers/spem02-circuit-lab/` (`lab.css`, `pa
 - `q35` (p12): `explainers/spem02-q35/spem02-q35.html` — bare-wire folding networks `(a) 1.20 Ω` & `(b) 1.00 Ω`
 - `q44` (p15): `explainers/spem02-q44/spem02-q44.html` — uniform resistance wire `PQ` slider + live U-shaped `I(x)` curve
 - `q45` (p15): `explainers/spem02-q45/spem02-q45.html` — 3-ammeter (`A₁, A₂, A₃`) parallel/series trend with baseline markers
+- `q46` (p16): `explainers/spem02-q46/spem02-q46.html` — series potentials with movable earth (`V_+ = +8.4 V, V_B = +2.4 V, V_D = −3.6 V`)
 - `q47` (p16): `explainers/spem02-q47/spem02-q47.html` — earthed circuit potential `V_P` before/after switch `S`
 - `q48` (p16): `explainers/spem02-q48/spem02-q48.html` — earthed circuit potentials `V_P, V_Q` and branch current `I_R2` drop
 - `q49` (p17): `explainers/spem02-q49/spem02-q49.html` — ammeter-voltmeter short connection (`V` across `R`) + long-connection toggle
 - `q50` (p17): `explainers/spem02-q50/spem02-q50.html` — 3-rail short-connection error percentage (`Low R` vs `High R`)
 - `q52` (p18): `explainers/spem02-q52/spem02-q52.html` — 3-rung parallel circuit with internal resistance `r`
 - `q55` (p19): `explainers/spem02-q55/spem02-q55.html` — bypass switch `S` across `3 Ω` + bounded `I_open ∈ (2.0, 3.0) A`
+- `q56` (p19): `explainers/spem02-q56/spem02-q56.html` — `V = ε − Ir` cell + live `V / V` vs `I / mA` graph (`ε = 1.6 V, r = 4 Ω`)
+- `q57` (p20): `explainers/spem02-q57/spem02-q57.html` — Fig a vs Fig b non-ideal meters (`R_A = 0.5 Ω, R_V = 360 Ω, r = 0.156 Ω`)

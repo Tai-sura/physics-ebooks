@@ -1224,6 +1224,13 @@
     },
     {
       "page": 16,
+      "q": "q46",
+      "title": "串聯電勢與移動接地點（q46）",
+      "sub": "Series potentials & earth · Q46",
+      "src": "explainers/spem02-q46/spem02-q46.html"
+    },
+    {
+      "page": 16,
       "q": "q47",
       "title": "接地電路的電勢計算（q47）",
       "sub": "Electric potential · Q47",
@@ -1263,6 +1270,20 @@
       "title": "旁路開關與未知內阻範圍（q55）",
       "sub": "Bypass switch & r bound · Q55",
       "src": "explainers/spem02-q55/spem02-q55.html"
+    },
+    {
+      "page": 19,
+      "q": "q56",
+      "title": "量度電動勢與內阻 V–I 圖線（q56）",
+      "sub": "V = ε − Ir graph & cell · Q56",
+      "src": "explainers/spem02-q56/spem02-q56.html"
+    },
+    {
+      "page": 20,
+      "q": "q57",
+      "title": "非理想電表與電池內阻（q57）",
+      "sub": "R_A, R_V & internal r · Q57",
+      "src": "explainers/spem02-q57/spem02-q57.html"
     }
   ]
 }

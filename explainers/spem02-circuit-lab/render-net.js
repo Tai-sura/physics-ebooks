@@ -862,4 +862,231 @@
              '<div class="eq-sub">Follow bare wires to spot nodes with equal potential (A and B) before simplifying.</div>';
     return { status: status, statusCls: res.modeB ? "warn" : "ok", bars: bars, eq: eq };
   };
+
+  // ------------------------------------------------------------------ q46
+  SOLVERS.q46 = function (p) {
+    var Rtot = p.R1 + p.R2 + p.R3;
+    var I = p.E / Rtot;
+    var raw = { A: 0, B: -I * p.R1, C: -I * (p.R1 + p.R2), D: -p.E };
+    var ref = raw[p.earth || "C"];
+    return {
+      Rtot: Rtot, I: I,
+      VA: raw.A - ref, VB: raw.B - ref, VC: raw.C - ref, VD: raw.D - ref,
+      earth: p.earth || "C"
+    };
+  };
+
+  SVGS.q46 = function (res, p, H) {
+    var s = "";
+    // Exact p16.jpg: Top 12V (+ left, - right); bottom left->right A(dot), 5Ω, B(dot), 2Ω, C(dot+earth), 3Ω, D(dot)
+    s += H.wire(104, 66, 536, 66) + H.wire(104, 66, 104, 218) + H.wire(536, 66, 536, 218) + H.wire(104, 218, 536, 218);
+    s += H.currPath("M 296 66 L 104 66 L 104 218 L 536 218 L 536 66 L 344 66", res.I, 1.5, "#2563eb");
+    var nodes = { A: 104, B: 248, C: 392, D: 536 };
+    s += H.dot(104, 218) + H.dot(248, 218) + H.dot(392, 218) + H.dot(536, 218);
+    s += H.cellH(320, 66, p.E + " V", 2);
+    s += H.resH(176, 218, 62, p.R1 + " Ω", null, "#163a86");
+    s += H.resH(320, 218, 62, p.R2 + " Ω", null, "#0f766e");
+    s += H.resH(464, 218, 62, p.R3 + " Ω", null, "#d97706");
+    // Earth symbol at selected node (keep 0 V label inside canvas even when at A)
+    var ex = nodes[res.earth];
+    if (res.earth === "A") {
+      s += H.wire(ex, 218, ex, 242, "#12703a", 2.2);
+      s += '<line x1="' + (ex - 16) + '" y1="242" x2="' + (ex + 16) + '" y2="242" stroke="#12703a" stroke-width="2.4" />';
+      s += '<line x1="' + (ex - 10) + '" y1="248" x2="' + (ex + 10) + '" y2="248" stroke="#12703a" stroke-width="2.4" />';
+      s += '<line x1="' + (ex - 5) + '" y1="254" x2="' + (ex + 5) + '" y2="254" stroke="#12703a" stroke-width="2.4" />';
+      s += '<text x="' + (ex + 22) + '" y="250" font-family="system-ui,sans-serif" font-size="11.5" font-weight="700" fill="#12703a">0 V (Earth)</text>';
+    } else {
+      s += H.earthEl(ex, 218);
+    }
+    // Printed node labels (A & D below corners, B & C above mid-dots)
+    s += '<text x="90" y="236" text-anchor="end" font-family="Times New Roman,serif" font-size="15" font-style="italic" font-weight="bold" fill="#163a86">A</text>';
+    s += '<text x="248" y="201" text-anchor="middle" font-family="Times New Roman,serif" font-size="15" font-style="italic" font-weight="bold" fill="#111">B</text>';
+    s += '<text x="392" y="201" text-anchor="middle" font-family="Times New Roman,serif" font-size="15" font-style="italic" font-weight="bold" fill="#111">C</text>';
+    s += '<text x="550" y="236" text-anchor="start" font-family="Times New Roman,serif" font-size="15" font-style="italic" font-weight="bold" fill="#b42318">D</text>';
+
+    if (p.showPotentials) {
+      var pill = function (cx, cy, val) {
+        var bg = Math.abs(val) < 0.05 ? "#e3f5e9" : (val > 0 ? "#e3edfc" : "#fde4e1");
+        var bd = Math.abs(val) < 0.05 ? "#1d8a4a" : (val > 0 ? "#2f6fd0" : "#e00000");
+        var fg = Math.abs(val) < 0.05 ? "#12703a" : (val > 0 ? "#163a86" : "#b42318");
+        var txt = (val > 0.05 ? "+" : "") + H.fmtFixed(val, 1) + " V";
+        return '<rect x="' + (cx - 32) + '" y="' + (cy - 12) + '" width="64" height="22" rx="6" fill="' + bg + '" stroke="' + bd + '" />' +
+               '<text x="' + cx + '" y="' + (cy + 3) + '" text-anchor="middle" font-size="11.5" font-weight="800" fill="' + fg + '">' + txt + '</text>';
+      };
+      s += pill(56, 126, res.VA) + pill(248, 146, res.VB) + pill(392, 146, res.VC) + pill(584, 126, res.VD);
+    }
+    if (p.showFlow) {
+      s += H.flowArrow(104, 152, 104, 198, H.fmtFixed(res.I, 2) + " A");
+    }
+    s += '<text x="320" y="320" text-anchor="middle" font-size="12" font-weight="800" fill="#12326e">V_+ = V_A = ' + (res.VA > 0.05 ? "+" : "") + H.fmtFixed(res.VA, 1) + ' V · V_D = ' + H.fmtFixed(res.VD, 1) + ' V · V_A − V_D = ' + p.E + '.0 V</text>';
+    return s;
+  };
+
+  READOUTS.q46 = function (res, p, H) {
+    var status = 'Earth at ' + res.earth + ': V_A = ' + (res.VA > 0.05 ? "+" : "") + H.fmtFixed(res.VA, 1) + ' V · V_B = ' + (res.VB > 0.05 ? "+" : "") + H.fmtFixed(res.VB, 1) + ' V · V_D = ' + H.fmtFixed(res.VD, 1) + ' V';
+    var bars = H.barRow("V_+ / V_A (Positive end)", (Math.max(0, res.VA) / p.E) * 100, (res.VA > 0.05 ? "+" : "") + H.fmtFixed(res.VA, 1) + " V", "blue") +
+               H.barRow("V_B (Above 0 V)", (Math.max(0, res.VB) / p.E) * 100, (res.VB > 0.05 ? "+" : "") + H.fmtFixed(res.VB, 1) + " V", "teal") +
+               H.barRow("|V_D| (Below 0 V)", (Math.abs(res.VD) / p.E) * 100, H.fmtFixed(res.VD, 1) + " V", "red");
+    var eq = '<div><i>I</i> = ' + p.E + ' / (' + p.R1 + ' + ' + p.R2 + ' + ' + p.R3 + ') = <b>' + H.fmtFixed(res.I, 2) + ' A</b> &nbsp;|&nbsp; <i>V</i><sub>D</sub> = <b>' + H.fmtFixed(res.VD, 1) + ' V</b> &nbsp;|&nbsp; <i>V</i><sub>+</sub> = <b>' + (res.VA > 0.05 ? "+" : "") + H.fmtFixed(res.VA, 1) + ' V</b></div>' +
+             '<div class="eq-sub">Moving Earth shifts every point’s potential together while keeping V_A − V_D = ' + p.E + ' V constant.</div>';
+    return { status: status, statusCls: res.earth === "C" ? "ok" : "warn", bars: bars, eq: eq };
+  };
+
+  // ------------------------------------------------------------------ q56
+  SOLVERS.q56 = function (p) {
+    var Isc_mA = (p.E / p.r) * 1000;
+    var ImA = Math.max(0, Math.min(Isc_mA, p.ImA));
+    var IA = ImA / 1000;
+    var V = Math.max(0, p.E - IA * p.r);
+    return { E: p.E, r: p.r, Isc_mA: Isc_mA, ImA: ImA, IA: IA, V: V, Rvar: IA > 0.0005 ? V / IA : Infinity };
+  };
+
+  SVGS.q56 = function (res, p, H) {
+    var s = "";
+    // Left panel (x=14..266): 3-branch measurement circuit matching p19.jpg
+    s += '<rect x="14" y="18" width="252" height="298" rx="10" fill="#fbf8f2" stroke="#e4dccd" />';
+    s += '<text x="140" y="34" text-anchor="middle" font-size="11.5" font-weight="800" fill="#12326e">Test Circuit 實驗電路</text>';
+    s += H.wire(42, 82, 238, 82) + H.wire(42, 82, 42, 252) + H.wire(238, 82, 238, 252);
+    s += H.wire(42, 166, 238, 166) + H.wire(42, 252, 238, 252);
+    if (res.IA > 0.0005) {
+      s += H.currPath("M 127 82 L 42 82 L 42 252 L 238 252 L 238 82 L 153 82", res.IA, 0.25, "#2563eb");
+    }
+    s += H.dot(42, 166) + H.dot(238, 166);
+    s += H.cellH(140, 82, null, 1);
+    s += '<text x="140" y="53" text-anchor="middle" font-family="Times New Roman,serif" font-size="13.5" font-weight="bold" fill="#111">ε = ' + H.fmtFixed(p.E, 1) + ' V, r = ' + H.fmtFixed(p.r, 1) + ' Ω</text>';
+    s += H.meterEl(140, 166, "V", H.fmtFixed(res.V, 2) + " V", "#163a86", "bottom");
+    s += H.varResH(102, 252, 54, null, res.ImA > 1 ? H.fmtFixed(res.Rvar, 1) + " Ω" : "Open", "#d97706");
+    s += H.meterEl(194, 252, "A", Math.round(res.ImA) + " mA", "#0f766e", "bottom");
+    if (p.showFlow && res.IA > 0.0005) {
+      s += H.flowArrow(42, 190, 42, 232, "");
+    }
+
+    // Right panel (x=282..624): V / V vs I / mA graph matching p19.jpg
+    s += '<rect x="282" y="20" width="342" height="296" rx="10" fill="#fff" stroke="#e4dccd" />';
+    var ox = 330, gxMax = 602, oy = 278, gyTop = 48;
+    var sx = function (imA) { return ox + (imA / 450) * (gxMax - ox); };
+    var sy = function (v) { return oy - (v / 1.85) * (oy - gyTop); };
+    // Major grid
+    [100, 200, 300, 400].forEach(function (t) {
+      var x = sx(t).toFixed(1);
+      s += '<line x1="' + x + '" y1="' + gyTop + '" x2="' + x + '" y2="' + oy + '" stroke="#ece4d6" stroke-width="1" />';
+      s += '<text x="' + x + '" y="' + (oy + 15) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#111">' + t + '</text>';
+    });
+    [0.4, 0.8, 1.2, 1.6].forEach(function (v) {
+      var y = sy(v).toFixed(1);
+      s += '<line x1="' + ox + '" y1="' + y + '" x2="' + gxMax + '" y2="' + y + '" stroke="#ece4d6" stroke-width="1" />';
+      s += '<text x="' + (ox - 6) + '" y="' + (Number(y) + 4) + '" text-anchor="end" font-size="11" font-weight="700" fill="#111">' + v.toFixed(1) + '</text>';
+    });
+    s += '<text x="' + (ox - 6) + '" y="' + (oy + 14) + '" text-anchor="end" font-size="11" fill="#3d4757">0</text>';
+    // Axes
+    s += '<line x1="' + ox + '" y1="' + oy + '" x2="612" y2="' + oy + '" stroke="#1c1c1c" stroke-width="2" marker-end="url(#arrFlow)" />';
+    s += '<line x1="' + ox + '" y1="' + oy + '" x2="' + ox + '" y2="36" stroke="#1c1c1c" stroke-width="2" marker-end="url(#arrFlow)" />';
+    s += '<text x="338" y="48" font-family="Times New Roman,serif" font-size="13" font-style="italic" font-weight="bold" fill="#111">V / V</text>';
+    s += '<text x="614" y="268" text-anchor="end" font-family="Times New Roman,serif" font-size="12.5" font-style="italic" font-weight="bold" fill="#111">I / mA</text>';
+    // Extrapolation dashed line (0..min(Isc,450)) & solid measured segment [60..340]
+    var iEndEx = Math.min(res.Isc_mA, 450);
+    var vEndEx = Math.max(0, p.E - (iEndEx / 1000) * p.r);
+    s += '<line x1="' + ox + '" y1="' + sy(p.E).toFixed(1) + '" x2="' + sx(iEndEx).toFixed(1) + '" y2="' + sy(vEndEx).toFixed(1) + '" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5 3" />';
+    var iL = Math.min(60, iEndEx), iR = Math.min(340, iEndEx);
+    if (iR > iL) {
+      s += '<line x1="' + sx(iL).toFixed(1) + '" y1="' + sy(p.E - (iL / 1000) * p.r).toFixed(1) + '" x2="' + sx(iR).toFixed(1) + '" y2="' + sy(p.E - (iR / 1000) * p.r).toFixed(1) + '" stroke="#163a86" stroke-width="2.8" />';
+    }
+    // y-intercept & slope annotations
+    s += '<circle cx="' + ox + '" cy="' + sy(p.E).toFixed(1) + '" r="4" fill="#0f766e" />';
+    s += '<text x="610" y="54" text-anchor="end" font-size="11.5" font-weight="800" fill="#12326e">ε = ' + H.fmtFixed(p.E, 1) + ' V · slope = −' + H.fmtFixed(p.r, 1) + ' Ω</text>';
+    // Active point + crosshair
+    var px = sx(res.ImA), py = sy(res.V);
+    s += '<line x1="' + ox + '" y1="' + py.toFixed(1) + '" x2="' + px.toFixed(1) + '" y2="' + py.toFixed(1) + '" stroke="#d97706" stroke-dasharray="3 2" stroke-width="1.3" />';
+    s += '<line x1="' + px.toFixed(1) + '" y1="' + py.toFixed(1) + '" x2="' + px.toFixed(1) + '" y2="' + oy + '" stroke="#d97706" stroke-dasharray="3 2" stroke-width="1.3" />';
+    s += '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="5.5" fill="#d97706" stroke="#fff" stroke-width="2" />';
+    var lblAnc = res.ImA > 280 ? "end" : "start";
+    var lblX = res.ImA > 280 ? px - 10 : px + 10;
+    s += '<text x="' + lblX.toFixed(1) + '" y="' + Math.max(72, py - 10).toFixed(1) + '" text-anchor="' + lblAnc + '" font-size="11.5" font-weight="800" fill="#b42318" stroke="#fff" stroke-width="3" paint-order="stroke">(' + Math.round(res.ImA) + ' mA, ' + H.fmtFixed(res.V, 2) + ' V)</text>';
+    return s;
+  };
+
+  READOUTS.q56 = function (res, p, H) {
+    var status = 'I = ' + Math.round(res.ImA) + ' mA · V = ' + H.fmtFixed(res.V, 2) + ' V (y-intercept ε = ' + H.fmtFixed(p.E, 1) + ' V)';
+    var bars = H.barRow("Terminal voltage V", (res.V / 2.0) * 100, H.fmtFixed(res.V, 2) + " V", "blue") +
+               H.barRow("Lost volts (Ir)", ((p.E - res.V) / 2.0) * 100, H.fmtFixed(p.E - res.V, 2) + " V", "amber");
+    var eq = '<div><i>V</i> = ε − <i>Ir</i> = ' + H.fmtFixed(p.E, 1) + ' − (' + H.fmtFixed(res.IA, 2) + ')(' + H.fmtFixed(p.r, 1) + ') = <b>' + H.fmtFixed(res.V, 2) + ' V</b></div>' +
+             '<div class="eq-sub">Printed line passes (100 mA, 1.2 V) &amp; (300 mA, 0.4 V) ⇒ ε = 1.6 V, r = 4.0 Ω.</div>';
+    return { status: status, statusCls: res.ImA === 0 ? "warn" : "ok", bars: bars, eq: eq };
+  };
+
+  // ------------------------------------------------------------------ q57
+  SOLVERS.q57 = function (p) {
+    var Req6V = (p.R * p.Rv) / (p.R + p.Rv);
+    if (!p.modeB) {
+      var Rbr = p.R + p.Ra;
+      var Rext = (Rbr * p.Rv) / (Rbr + p.Rv);
+      var Ibatt = p.E / (Rext + p.r);
+      var Vread = Ibatt * Rext;
+      var IA = Vread / Rbr;
+      var IV = Vread / p.Rv;
+      return {
+        modeB: false, Req6V: Req6V, Ibatt: Ibatt, Vread: Vread, IA: IA, I6: IA, IV: IV,
+        V6: IA * p.R, VA: IA * p.Ra, Vr: Ibatt * p.r
+      };
+    }
+    var IbattB = p.E / (Req6V + p.Ra + p.r);
+    var VreadB = IbattB * Req6V;
+    return {
+      modeB: true, Req6V: Req6V, Ibatt: IbattB, Vread: VreadB, IA: IbattB,
+      I6: VreadB / p.R, IV: VreadB / p.Rv, V6: VreadB, VA: IbattB * p.Ra, Vr: IbattB * p.r
+    };
+  };
+
+  SVGS.q57 = function (res, p, H) {
+    var s = "";
+    // Exact p20.jpg: top 24V (+ left, - right); mid branch & bottom V branch (Fig a across 6Ω+A; Fig b across 6Ω only)
+    s += H.wire(108, 62, 532, 62) + H.wire(108, 62, 108, 262) + H.wire(532, 62, 532, 162);
+    s += H.wire(108, 162, 532, 162);
+    var ref57 = Math.max(res.Ibatt, 3.0);
+    s += H.currPath("M 307 62 L 108 62 L 108 162", res.Ibatt, ref57, "#2563eb");
+
+    if (!p.modeB) {
+      s += H.wire(108, 262, 532, 262) + H.wire(532, 162, 532, 262);
+      s += H.currPath("M 108 162 L 532 162", res.IA, ref57, "#0f766e");
+      s += H.currPath("M 108 162 L 108 262 L 532 262 L 532 162", res.IV, ref57, "#d97706");
+      s += H.currPath("M 532 162 L 532 62 L 333 62", res.Ibatt, ref57, "#2563eb");
+      s += H.dot(108, 162) + H.dot(532, 162);
+      s += H.resH(236, 162, 70, p.R + " Ω", "V₆ = " + H.fmtFixed(res.V6, 2) + " V", "#0f766e");
+      s += H.meterEl(412, 162, "A", H.fmtFixed(res.IA, 2) + " A", "#0f766e", "top");
+      s += H.meterEl(320, 262, "V", H.fmtFixed(res.Vread, 1) + " V", "#163a86", "bottom");
+      if (p.showFlow) {
+        s += H.flowArrow(108, 86, 108, 134, H.fmtFixed(res.Ibatt, 2) + " A");
+        s += H.flowArrow(486, 262, 518, 262, "I_V " + H.fmtFixed(res.IV, 2) + "A");
+      }
+      s += '<text x="320" y="324" text-anchor="middle" font-size="12" font-weight="800" fill="#12326e">Fig a: V reads (6 Ω + A) = ' + H.fmtFixed(res.Vread, 1) + ' V ⇒ V_A = ' + H.fmtFixed(res.VA, 2) + ' V ⇒ R_A = ' + H.fmtFixed(p.Ra, 2) + ' Ω</text>';
+    } else {
+      s += H.wire(108, 262, 346, 262) + H.wire(346, 162, 346, 262);
+      s += H.currPath("M 108 162 L 346 162", res.I6, ref57, "#0f766e");
+      s += H.currPath("M 108 162 L 108 262 L 346 262 L 346 162", res.IV, ref57, "#d97706");
+      s += H.currPath("M 346 162 L 532 162 L 532 62 L 333 62", res.IA, ref57, "#2563eb");
+      s += H.dot(108, 162) + H.dot(346, 162);
+      s += H.resH(228, 162, 68, p.R + " Ω", "I₆ = " + H.fmtFixed(res.I6, 2) + " A", "#0f766e");
+      s += H.meterEl(228, 262, "V", H.fmtFixed(res.Vread, 1) + " V", "#163a86", "bottom");
+      s += H.meterEl(444, 162, "A", H.fmtFixed(res.IA, 2) + " A", "#2563eb", "top");
+      if (p.showFlow) {
+        s += H.flowArrow(108, 86, 108, 134, H.fmtFixed(res.Ibatt, 2) + " A");
+        s += H.flowArrow(274, 262, 326, 262, "I_V = " + H.fmtFixed(res.IV, 2) + " A");
+      }
+      s += '<text x="320" y="324" text-anchor="middle" font-size="12" font-weight="800" fill="#12326e">Fig b: I_A = I₆ + I_V = ' + H.fmtFixed(res.IA, 2) + ' A ⇒ R_V = ' + Math.round(p.Rv) + ' Ω, r = ' + H.fmtFixed(p.r, 3) + ' Ω</text>';
+    }
+    s += H.cellH(320, 62, null, 1);
+    s += '<text x="320" y="31" text-anchor="middle" font-family="Times New Roman,serif" font-size="14" font-weight="bold" fill="#111">' + p.E + ' V (r = ' + H.fmtFixed(p.r, 3) + ' Ω)</text>';
+    return s;
+  };
+
+  READOUTS.q57 = function (res, p, H) {
+    var status = (res.modeB ? "Fig b: V = " + H.fmtFixed(res.Vread, 1) + " V · A = " + H.fmtFixed(res.IA, 2) + " A"
+                            : "Fig a: V = " + H.fmtFixed(res.Vread, 1) + " V · A = " + H.fmtFixed(res.IA, 2) + " A");
+    var bars = H.barRow("V_6Ω (6 Ω resistor)", (res.V6 / p.E) * 100, H.fmtFixed(res.V6, 2) + " V", "teal") +
+               H.barRow("V_A (Ammeter drop)", (res.VA / 4) * 100, H.fmtFixed(res.VA, 2) + " V", "amber") +
+               H.barRow("V_r (Battery lost volts)", (res.Vr / 4) * 100, H.fmtFixed(res.Vr, 2) + " V", "blue");
+    var eq = '<div><i>R</i><sub>6∥V</sub> = ' + H.fmtFixed(res.Req6V, 2) + ' Ω &nbsp;|&nbsp; <i>I</i><sub>V</sub> = ' + H.fmtFixed(res.IV, 3) + ' A &nbsp;|&nbsp; <i>V</i><sub>A</sub> = ' + H.fmtFixed(res.VA, 2) + ' V &nbsp;|&nbsp; <i>V</i><sub>r</sub> = ' + H.fmtFixed(res.Vr, 2) + ' V</div>' +
+             '<div class="eq-sub">Printed Q57 answers: (a) 21.6 V, (b) R_A = 0.5 Ω, (c)(ii) R_V = 360 Ω, (iii) r = 0.156 Ω.</div>';
+    return { status: status, statusCls: res.modeB ? "warn" : "ok", bars: bars, eq: eq };
+  };
 })();

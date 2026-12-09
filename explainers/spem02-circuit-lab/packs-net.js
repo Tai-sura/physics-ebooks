@@ -326,5 +326,83 @@ Object.assign(window.CIRCUIT_LAB_PACKS, {
       { id: "pa", activeKey: "modeB", labelEn: "Part (a): 1.20 Ω", labelZh: "圖 (a)", apply: { modeB: false, R: 2 } },
       { id: "pb", activeKey: "modeB", labelEn: "Part (b): 1.00 Ω", labelZh: "圖 (b)", apply: { modeB: true, R: 2 }, warn: true }
     ]
+  },
+
+  q46: {
+    id: "q46",
+    page: 16,
+    titleEn: "Series Potentials & Movable Earth Point",
+    titleZh: "串聯電路各點電勢與接地基準（Q46）",
+    promptEn: "A 12 V battery connects 5 Ω, 2 Ω and 3 Ω resistors in series with C earthed (0 V). Find current I and electric potentials at D, B and the positive terminal (+).",
+    promptZh: "12 V 電池串聯 5 Ω、2 Ω、3 Ω 電阻並將 C 點接地（0 V）。求電流 I 及 D、B 與正極（A）的電勢（可移動接地比較相對電勢）。",
+    answerLetter: "LQ",
+    isLQ: true,
+    defaults: { E: 12, R1: 5, R2: 2, R3: 3, earth: "C", showPotentials: true, showFlow: true },
+    conceptEn: "(a) I = 12 / (5 + 2 + 3) = 1.2 A everywhere. Since C = 0 V: (b) current drops across 3 Ω to D ⇒ V_D = 0 − 1.2×3 = −3.6 V; (c) B is 2 Ω upstream of C ⇒ V_B = 0 + 1.2×2 = +2.4 V; (d) positive terminal A = +2.4 + 1.2×5 = +8.4 V (Notice V_A − V_D always stays 12 V!).",
+    conceptZh: "(a) 總電流 I = 12 / (5+2+3) = 1.2 A。設 C = 0 V：(b) 電流經 3 Ω 降至 D，故 V_D = −3.6 V；(c) B 在 C 上游，V_B = +2.4 V；(d) 正極 A = +8.4 V（不論接哪一點為 0 V，電勢差 V_A − V_D 恆為 12 V）。",
+    sliders: [
+      { key: "E", labelEn: "Battery voltage ε", labelZh: "電池電壓", unit: "V", min: 6, max: 24, step: 2, cls: "", valCls: "" },
+      { key: "R3", labelEn: "Right resistor (C–D)", labelZh: "右側電阻 C–D", unit: "Ω", min: 1, max: 6, step: 1, cls: "amber-range", valCls: "amber" }
+    ],
+    presets: [
+      { id: "ec", activeKey: "earth", labelEn: "Earth at C (Printed: −3.6 V)", labelZh: "原圖接 C", apply: { earth: "C" } },
+      { id: "ed", activeKey: "earth", labelEn: "Move Earth → D", labelZh: "改接 D 點", apply: { earth: "D" }, warn: true },
+      { id: "eb", activeKey: "earth", labelEn: "Move Earth → B", labelZh: "改接 B 點", apply: { earth: "B" } },
+      { id: "ea", activeKey: "earth", labelEn: "Move Earth → A (+)", labelZh: "改接 A 點", apply: { earth: "A" } }
+    ]
+  },
+
+  q56: {
+    id: "q56",
+    page: 19,
+    titleEn: "Measuring e.m.f. ε & Internal Resistance r (V–I Graph)",
+    titleZh: "量度電動勢 ε 與內阻 r 實驗及 V–I 圖線（Q56）",
+    promptEn: "A dry cell of e.m.f. ε and internal resistance r drives a variable resistor. Deduce ε (y-intercept) and r (−slope) from V = ε − Ir.",
+    promptZh: "利用可變電阻改變電流 I，以 V = ε − Ir 圖線的 y 軸截距（1.6 V）及負斜率（4 Ω）推算電池電動勢 ε 與內阻 r。",
+    answerLetter: "LQ",
+    isLQ: true,
+    defaults: { E: 1.6, r: 4.0, ImA: 200, showFlow: true },
+    conceptEn: "(a) By energy conservation, V = ε − Ir (a straight line with y-intercept = ε and slope = −r). (b) Extrapolating the printed line through (100 mA, 1.2 V) and (300 mA, 0.4 V) gives ε = 1.6 V and r = (1.6 − 0.4) / 0.300 = 4.0 Ω!",
+    conceptZh: "(a) 由端電壓公式 V = ε − Ir，V–I 圖線為直線，y 截距即電動勢 ε、斜率為 −r。(b) 延伸圖線經過 (100 mA, 1.2 V) 與 (300 mA, 0.4 V)，讀得 ε = 1.6 V，而 r = (1.6 − 0.4) / 0.300 = 4.0 Ω。",
+    sliders: [
+      { key: "ImA", labelEn: "Circuit current I", labelZh: "電路電流 I", unit: "mA", min: 0, max: 400, step: 10, cls: "amber-range", valCls: "amber" },
+      { key: "E", labelEn: "Cell e.m.f. ε", labelZh: "電池電動勢 ε", unit: "V", min: 1.0, max: 2.0, step: 0.2, cls: "", valCls: "" },
+      { key: "r", labelEn: "Internal resistance r", labelZh: "內阻 r", unit: "Ω", min: 1.0, max: 6.0, step: 0.5, cls: "teal-range", valCls: "teal" }
+    ],
+    presets: [
+      { id: "i0", labelEn: "I = 0 mA (V = ε = 1.6 V)", labelZh: "斷路截距", apply: { E: 1.6, r: 4.0, ImA: 0 } },
+      { id: "i100", labelEn: "(100 mA, 1.20 V)", apply: { E: 1.6, r: 4.0, ImA: 100 } },
+      { id: "i200", labelEn: "(200 mA, 0.80 V)", apply: { E: 1.6, r: 4.0, ImA: 200 }, warn: true },
+      { id: "i300", labelEn: "(300 mA, 0.40 V)", apply: { E: 1.6, r: 4.0, ImA: 300 } }
+    ]
+  },
+
+  q57: {
+    id: "q57",
+    page: 20,
+    titleEn: "Non-Ideal Meters R_A, R_V & Battery Internal r",
+    titleZh: "非理想電表內阻 R_A、R_V 與電池內阻 r（Q57）",
+    promptEn: "In Fig a (24 V battery), V = 23.4 V and A = 3.6 A. Reconnected as Fig b, V = 21.6 V and A = 3.66 A. Find R_A, R_V and battery internal resistance r.",
+    promptZh: "圖 a 中電壓表與安培計分別讀出 23.4 V 與 3.6 A；改接為圖 b 後變為 21.6 V 與 3.66 A。切換比較兩圖分流，求出 R_A = 0.5 Ω、R_V = 360 Ω 及電池內阻 r = 0.156 Ω。",
+    answerLetter: "LQ",
+    isLQ: true,
+    modeConfig: {
+      key: "modeB",
+      btnOff: 'Fig a: V across 6 Ω + A <span class="zh">圖 a（長接）</span>',
+      btnOn: 'Fig b: V across 6 Ω only <span class="zh">圖 b（短接）</span>',
+      chkLabel: 'Reconnect as Fig b (Voltmeter across 6 Ω only) <span class="zh">改接為圖 b（電壓表只跨接 6 Ω 電阻）</span>'
+    },
+    defaults: { modeB: false, E: 24, R: 6, Ra: 0.5, Rv: 360, r: 0.156, showFlow: true },
+    conceptEn: "(a–b) In Fig a, V_6 = 3.6×6 = 21.6 V, so V_A = 23.4 − 21.6 = 1.8 V ⇒ R_A = 0.5 Ω. (c) In Fig b, I_6 = 21.6/6 = 3.60 A so voltmeter leaks I_V = 3.66 − 3.60 = 0.06 A ⇒ R_V = 21.6/0.06 = 360 Ω. Lost volts in cell V_r = 24 − 21.6 − 3.66(0.5) = 0.57 V ⇒ r = 0.57/3.66 = 0.156 Ω!",
+    conceptZh: "(a–b) 圖 a 中 6 Ω 分壓 21.6 V，安培計分壓 23.4 − 21.6 = 1.8 V，故 R_A = 1.8/3.6 = 0.5 Ω。(c) 圖 b 中安培計總電流 3.66 A 減去 6 Ω 電流 3.60 A，得電壓表分流 I_V = 0.06 A，故 R_V = 21.6/0.06 = 360 Ω；電池內阻壓降 0.57 V ⇒ r = 0.57/3.66 = 0.156 Ω。",
+    sliders: [
+      { key: "Ra", labelEn: "Ammeter R_A", labelZh: "安培計內阻 R_A", unit: "Ω", min: 0, max: 2.0, step: 0.1, cls: "teal-range", valCls: "teal" },
+      { key: "Rv", labelEn: "Voltmeter R_V", labelZh: "電壓表內阻 R_V", unit: "Ω", min: 60, max: 1000, step: 30, cls: "amber-range", valCls: "amber" },
+      { key: "r", labelEn: "Battery internal r", labelZh: "電池內阻 r", unit: "Ω", min: 0, max: 1.0, step: 0.004, cls: "", valCls: "" }
+    ],
+    presets: [
+      { id: "figa", activeKey: "modeB", labelEn: "Fig a: 23.4 V, 3.60 A", labelZh: "圖 a", apply: { modeB: false, E: 24, R: 6, Ra: 0.5, Rv: 360, r: 0.156 } },
+      { id: "figb", activeKey: "modeB", labelEn: "Fig b: 21.6 V, 3.66 A", labelZh: "圖 b", apply: { modeB: true, E: 24, R: 6, Ra: 0.5, Rv: 360, r: 0.156 }, warn: true }
+    ]
   }
 });

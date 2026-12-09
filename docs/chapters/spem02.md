@@ -220,10 +220,15 @@ Both answers are complete and correct; only the boxes are too small. Chief is fi
 `check_book spem02 --shots` after the fixes: **0 FAIL, 0 WARN** (q48 and q51 became clean once
 layout-engineer widened their regions).
 
-## Interactive embeds added (2026-12, `CACHE v231`)
+## Interactive embeds added (2026-12, `CACHE v231`–current)
 
-Shared streamlined Sandbox lab: `explainers/spem02-circuit-lab/` (`lab.css`, `packs.js`, `lab.js`), bound via `books/spem02/book.json` `"embeds"` (question graphic buttons, no margin tabs) and indexed in `explainers/index.html`:
+Shared streamlined Sandbox lab: `explainers/spem02-circuit-lab/` (`lab.css`, `packs.js`, `lab.js`), bound via `books/spem02/book.json` `"embeds"` (question graphic buttons, no margin tabs, all with slow animated current beads + `#btnFlow` ON/OFF toggle) and indexed in `explainers/index.html`:
 
+- `q6` (p3): `explainers/spem02-q6/spem02-q6.html` — piecewise non-ohmic `I–V` curve + live test circuit (`R = V/I` vs `ΔV/ΔI`)
+- `q9` (p4): `explainers/spem02-q9/spem02-q9.html` — cylindrical wire resistivity `ρ` & halving length (`R = 0.6 → 0.3 Ω`, `ρ` constant)
+- `q16` (p7): `explainers/spem02-q16/spem02-q16.html` — `3 Ω` & `6 Ω` Series (Fig a) vs Parallel (Fig b) toggle across `9 V`
+- `q19` (p8): `explainers/spem02-q19/spem02-q19.html` — 4-resistor `R₁–R₄` network with clickable switch `S` & `V_AC = 12 V`
+- `q20` (p9): `explainers/spem02-q20/spem02-q20.html` — series `X, Y, Z` (`1 : 2 : 3`) equal current `1 : 1 : 1` & voltage divider `1 : 2 : 3`
 - `q29` (p11): `explainers/spem02-q29/spem02-q29.html` — variable resistor short-circuiting bulb (`R_var = 0 Ω`)
 - `q30` (p11): `explainers/spem02-q30/spem02-q30.html` — voltmeter across series resistors with shorting switch `S`
 - `q44` (p15): `explainers/spem02-q44/spem02-q44.html` — uniform resistance wire `PQ` slider + live U-shaped `I(x)` curve

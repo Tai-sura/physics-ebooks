@@ -2,7 +2,73 @@
   "use strict";
 
   /* Pure physics solver — also exposed on window for automated Node QA. */
+  var RHO_Q9 = (0.6 * Math.PI * 0.0005 * 0.0005) / 0.7;
+
   function solveCircuit(qId, p) {
+    if (qId === "q6") {
+      var I6 = Math.max(0, Math.min(7, p.I));
+      if (I6 <= 3) {
+        return {
+          I: I6, V: 4 * I6, R: 4, dVdI: 4, ohmic: true,
+          R_at3: 4, R_at5: 2.6, R_at7: 2.0
+        };
+      }
+      var V6 = 12 + (I6 - 3) * 0.5;
+      return {
+        I: I6, V: V6, R: V6 / I6, dVdI: 0.5, ohmic: false,
+        R_at3: 4, R_at5: 2.6, R_at7: 2.0
+      };
+    }
+
+    if (qId === "q9") {
+      var l_m = p.l / 100;
+      var r_m = (p.d / 2) / 1000;
+      var A9 = Math.PI * r_m * r_m;
+      var R9 = (RHO_Q9 * l_m) / A9;
+      var I9 = p.E / R9;
+      return { l_m: l_m, r_m: r_m, A: A9, rho: RHO_Q9, R: R9, I: I9 };
+    }
+
+    if (qId === "q16") {
+      if (!p.parallel) {
+        var Req16s = p.R1 + p.R2;
+        var Itot16s = p.E / Req16s;
+        return {
+          parallel: false, Req: Req16s, Itot: Itot16s,
+          I1: Itot16s, I2: Itot16s, V1: Itot16s * p.R1, V2: Itot16s * p.R2
+        };
+      }
+      var Req16p = (p.R1 * p.R2) / (p.R1 + p.R2);
+      var I1_16 = p.E / p.R1;
+      var I2_16 = p.E / p.R2;
+      return {
+        parallel: true, Req: Req16p, Itot: I1_16 + I2_16,
+        I1: I1_16, I2: I2_16, V1: p.E, V2: p.E
+      };
+    }
+
+    if (qId === "q19") {
+      var Rpar19 = p.closed ? p.R / 3 : p.R / 2;
+      var Rad19 = p.R + Rpar19;
+      var Itot19 = p.E / Rad19;
+      var VR1_19 = Itot19 * p.R;
+      var Vpar19 = p.E - VR1_19;
+      return {
+        Rpar: Rpar19, Rad: Rad19, Itot: Itot19, VR1: VR1_19, Vpar: Vpar19,
+        I2: p.closed ? Vpar19 / p.R : 0, I3: Vpar19 / p.R, I4: Vpar19 / p.R,
+        VAC: p.E, closed: !!p.closed
+      };
+    }
+
+    if (qId === "q20") {
+      var Rtot20 = p.Rx + p.Ry + p.Rz;
+      var I20 = p.E / Rtot20;
+      return {
+        Rtot: Rtot20, I: I20,
+        Vx: I20 * p.Rx, Vy: I20 * p.Ry, Vz: I20 * p.Rz
+      };
+    }
+
     if (qId === "q29") {
       var Rpar = p.Rv <= 0.0001 ? 0 : (p.Rb * p.Rv) / (p.Rb + p.Rv);
       var Itot = p.E / (p.Rs + Rpar);
@@ -237,6 +303,9 @@
     if (pack.hasConnToggle) {
       toolsHtml += '<button type="button" class="tool-chip" id="btnConn">Compare V across R+A <span class="zh">對照長接法</span></button>';
     }
+    if (pack.hasParallelToggle) {
+      toolsHtml += '<button type="button" class="tool-chip" id="btnMode">Mode: Series <span class="zh">串聯</span></button>';
+    }
     el.stageTools.innerHTML = toolsHtml;
 
     // Presets
@@ -266,6 +335,9 @@
     }
     if (pack.hasConnToggle) {
       chkHtml += '<label class="toggle-row"><input type="checkbox" id="chkConn"><div><div class="toggle-title">Connect voltmeter across R + A (Comparison) <span class="zh">切換對照組：電壓表跨接 R 與 A</span></div></div></label>';
+    }
+    if (pack.hasParallelToggle) {
+      chkHtml += '<label class="toggle-row"><input type="checkbox" id="chkParallel"><div><div class="toggle-title">Connect in parallel (Fig b) <span class="zh">切換至並聯電路（圖 b）</span></div></div></label>';
     }
     el.checkGroup.innerHTML = chkHtml;
     el.checkGroup.classList.toggle("hidden", !chkHtml);
@@ -302,6 +374,27 @@
     return s;
   }
 
+  // Vertical cell/battery with + on TOP (long thin) and - on BOTTOM (short thick)
+  function cellV(cx, cy, label, cells) {
+    var count = cells || 2;
+    var gap = 11;
+    var startY = cy - ((count - 1) * gap) / 2;
+    var s = '<rect x="' + (cx - 18) + '" y="' + (cy - count * 8 - 4) + '" width="36" height="' + (count * 16 + 8) + '" fill="#fbf8f2" />';
+    for (var i = 0; i < count; i++) {
+      var y = startY + i * gap;
+      s += '<line x1="' + (cx - 16) + '" y1="' + (y - 3) + '" x2="' + (cx + 16) + '" y2="' + (y - 3) + '" stroke="#1c1c1c" stroke-width="2" />';
+      s += '<line x1="' + (cx - 8) + '" y1="' + (y + 4) + '" x2="' + (cx + 8) + '" y2="' + (y + 4) + '" stroke="#1c1c1c" stroke-width="4" />';
+    }
+    s += wire(cx, cy - count * 8 - 8, cx, startY - 3);
+    s += wire(cx, startY + (count - 1) * gap + 4, cx, cy + count * 8 + 8);
+    s += '<text x="' + (cx + 18) + '" y="' + (startY - 6) + '" font-size="12" font-weight="700" fill="#163a86">+</text>';
+    s += '<text x="' + (cx + 18) + '" y="' + (startY + (count - 1) * gap + 11) + '" font-size="13" font-weight="700" fill="#5c6570">−</text>';
+    if (label) {
+      s += '<text x="' + (cx - 22) + '" y="' + (cy + 5) + '" text-anchor="end" font-family="Times New Roman,serif" font-size="14" font-weight="bold" fill="#111">' + label + '</text>';
+    }
+    return s;
+  }
+
   function resH(cx, cy, w, label, sublabel, strokeCol) {
     var hw = (w || 74) / 2;
     var col = strokeCol || "#1c1c1c";
@@ -315,12 +408,14 @@
     return s;
   }
 
-  function resV(cx, cy, h, label, strokeCol) {
+  function resV(cx, cy, h, label, strokeCol, labelLeft) {
     var hh = (h || 70) / 2;
     var col = strokeCol || "#1c1c1c";
     var s = '<rect x="' + (cx - 12) + '" y="' + (cy - hh) + '" width="24" height="' + (hh * 2) + '" rx="2" fill="#fffdf9" stroke="' + col + '" stroke-width="2.2" />';
     if (label) {
-      s += '<text x="' + (cx + 18) + '" y="' + (cy + 5) + '" font-family="Times New Roman,serif" font-size="14.5" font-weight="bold" fill="#111">' + label + '</text>';
+      var lx = labelLeft ? (cx - 18) : (cx + 18);
+      var anch = labelLeft ? ' text-anchor="end"' : '';
+      s += '<text x="' + lx + '" y="' + (cy + 5) + '"' + anch + ' font-family="Times New Roman,serif" font-size="14.5" font-weight="bold" fill="#111">' + label + '</text>';
     }
     return s;
   }
@@ -442,7 +537,196 @@
     var p = state.params;
     var s = svgDefs();
 
-    if (qId === "q29") {
+    if (qId === "q6") {
+      // Left: p03.jpg I-V piecewise graph; Right: live mini test circuit with animated current
+      var ox = 56, oy = 278, gxMax = 330, gyTop = 44;
+      var sx6 = function (v) { return ox + (v / 15) * (gxMax - ox); };
+      var sy6 = function (iVal) { return oy - (iVal / 8) * (oy - gyTop); };
+      var p12x = sx6(12), p12y = sy6(3), p14x = sx6(14), p14y = sy6(7);
+      var ptX = sx6(res.V), ptY = sy6(res.I);
+      s += '<rect x="18" y="20" width="360" height="296" rx="10" fill="#fff" stroke="#e4dccd" />';
+      // Axes
+      s += '<line x1="' + ox + '" y1="' + oy + '" x2="342" y2="' + oy + '" stroke="#1c1c1c" stroke-width="2" marker-end="url(#arrFlow)" />';
+      s += '<line x1="' + ox + '" y1="' + oy + '" x2="' + ox + '" y2="34" stroke="#1c1c1c" stroke-width="2" marker-end="url(#arrFlow)" />';
+      s += '<text x="372" y="' + (oy + 5) + '" text-anchor="end" font-family="Times New Roman,serif" font-size="13.5" font-style="italic" font-weight="bold" fill="#111">V / V</text>';
+      s += '<text x="' + (ox - 10) + '" y="42" text-anchor="end" font-family="Times New Roman,serif" font-size="13.5" font-style="italic" font-weight="bold" fill="#111">I / A</text>';
+      s += '<text x="' + (ox - 8) + '" y="' + (oy + 14) + '" text-anchor="end" font-size="12" fill="#3d4757">0</text>';
+      // Printed dashed guides for (12, 3) and (14, 7)
+      s += '<line x1="' + ox + '" y1="' + p12y.toFixed(1) + '" x2="' + p12x.toFixed(1) + '" y2="' + p12y.toFixed(1) + '" stroke="#9ca3af" stroke-dasharray="4 3" />';
+      s += '<line x1="' + p12x.toFixed(1) + '" y1="' + p12y.toFixed(1) + '" x2="' + p12x.toFixed(1) + '" y2="' + oy + '" stroke="#9ca3af" stroke-dasharray="4 3" />';
+      s += '<line x1="' + ox + '" y1="' + p14y.toFixed(1) + '" x2="' + p14x.toFixed(1) + '" y2="' + p14y.toFixed(1) + '" stroke="#9ca3af" stroke-dasharray="4 3" />';
+      s += '<line x1="' + p14x.toFixed(1) + '" y1="' + p14y.toFixed(1) + '" x2="' + p14x.toFixed(1) + '" y2="' + oy + '" stroke="#9ca3af" stroke-dasharray="4 3" />';
+      s += '<text x="' + (ox - 8) + '" y="' + (p12y + 4).toFixed(1) + '" text-anchor="end" font-size="12" font-weight="700" fill="#111">3</text>';
+      s += '<text x="' + (ox - 8) + '" y="' + (p14y + 4).toFixed(1) + '" text-anchor="end" font-size="12" font-weight="700" fill="#111">7</text>';
+      s += '<text x="' + p12x.toFixed(1) + '" y="' + (oy + 16) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#111">12</text>';
+      s += '<text x="' + p14x.toFixed(1) + '" y="' + (oy + 16) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#111">14</text>';
+      // Curve + Chord R = V/I
+      s += '<polyline fill="none" stroke="#163a86" stroke-width="2.8" points="' + ox + ',' + oy + ' ' + p12x.toFixed(1) + ',' + p12y.toFixed(1) + ' ' + p14x.toFixed(1) + ',' + p14y.toFixed(1) + '" />';
+      if (res.I > 3) {
+        s += '<line x1="' + p12x.toFixed(1) + '" y1="' + p12y.toFixed(1) + '" x2="' + p14x.toFixed(1) + '" y2="' + p14y.toFixed(1) + '" stroke="#d97706" stroke-width="3.2" />';
+      }
+      if (res.I > 0.05) {
+        s += '<line x1="' + ox + '" y1="' + oy + '" x2="' + ptX.toFixed(1) + '" y2="' + ptY.toFixed(1) + '" stroke="#0f766e" stroke-width="2" stroke-dasharray="5 3" />';
+        s += '<line x1="' + ox + '" y1="' + ptY.toFixed(1) + '" x2="' + ptX.toFixed(1) + '" y2="' + ptY.toFixed(1) + '" stroke="#d97706" stroke-width="1.3" stroke-dasharray="2 2" />';
+        s += '<line x1="' + ptX.toFixed(1) + '" y1="' + ptY.toFixed(1) + '" x2="' + ptX.toFixed(1) + '" y2="' + oy + '" stroke="#d97706" stroke-width="1.3" stroke-dasharray="2 2" />';
+        s += '<rect x="134" y="246" width="128" height="22" rx="6" fill="#e6f6f4" stroke="#0f766e" stroke-width="1.4" />';
+        s += '<text x="198" y="261" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f766e">R = V/I = ' + fmtFixed(res.R, 2) + ' Ω</text>';
+      }
+      s += '<circle cx="' + ptX.toFixed(1) + '" cy="' + ptY.toFixed(1) + '" r="5.5" fill="#d97706" stroke="#fff" stroke-width="2" />';
+      var lblPtX = res.V > 10.5 ? ptX - 10 : ptX + 10;
+      var lblAnch = res.V > 10.5 ? "end" : "start";
+      s += '<text x="' + lblPtX.toFixed(1) + '" y="' + Math.max(58, ptY - 10).toFixed(1) + '" text-anchor="' + lblAnch + '" font-size="11.5" font-weight="800" fill="#b42318" stroke="#fff" stroke-width="3" paint-order="stroke">(' + fmtFixed(res.V, 1) + ' V, ' + fmtFixed(res.I, 2) + ' A)</text>';
+
+      // Right: Live Mini Test Circuit
+      s += '<rect x="394" y="20" width="228" height="296" rx="10" fill="#fbf8f2" stroke="#e4dccd" />';
+      s += '<text x="508" y="40" text-anchor="middle" font-size="12" font-weight="800" fill="#12326e">Test Circuit 實驗電路</text>';
+      s += wire(424, 90, 592, 90);
+      s += wire(424, 90, 424, 212);
+      s += wire(592, 90, 592, 212);
+      s += wire(424, 212, 592, 212);
+      s += wire(444, 212, 444, 276);
+      s += wire(572, 212, 572, 276);
+      s += wire(444, 276, 572, 276);
+      s += currPath("M 495 90 L 424 90 L 424 212 L 592 212 L 592 90 L 521 90", res.I, 3.5, "#2563eb");
+      s += dot(444, 212) + dot(572, 212);
+      s += cellH(508, 90, fmtFixed(res.V, 1) + " V", 1);
+      s += meterEl(424, 152, "A", fmtFixed(res.I, 2) + " A", "#163a86", "right");
+      s += resH(508, 212, 68, "Conductor", fmtFixed(res.R, 2) + " Ω", "#d97706");
+      s += meterEl(508, 276, "V", fmtFixed(res.V, 1) + " V", "#0f766e", "bottom");
+      if (p.showFlow && res.I > 0.05) {
+        s += flowArrow(592, 175, 592, 125, "");
+      }
+    } else if (qId === "q9") {
+      // Cylindrical uniform wire connected in test loop; l & d deform wire visually
+      var lenPx = 110 + ((p.l - 20) / 80) * 165;
+      var radPx = 7 + ((p.d - 0.5) / 1.5) * 12;
+      var wx1 = 320 - lenPx / 2, wx2 = 320 + lenPx / 2;
+      s += wire(95, 68, 545, 68);
+      s += wire(95, 68, 95, 224);
+      s += wire(545, 68, 545, 224);
+      s += wire(95, 224, wx1, 224);
+      s += wire(wx2, 224, 545, 224);
+      // Metal wire cylinder body
+      s += '<rect x="' + wx1.toFixed(1) + '" y="' + (224 - radPx).toFixed(1) + '" width="' + lenPx.toFixed(1) + '" height="' + (radPx * 2).toFixed(1) + '" rx="' + Math.min(8, radPx * 0.45).toFixed(1) + '" fill="#f5deb3" stroke="#9a5b00" stroke-width="2" />';
+      // Animated current path drawn over loop & right through the metal cylinder
+      s += currPath("M 307 68 L 95 68 L 95 224 L 545 224 L 545 68 L 333 68", res.I, 2.0, "#2563eb");
+      s += cellH(320, 68, fmtFixed(p.E, 1) + " V", 1);
+      s += meterEl(95, 146, "A", fmtFixed(res.I, 2) + " A", "#163a86", "right");
+      // Diameter & Length callouts
+      s += '<line x1="' + wx1.toFixed(1) + '" y1="184" x2="' + wx2.toFixed(1) + '" y2="184" stroke="#9a5b00" stroke-width="1.8" marker-start="url(#arrAmber)" marker-end="url(#arrAmber)" />';
+      s += '<text x="320" y="176" text-anchor="middle" font-size="12.5" font-weight="800" fill="#9a5b00" stroke="#fbf8f2" stroke-width="3" paint-order="stroke">l = ' + p.l + ' cm · R = ' + fmtFixed(res.R, 2) + ' Ω</text>';
+      s += '<text x="320" y="' + (224 + radPx + 20).toFixed(1) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e">Diameter d = ' + fmtFixed(p.d, 1) + ' mm (A = ' + (res.A * 1e6).toFixed(2) + ' mm²)</text>';
+      s += '<rect x="195" y="286" width="250" height="28" rx="8" fill="#e3edfc" stroke="#2f6fd0" />';
+      s += '<text x="320" y="305" text-anchor="middle" font-size="12.5" font-weight="800" fill="#163a86">ρ = 6.73 × 10⁻⁷ Ω m (Material constant)</text>';
+      if (p.showFlow) {
+        s += flowArrow(545, 185, 545, 115, fmtFixed(res.I, 2) + " A");
+      }
+    } else if (qId === "q16") {
+      if (!p.parallel) {
+        // Fig a: Series loop matching p07.jpg
+        s += wire(115, 68, 525, 68);
+        s += wire(115, 68, 115, 248);
+        s += wire(525, 68, 525, 248);
+        s += wire(115, 248, 525, 248);
+        s += currPath("M 296 68 L 115 68 L 115 248 L 525 248 L 525 68 L 344 68", res.Itot, 2.0, "#2563eb");
+        s += cellH(320, 68, p.E + " V", 2);
+        s += resH(235, 248, 76, null, p.R1 + " Ω (" + fmtFixed(res.V1, 1) + " V)", "#0f766e");
+        s += resH(405, 248, 76, null, p.R2 + " Ω (" + fmtFixed(res.V2, 1) + " V)", "#d97706");
+        if (p.showFlow) {
+          s += flowArrow(115, 125, 115, 190, fmtFixed(res.Itot, 2) + " A");
+        }
+        s += '<text x="320" y="316" text-anchor="middle" font-family="Times New Roman,serif" font-size="14" font-weight="bold" fill="#12326e">Fig a · Resistors in Series (R_eq = ' + fmt(res.Req, 2) + ' Ω)</text>';
+      } else {
+        // Fig b: Parallel branches matching p07.jpg
+        s += wire(115, 62, 525, 62);
+        s += wire(115, 62, 115, 204);
+        s += wire(525, 62, 525, 204);
+        s += wire(115, 204, 200, 204);
+        s += wire(440, 204, 525, 204);
+        s += wire(200, 146, 200, 262);
+        s += wire(440, 146, 440, 262);
+        s += wire(200, 146, 440, 146);
+        s += wire(200, 262, 440, 262);
+        s += currPath("M 296 62 L 115 62 L 115 204 L 200 204", res.Itot, 2.5, "#2563eb");
+        s += currPath("M 440 204 L 525 204 L 525 62 L 344 62", res.Itot, 2.5, "#2563eb");
+        s += currPath("M 200 204 L 200 146 L 440 146 L 440 204", res.I1, 2.5, "#0f766e");
+        s += currPath("M 200 204 L 200 262 L 440 262 L 440 204", res.I2, 2.5, "#d97706");
+        s += dot(200, 204) + dot(440, 204);
+        s += cellH(320, 62, p.E + " V", 2);
+        s += resH(320, 146, 76, p.R1 + " Ω (" + fmtFixed(res.V1, 1) + " V)", null, "#0f766e");
+        s += resH(320, 262, 76, null, p.R2 + " Ω (" + fmtFixed(res.V2, 1) + " V)", "#d97706");
+        if (p.showFlow) {
+          s += flowArrow(115, 105, 115, 165, fmtFixed(res.Itot, 2) + " A");
+          s += flowArrow(380, 146, 425, 146, fmtFixed(res.I1, 2) + " A");
+          s += flowArrow(380, 262, 425, 262, fmtFixed(res.I2, 2) + " A");
+        }
+        s += '<text x="320" y="318" text-anchor="middle" font-family="Times New Roman,serif" font-size="14" font-weight="bold" fill="#12326e">Fig b · Resistors in Parallel (R_eq = ' + fmt(res.Req, 2) + ' Ω)</text>';
+      }
+    } else if (qId === "q19") {
+      // Exact p08.jpg: Left vertical 12V (+ top, - bottom); top R1 & A, B; bottom D, C; 3 vertical branches (S+R2, R3, R4)
+      s += wire(92, 62, 548, 62);
+      s += wire(92, 274, 548, 274);
+      s += wire(92, 62, 92, 274);
+      s += wire(312, 62, 312, 274);
+      s += wire(430, 62, 430, 274);
+      s += wire(548, 62, 548, 274);
+      // Clockwise current paths from top + into bottom -
+      s += currPath("M 92 148 L 92 62 L 312 62", res.Itot, 2.0, "#2563eb");
+      s += currPath("M 312 62 L 430 62", res.I3 + res.I4, 2.0, "#2563eb");
+      s += currPath("M 430 62 L 548 62 L 548 274 L 430 274", res.I4, 2.0, "#0f766e");
+      s += currPath("M 430 62 L 430 274", res.I3, 2.0, "#0f766e");
+      if (p.closed) {
+        s += currPath("M 312 62 L 312 274", res.I2, 2.0, "#d97706");
+      }
+      s += currPath("M 430 274 L 312 274", res.I3 + res.I4, 2.0, "#2563eb");
+      s += currPath("M 312 274 L 92 274 L 92 196", res.Itot, 2.0, "#2563eb");
+      // Dots for nodes A, B, C, D and branch junctions
+      s += dot(142, 62) + dot(370, 62) + dot(142, 274) + dot(370, 274);
+      s += dot(312, 62) + dot(430, 62) + dot(312, 274) + dot(430, 274);
+      s += '<text x="142" y="46" text-anchor="middle" font-family="Times New Roman,serif" font-size="15" font-weight="bold" fill="#163a86">A</text>';
+      s += '<text x="370" y="46" text-anchor="middle" font-family="Times New Roman,serif" font-size="15" font-weight="bold" fill="#111">B</text>';
+      s += '<text x="142" y="295" text-anchor="middle" font-family="Times New Roman,serif" font-size="15" font-weight="bold" fill="#111">D</text>';
+      s += '<text x="370" y="295" text-anchor="middle" font-family="Times New Roman,serif" font-size="15" font-weight="bold" fill="#163a86">C</text>';
+      // Components matching p08.jpg
+      s += cellV(92, 172, p.E + " V", 2);
+      s += resH(226, 62, 68, "R₁ (" + p.R + " Ω)", fmtFixed(res.VR1, 1) + " V", "#163a86");
+      s += switchV(312, 86, 134, p.closed, "S");
+      s += resV(312, 206, 62, "R₂", p.closed ? "#d97706" : "#9ca3af", true);
+      s += resV(430, 206, 62, "R₃", "#0f766e", true);
+      s += resV(548, 206, 62, "R₄", "#0f766e", true);
+      if (p.showFlow) {
+        s += flowArrow(104, 128, 104, 78, "");
+        s += '<text x="114" y="108" font-size="11.5" font-weight="800" fill="#1f5fbf">' + fmtFixed(res.Itot, 2) + ' A</text>';
+      }
+      s += '<text x="344" y="324" text-anchor="middle" font-size="11.5" font-weight="700" fill="#163a86">D — C share same wire (0 Ω) ⇒ V_AC = V_AD = ' + p.E + ' V</text>';
+    } else if (qId === "q20") {
+      // Three resistors X, Y, Z in series + ammeter + proportional V readouts
+      s += wire(96, 60, 544, 60);
+      s += wire(96, 60, 96, 214);
+      s += wire(544, 60, 544, 214);
+      s += wire(96, 214, 544, 214);
+      // Dashed voltmeter taps beneath X, Y, Z
+      var vxCoords = [[156, 244, res.Vx, "V_X", "#0f766e"], [276, 364, res.Vy, "V_Y", "#163a86"], [396, 484, res.Vz, "V_Z", "#d97706"]];
+      vxCoords.forEach(function (vc) {
+        var mx = (vc[0] + vc[1]) / 2;
+        s += '<polyline fill="none" stroke="' + vc[4] + '" stroke-width="1.3" stroke-dasharray="3 3" points="' + vc[0] + ',214 ' + vc[0] + ',282 ' + vc[1] + ',282 ' + vc[1] + ',214" />';
+        s += '<rect x="' + (mx - 42) + '" y="269" width="84" height="24" rx="6" fill="#fff" stroke="' + vc[4] + '" stroke-width="1.8" />';
+        s += '<text x="' + mx + '" y="285" text-anchor="middle" font-size="11.5" font-weight="800" fill="' + vc[4] + '">' + vc[3] + ' = ' + fmtFixed(vc[2], 2) + ' V</text>';
+      });
+      s += currPath("M 296 60 L 96 60 L 96 214 L 544 214 L 544 60 L 344 60", res.I, 1.2, "#2563eb");
+      s += cellH(320, 60, p.E + " V", 2);
+      s += meterEl(96, 138, "A", fmtFixed(res.I, 2) + " A", "#163a86", "right");
+      s += resH(200, 214, 64, "X", p.Rx + " Ω", "#0f766e");
+      s += resH(320, 214, 64, "Y", p.Ry + " Ω", "#163a86");
+      s += resH(440, 214, 64, "Z", p.Rz + " Ω", "#d97706");
+      if (p.showFlow) {
+        s += flowArrow(110, 214, 150, 214, "");
+        s += flowArrow(248, 214, 272, 214, "");
+        s += flowArrow(368, 214, 392, 214, "");
+        s += flowArrow(490, 214, 530, 214, "");
+      }
+      s += '<text x="320" y="324" text-anchor="middle" font-size="11.5" font-weight="700" fill="#163a86">Same series current I = ' + fmtFixed(res.I, 2) + ' A (1 : 1 : 1) · V_X : V_Y : V_Z = ' + p.Rx + ' : ' + p.Ry + ' : ' + p.Rz + '</text>';
+    } else if (qId === "q29") {
       // Top cell (+ left, - right), bottom-left Rs, bottom-right parallel (bulb TOP, varR BOTTOM)
       s += wire(105, 62, 535, 62);
       s += wire(105, 62, 105, 240);
@@ -692,7 +976,45 @@
     var status = "";
     var statusCls = "ok";
 
-    if (qId === "q29") {
+    if (qId === "q6") {
+      status = 'I = ' + fmtFixed(res.I, 2) + ' A · V = ' + fmtFixed(res.V, 2) + ' V · R = V/I = ' + fmtFixed(res.R, 2) + ' Ω';
+      statusCls = res.ohmic ? "ok" : "warn";
+      bars = barRow("Chord R = V / I", (res.R / 5) * 100, fmtFixed(res.R, 2) + " Ω", "teal") +
+             barRow("Slope ΔV / ΔI (Trap)", (res.dVdI / 5) * 100, fmtFixed(res.dVdI, 2) + " Ω", "amber");
+      eq = '<div><i>R</i> = <i>V</i> / <i>I</i> = ' + fmtFixed(res.V, 2) + ' / ' + fmtFixed(res.I, 2) + ' = <b>' + fmtFixed(res.R, 2) + ' Ω</b> &nbsp;|&nbsp; Slope Δ<i>V</i>/Δ<i>I</i> = ' + fmtFixed(res.dVdI, 2) + ' Ω</div>' +
+           '<div class="eq-sub">At I = 5 A (V = 13 V): R = 13/5 = 2.60 Ω (NOT 0.50 Ω!) → Option C is incorrect.</div>';
+    } else if (qId === "q9") {
+      status = 'l = ' + p.l + ' cm · d = ' + fmtFixed(p.d, 1) + ' mm → R = ' + fmtFixed(res.R, 2) + ' Ω';
+      statusCls = p.l === 35 ? "warn" : "ok";
+      bars = barRow("Resistance R", (res.R / 2.4) * 100, fmtFixed(res.R, 2) + " Ω", "amber") +
+             barRow("Current I (at " + fmtFixed(p.E, 1) + " V)", (res.I / 8) * 100, fmtFixed(res.I, 2) + " A", "blue");
+      eq = '<div><i>R</i> = ρ<i>l</i> / <i>A</i> = <b>' + fmtFixed(res.R, 2) + ' Ω</b> &nbsp;|&nbsp; Resistivity ρ = <b>6.73 × 10⁻⁷ Ω m</b> (constant!)</div>' +
+           '<div class="eq-sub">Halving length (70 → 35 cm) halves R (0.60 → 0.30 Ω), while material property ρ stays unchanged.</div>';
+    } else if (qId === "q16") {
+      status = (res.parallel ? "Fig b Parallel: R_eq = " : "Fig a Series: R_eq = ") + fmt(res.Req, 2) + " Ω · I_total = " + fmtFixed(res.Itot, 2) + " A";
+      statusCls = res.parallel ? "warn" : "ok";
+      bars = barRow("I₁ (" + p.R1 + " Ω, " + fmtFixed(res.V1, 1) + " V)", (res.I1 / 6) * 100, fmtFixed(res.I1, 2) + " A", "teal") +
+             barRow("I₂ (" + p.R2 + " Ω, " + fmtFixed(res.V2, 1) + " V)", (res.I2 / 6) * 100, fmtFixed(res.I2, 2) + " A", "amber") +
+             barRow("I_total (Main)", (res.Itot / 6) * 100, fmtFixed(res.Itot, 2) + " A", "blue");
+      eq = '<div><i>R</i><sub>eq</sub> = <b>' + fmt(res.Req, 2) + ' Ω</b> &nbsp;|&nbsp; <i>V</i><sub>' + p.R1 + 'Ω</sub> = ' + fmtFixed(res.V1, 1) + ' V &nbsp;|&nbsp; <i>V</i><sub>' + p.R2 + 'Ω</sub> = <b>' + fmtFixed(res.V2, 1) + ' V</b></div>' +
+           '<div class="eq-sub">' + (res.parallel ? "Parallel: both branches see full " + p.E + " V, so total current rises to " + fmtFixed(res.Itot, 2) + " A." : "Series: same " + fmtFixed(res.Itot, 2) + " A passes through both; 6 Ω takes 2/3 of " + p.E + " V.") + '</div>';
+    } else if (qId === "q19") {
+      status = (res.closed ? "S Closed: R_AD = " : "S Open: R_AD = ") + fmt(res.Rad, 2) + " Ω · V_R1 = " + fmtFixed(res.VR1, 1) + " V · V_AC = " + fmtFixed(res.VAC, 1) + " V";
+      statusCls = res.closed ? "warn" : "ok";
+      bars = barRow("V_R1 (Series R₁)", (res.VR1 / p.E) * 100, fmtFixed(res.VR1, 1) + " V", "blue") +
+             barRow("V_par (R₃∥R₄ branch)", (res.Vpar / p.E) * 100, fmtFixed(res.Vpar, 1) + " V", "teal") +
+             barRow("V_AC (Across A–C)", 100, fmtFixed(res.VAC, 1) + " V", "amber");
+      eq = '<div><i>R</i><sub>AD</sub> = ' + p.R + ' + ' + fmt(res.Rpar, 2) + ' = <b>' + fmt(res.Rad, 2) + ' Ω</b> &nbsp;|&nbsp; <i>I</i><sub>total</sub> = ' + fmtFixed(res.Itot, 2) + ' A &nbsp;|&nbsp; <i>V</i><sub>R1</sub> = <b>' + fmtFixed(res.VR1, 1) + ' V</b></div>' +
+           '<div class="eq-sub">Branch currents: I₂ = ' + fmtFixed(res.I2, 2) + ' A, I₃ = ' + fmtFixed(res.I3, 2) + ' A, I₄ = ' + fmtFixed(res.I4, 2) + ' A. Wire C–D has 0 Ω → V_AC = ' + fmtFixed(res.VAC, 1) + ' V.</div>';
+    } else if (qId === "q20") {
+      status = 'I = 1 : 1 : 1 (' + fmtFixed(res.I, 2) + ' A) · V = ' + p.Rx + ' : ' + p.Ry + ' : ' + p.Rz;
+      statusCls = "ok";
+      bars = barRow("V_X (" + p.Rx + " Ω)", (res.Vx / p.E) * 100, fmtFixed(res.Vx, 2) + " V", "teal") +
+             barRow("V_Y (" + p.Ry + " Ω)", (res.Vy / p.E) * 100, fmtFixed(res.Vy, 2) + " V", "blue") +
+             barRow("V_Z (" + p.Rz + " Ω)", (res.Vz / p.E) * 100, fmtFixed(res.Vz, 2) + " V", "amber");
+      eq = '<div><i>I</i><sub>X</sub> = <i>I</i><sub>Y</sub> = <i>I</i><sub>Z</sub> = <b>' + fmtFixed(res.I, 2) + ' A</b> (1:1:1) &nbsp;|&nbsp; <i>V</i><sub>X</sub> + <i>V</i><sub>Y</sub> + <i>V</i><sub>Z</sub> = ' + p.E + ' V</div>' +
+           '<div class="eq-sub">V_X : V_Y : V_Z = R_X : R_Y : R_Z = ' + p.Rx + ' : ' + p.Ry + ' : ' + p.Rz + ' (Option A).</div>';
+    } else if (qId === "q29") {
       if (res.shorted) {
         status = 'Bulb Short-Circuited (I_bulb = 0 A · OFF) <span class="zh">燈泡被短路熄滅</span>';
         statusCls = "bad";
@@ -797,6 +1119,7 @@
   function renderPanel() {
     el.ansBox.textContent = state.hideAnswer ? "?" : pack.answerLetter;
     el.ansBox.classList.toggle("revealed", !state.hideAnswer);
+    el.ansBox.classList.toggle("lq", !!pack.isLQ && !state.hideAnswer);
     el.btnHideAns.classList.toggle("on", state.hideAnswer);
     el.btnHideAns.innerHTML = state.hideAnswer ? '👁 Show Ans <span class="zh">揭曉</span>' : '👁 Hide Ans <span class="zh">出題</span>';
 
@@ -829,6 +1152,17 @@
     if (btnPot) btnPot.classList.toggle("on", !!state.params.showPotentials);
     var btnConn = document.getElementById("btnConn");
     if (btnConn) btnConn.classList.toggle("on", !!state.params.longConn);
+    var chkPar = document.getElementById("chkParallel");
+    if (chkPar) chkPar.checked = !!state.params.parallel;
+    var btnMode = document.getElementById("btnMode");
+    if (btnMode) {
+      var isPar = !!state.params.parallel;
+      btnMode.classList.toggle("on", isPar);
+      btnMode.setAttribute("aria-pressed", isPar ? "true" : "false");
+      btnMode.innerHTML = isPar
+        ? 'Mode: Parallel (Fig b) <span class="zh">並聯</span>'
+        : 'Mode: Series (Fig a) <span class="zh">串聯</span>';
+    }
 
     if (state.hideAnswer) {
       el.conceptBox.className = "feedback-box info";
@@ -914,6 +1248,12 @@
 
   var btnConn = document.getElementById("btnConn");
   if (btnConn) btnConn.addEventListener("click", function () { state.params.longConn = !state.params.longConn; renderAll(); });
+
+  var chkPar = document.getElementById("chkParallel");
+  if (chkPar) chkPar.addEventListener("change", function () { state.params.parallel = chkPar.checked; renderAll(); });
+
+  var btnMode = document.getElementById("btnMode");
+  if (btnMode) btnMode.addEventListener("click", function () { state.params.parallel = !state.params.parallel; renderAll(); });
 
   renderAll();
 })();

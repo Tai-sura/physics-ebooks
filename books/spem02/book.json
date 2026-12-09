@@ -1069,6 +1069,41 @@
   ],
   "embeds": [
     {
+      "page": 3,
+      "q": "q6",
+      "title": "非歐姆導體 I–V 關係圖（q6）",
+      "sub": "Non-ohmic I–V & chord vs slope · Q6",
+      "src": "explainers/spem02-q6/spem02-q6.html"
+    },
+    {
+      "page": 4,
+      "q": "q9",
+      "title": "金屬線電阻率與減半長度（q9）",
+      "sub": "Wire resistivity & halving length · Q9",
+      "src": "explainers/spem02-q9/spem02-q9.html"
+    },
+    {
+      "page": 7,
+      "q": "q16",
+      "title": "串聯與並聯電阻對比（q16）",
+      "sub": "Series vs parallel 3 Ω & 6 Ω · Q16",
+      "src": "explainers/spem02-q16/spem02-q16.html"
+    },
+    {
+      "page": 8,
+      "q": "q19",
+      "title": "四電阻網絡與開關 S（q19）",
+      "sub": "4-resistor network & V_AC · Q19",
+      "src": "explainers/spem02-q19/spem02-q19.html"
+    },
+    {
+      "page": 9,
+      "q": "q20",
+      "title": "串聯電阻電流與電壓比（q20）",
+      "sub": "Series X, Y, Z ratio 1:2:3 · Q20",
+      "src": "explainers/spem02-q20/spem02-q20.html"
+    },
+    {
       "page": 11,
       "q": "q29",
       "title": "可變電阻短路燈泡（q29）",

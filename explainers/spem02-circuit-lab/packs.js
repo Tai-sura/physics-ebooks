@@ -1,6 +1,122 @@
 /* Question packs for SPEM02 Electric Circuits Sandbox Lab.
    Topologies & defaults match the printed figures in books/spem02/pages/. */
 window.CIRCUIT_LAB_PACKS = {
+  q6: {
+    id: "q6",
+    page: 3,
+    titleEn: "Non-Ohmic Conductor I–V Graph",
+    titleZh: "非歐姆導體 I–V 關係圖",
+    promptEn: "The graph below shows the current-voltage (I–V) relationship of a conductor. Which statement is INCORRECT?",
+    promptZh: "圖示某導體的 I–V 關係圖。哪一項陳述不正確？（對比 R = V/I 與斜率倒數 ΔV/ΔI）",
+    answerLetter: "C",
+    defaults: { I: 5, showFlow: true },
+    conceptEn: "Resistance is ALWAYS defined by the ratio R = V / I (chord to the origin), NOT ΔV / ΔI (inverse slope). Below 12 V, R = 12 / 3 = 4 Ω (ohmic, A true). At I = 5 A, V = 13 V so R = 13 / 5 = 2.6 Ω ≠ 0.5 Ω (C is INCORRECT!). At 14 V, R = 14 / 7 = 2 Ω (B & D true).",
+    conceptZh: "電阻永遠定義為比例 R = V / I（原點連線比值），而非切線／斜率倒數 ΔV / ΔI！12 V 以下 R = 12/3 = 4 Ω（A 正確）；當 I = 5 A 時 V = 13 V，故 R = 13/5 = 2.6 Ω ≠ 0.5 Ω（C 錯誤）；14 V 時 R = 14/7 = 2 Ω（B、D 正確）。",
+    sliders: [
+      { key: "I", labelEn: "Operating current I", labelZh: "操作電流 I", unit: "A", min: 0, max: 7, step: 0.25, cls: "amber-range", valCls: "amber" }
+    ],
+    presets: [
+      { id: "i3", labelEn: "I = 3 A (V = 12 V, 4 Ω)", labelZh: "折點 3 A", apply: { I: 3 } },
+      { id: "i5", labelEn: "I = 5 A (Trap C: 2.6 Ω)", labelZh: "陷阱 C：5 A", apply: { I: 5 }, warn: true },
+      { id: "i7", labelEn: "I = 7 A (V = 14 V, 2 Ω)", labelZh: "7 A 點", apply: { I: 7 } }
+    ]
+  },
+
+  q9: {
+    id: "q9",
+    page: 4,
+    titleEn: "Wire Resistivity & Halving Length",
+    titleZh: "金屬線電阻率與減半長度",
+    promptEn: "A metal wire 70 cm long and 1 mm in diameter has resistance 0.6 Ω. Find its resistivity ρ, and the new R and ρ when its length is halved.",
+    promptZh: "一條長 70 cm、直徑 1 mm 的金屬線電阻為 0.6 Ω。求電阻率 ρ，以及把長度減半後的新電阻 R 與電阻率 ρ。",
+    answerLetter: "LQ",
+    isLQ: true,
+    defaults: { l: 70, d: 1.0, E: 1.2, showFlow: true },
+    conceptEn: "(a) A = π(0.0005)² = 7.85 × 10⁻⁷ m², so ρ = RA / l = 6.73 × 10⁻⁷ Ω m. (b) Halving the wire length halves R to 0.30 Ω (doubling current I), while resistivity ρ is a material property and stays unchanged at 6.73 × 10⁻⁷ Ω m!",
+    conceptZh: "(a) 截面積 A = π(0.0005)² = 7.85 × 10⁻⁷ m²，ρ = RA / l = 6.73 × 10⁻⁷ Ω m。(b) 長度減半時電阻減半為 0.30 Ω（電流倍增），但電阻率 ρ 只取決於材料與溫度，維持 6.73 × 10⁻⁷ Ω m 不變。",
+    sliders: [
+      { key: "l", labelEn: "Wire length l", labelZh: "金屬線長度 l", unit: "cm", min: 20, max: 100, step: 5, cls: "amber-range", valCls: "amber" },
+      { key: "d", labelEn: "Wire diameter d", labelZh: "直徑 d", unit: "mm", min: 0.5, max: 2.0, step: 0.1, cls: "teal-range", valCls: "teal" },
+      { key: "E", labelEn: "Test voltage V", labelZh: "測試電壓 V", unit: "V", min: 0.6, max: 3.0, step: 0.2, cls: "", valCls: "" }
+    ],
+    presets: [
+      { id: "parta", labelEn: "Part (a): l = 70 cm, d = 1 mm", labelZh: "(a) 原線", apply: { l: 70, d: 1.0, E: 1.2 } },
+      { id: "partb", labelEn: "Part (b): Halve l → 35 cm", labelZh: "(b) 長度減半", apply: { l: 35, d: 1.0 }, warn: true },
+      { id: "thick", labelEn: "Double d → 2.0 mm (R ÷ 4)", labelZh: "直徑倍增", apply: { l: 70, d: 2.0 } }
+    ]
+  },
+
+  q16: {
+    id: "q16",
+    page: 7,
+    titleEn: "Series vs Parallel Resistors (3 Ω & 6 Ω)",
+    titleZh: "串聯與並聯電阻對比（3 Ω 與 6 Ω）",
+    promptEn: "A 3 Ω and a 6 Ω resistor are connected to a 9 V battery: (a) in series (Fig a), then (b) in parallel (Fig b). Compare R_eq, voltages and currents.",
+    promptZh: "將 3 Ω 與 6 Ω 電阻接至 9 V 電池：(a) 串聯（圖 a）及 (b) 並聯（圖 b）。比較等效電阻、電壓分配與電流。",
+    answerLetter: "LQ",
+    isLQ: true,
+    hasParallelToggle: true,
+    defaults: { parallel: false, E: 9, R1: 3, R2: 6, showFlow: true },
+    conceptEn: "(a) Series: R_eq = 3 + 6 = 9 Ω, same current I = 1.0 A everywhere, and V_6Ω = 6.0 V. (b) Parallel: R_eq = 3∥6 = 2 Ω, both get full 9 V, so I_6Ω = 1.5 A, I_3Ω = 3.0 A, and total main current I = 4.5 A.",
+    conceptZh: "(a) 串聯：R_eq = 3 + 6 = 9 Ω，電流處處相同 I = 1.0 A，6 Ω 分得 6.0 V。(b) 並聯：R_eq = 3∥6 = 2 Ω，兩支路均為 9 V，故 I_6Ω = 1.5 A、I_3Ω = 3.0 A，主路總電流 I = 4.5 A。",
+    sliders: [
+      { key: "E", labelEn: "Battery voltage ε", labelZh: "電池電壓", unit: "V", min: 3, max: 18, step: 1, cls: "", valCls: "" },
+      { key: "R1", labelEn: "Resistor R₁ (3 Ω)", labelZh: "電阻 R₁", unit: "Ω", min: 1, max: 12, step: 1, cls: "teal-range", valCls: "teal" },
+      { key: "R2", labelEn: "Resistor R₂ (6 Ω)", labelZh: "電阻 R₂", unit: "Ω", min: 1, max: 12, step: 1, cls: "amber-range", valCls: "amber" }
+    ],
+    presets: [
+      { id: "figa", labelEn: "Fig a: Series (9 Ω, V₆ = 6 V)", labelZh: "圖 a 串聯", apply: { parallel: false, E: 9, R1: 3, R2: 6 } },
+      { id: "figb", labelEn: "Fig b: Parallel (2 Ω, I = 4.5 A)", labelZh: "圖 b 並聯", apply: { parallel: true, E: 9, R1: 3, R2: 6 }, warn: true }
+    ]
+  },
+
+  q19: {
+    id: "q19",
+    page: 8,
+    titleEn: "Four-Resistor Network & Switch S",
+    titleZh: "四電阻網絡、開關 S 與 A–C 電壓",
+    promptEn: "Four 3 Ω resistors (R₁–R₄) are connected to a 12 V battery. Find R_AD with S open vs closed, voltage drop across R₁, and V_AC.",
+    promptZh: "四個 3 Ω 電阻接至 12 V 電池。比較開關 S 斷開與閉合時的 R_AD，並求 R₁ 壓降及 A、C 兩點間電壓。",
+    answerLetter: "LQ",
+    isLQ: true,
+    hasSwitch: true,
+    defaults: { E: 12, R: 3, closed: false, showFlow: true },
+    conceptEn: "(a) S open: R₃∥R₄ = 1.5 Ω → R_AD = 3 + 1.5 = 4.5 Ω. (b) S closed: R₂∥R₃∥R₄ = 1 Ω → R_AD = 4.0 Ω. (c) Total I = 12/4 = 3 A → V_R1 = 9.0 V. (d) C and D share the same zero-resistance bottom wire, so V_AC = V_AD = 12 V!",
+    conceptZh: "(a) S 斷開：R₃∥R₄ = 1.5 Ω → R_AD = 4.5 Ω。(b) S 閉合：R₂∥R₃∥R₄ = 1 Ω → R_AD = 4.0 Ω。(c) 總電流 I = 3 A → V_R1 = 9.0 V。(d) C 與 D 處於同一條零電阻導線（同電勢），故 V_AC = V_AD = 12 V！",
+    sliders: [
+      { key: "E", labelEn: "Battery voltage ε", labelZh: "電池電壓", unit: "V", min: 6, max: 24, step: 2, cls: "", valCls: "" },
+      { key: "R", labelEn: "Each resistor R₁–R₄", labelZh: "每個電阻值", unit: "Ω", min: 1, max: 12, step: 1, cls: "amber-range", valCls: "amber" }
+    ],
+    presets: [
+      { id: "open", labelEn: "(a) S Open (R_AD = 4.5 Ω)", labelZh: "斷開 S", apply: { closed: false, E: 12, R: 3 } },
+      { id: "closed", labelEn: "(b–d) S Closed (4 Ω, V₁ = 9 V)", labelZh: "閉合 S", apply: { closed: true, E: 12, R: 3 }, warn: true }
+    ]
+  },
+
+  q20: {
+    id: "q20",
+    page: 9,
+    titleEn: "Series Resistors X, Y, Z Ratio (1 : 2 : 3)",
+    titleZh: "串聯電阻 X、Y、Z 電流與電壓比",
+    promptEn: "Three resistors X (1 Ω), Y (2 Ω) and Z (3 Ω) are connected in series to a battery. Find I_X : I_Y : I_Z and V_X : V_Y : V_Z.",
+    promptZh: "三個電阻 X (1 Ω)、Y (2 Ω)、Z (3 Ω) 串聯接至電池。求電流比 I_X : I_Y : I_Z 及電壓比 V_X : V_Y : V_Z。",
+    answerLetter: "A",
+    defaults: { E: 6, Rx: 1, Ry: 2, Rz: 3, showFlow: true },
+    conceptEn: "In a single series loop, current has only one path so I_X = I_Y = I_Z (1 : 1 : 1). By V = IR, voltage divides in direct proportion to resistance: V_X : V_Y : V_Z = R_X : R_Y : R_Z = 1 : 2 : 3 → Option A.",
+    conceptZh: "單一串聯迴路只有一條電流路徑，故 I_X = I_Y = I_Z（1 : 1 : 1）；由 V = IR 可知電壓按電阻比例分配：V_X : V_Y : V_Z = R_X : R_Y : R_Z = 1 : 2 : 3 → 選 A。",
+    sliders: [
+      { key: "E", labelEn: "Battery voltage ε", labelZh: "電池電壓", unit: "V", min: 3, max: 18, step: 1, cls: "", valCls: "" },
+      { key: "Rx", labelEn: "Resistor X", labelZh: "電阻 X", unit: "Ω", min: 1, max: 6, step: 1, cls: "teal-range", valCls: "teal" },
+      { key: "Ry", labelEn: "Resistor Y", labelZh: "電阻 Y", unit: "Ω", min: 1, max: 6, step: 1, cls: "", valCls: "" },
+      { key: "Rz", labelEn: "Resistor Z", labelZh: "電阻 Z", unit: "Ω", min: 1, max: 6, step: 1, cls: "amber-range", valCls: "amber" }
+    ],
+    presets: [
+      { id: "def", labelEn: "Q20 Printed (1 : 2 : 3)", labelZh: "原題比例", apply: { E: 6, Rx: 1, Ry: 2, Rz: 3 } },
+      { id: "v12", labelEn: "Double Voltage (12 V)", labelZh: "雙倍電壓", apply: { E: 12, Rx: 1, Ry: 2, Rz: 3 }, warn: true },
+      { id: "eq", labelEn: "Equal R (2 : 2 : 2)", labelZh: "相同電阻", apply: { E: 6, Rx: 2, Ry: 2, Rz: 2 } }
+    ]
+  },
+
   q29: {
     id: "q29",
     page: 11,

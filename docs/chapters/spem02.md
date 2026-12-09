@@ -222,15 +222,28 @@ layout-engineer widened their regions).
 
 ## Interactive embeds added (2026-12, `CACHE v231`–current)
 
-Shared streamlined Sandbox lab: `explainers/spem02-circuit-lab/` (`lab.css`, `packs.js`, `lab.js`), bound via `books/spem02/book.json` `"embeds"` (question graphic buttons, no margin tabs, all with slow animated current beads + `#btnFlow` ON/OFF toggle) and indexed in `explainers/index.html`:
+Shared streamlined Sandbox lab: `explainers/spem02-circuit-lab/` (`lab.css`, `packs.js`, `packs-net.js`, `render-net.js`, `lab.js`), bound via `books/spem02/book.json` `"embeds"` (28 question graphic buttons, no margin tabs, all with slow animated current beads + `#btnFlow` ON/OFF toggle) and indexed in `explainers/index.html`:
 
 - `q6` (p3): `explainers/spem02-q6/spem02-q6.html` — piecewise non-ohmic `I–V` curve + live test circuit (`R = V/I` vs `ΔV/ΔI`)
 - `q9` (p4): `explainers/spem02-q9/spem02-q9.html` — cylindrical wire resistivity `ρ` & halving length (`R = 0.6 → 0.3 Ω`, `ρ` constant)
+- `q13` (p6): `explainers/spem02-q13/spem02-q13.html` — 8 equivalent networks `(a)`–`(h)` across `A–B`
+- `q15` (p7): `explainers/spem02-q15/spem02-q15.html` — diamond `(a) 2 Ω` & hanging square `(b) 1.5 Ω` across `AB`
 - `q16` (p7): `explainers/spem02-q16/spem02-q16.html` — `3 Ω` & `6 Ω` Series (Fig a) vs Parallel (Fig b) toggle across `9 V`
+- `q18` (p8): `explainers/spem02-q18/spem02-q18.html` — `9 V` network `A, B, C, D` + part `(d)` parallel `E` toggle
 - `q19` (p8): `explainers/spem02-q19/spem02-q19.html` — 4-resistor `R₁–R₄` network with clickable switch `S` & `V_AC = 12 V`
 - `q20` (p9): `explainers/spem02-q20/spem02-q20.html` — series `X, Y, Z` (`1 : 2 : 3`) equal current `1 : 1 : 1` & voltage divider `1 : 2 : 3`
+- `q22` (p9): `explainers/spem02-q22/spem02-q22.html` — identical bulbs ladder `A₁ = 1 A`, `A₂ = 2 A`, `A₃ = 3 A`
+- `q24` (p9): `explainers/spem02-q24/spem02-q24.html` — `0.30 A` branch current back-solving `V = 9.0 V`
+- `q25` (p10): `explainers/spem02-q25/spem02-q25.html` — `12 V` unknown `R` with `A₁ = 1 A ⇒ A₂ = 2/3 A`
+- `q26` (p10): `explainers/spem02-q26/spem02-q26.html` — parallel junction divider `V_XY = 1.50 V`
+- `q27` (p10): `explainers/spem02-q27/spem02-q27.html` — identical-resistor `V_XY = 3.0 V` invariant to `R`
+- `q28` (p10): `explainers/spem02-q28/spem02-q28.html` — Circuits `(a) 8 V` vs `(b) 6 V` ideal voltmeter comparison
 - `q29` (p11): `explainers/spem02-q29/spem02-q29.html` — variable resistor short-circuiting bulb (`R_var = 0 Ω`)
 - `q30` (p11): `explainers/spem02-q30/spem02-q30.html` — voltmeter across series resistors with shorting switch `S`
+- `q33` (p11): `explainers/spem02-q33/spem02-q33.html` — diamond 2 opposing cells `3 V` vs `1 V` (`V_XY = 2.33 V`)
+- `q33b` (p12): `explainers/spem02-q33b/spem02-q33b.html` — `m–n` bridge with center vertical shorting wire (`2.00 Ω` vs `2.10 Ω`)
+- `q34` (p12): `explainers/spem02-q34/spem02-q34.html` — diagonal square `C–B–D–A` (`R_BD = 1.32 Ω`)
+- `q35` (p12): `explainers/spem02-q35/spem02-q35.html` — bare-wire folding networks `(a) 1.20 Ω` & `(b) 1.00 Ω`
 - `q44` (p15): `explainers/spem02-q44/spem02-q44.html` — uniform resistance wire `PQ` slider + live U-shaped `I(x)` curve
 - `q45` (p15): `explainers/spem02-q45/spem02-q45.html` — 3-ammeter (`A₁, A₂, A₃`) parallel/series trend with baseline markers
 - `q47` (p16): `explainers/spem02-q47/spem02-q47.html` — earthed circuit potential `V_P` before/after switch `S`

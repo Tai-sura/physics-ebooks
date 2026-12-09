@@ -1083,11 +1083,32 @@
       "src": "explainers/spem02-q9/spem02-q9.html"
     },
     {
+      "page": 6,
+      "q": "q13",
+      "title": "八種基本串並聯等效電阻（q13）",
+      "sub": "8 equivalent networks (a)–(h) · Q13",
+      "src": "explainers/spem02-q13/spem02-q13.html"
+    },
+    {
+      "page": 7,
+      "q": "q15",
+      "title": "菱形與正方形導線網絡（q15）",
+      "sub": "Diamond & square AB network · Q15",
+      "src": "explainers/spem02-q15/spem02-q15.html"
+    },
+    {
       "page": 7,
       "q": "q16",
       "title": "串聯與並聯電阻對比（q16）",
       "sub": "Series vs parallel 3 Ω & 6 Ω · Q16",
       "src": "explainers/spem02-q16/spem02-q16.html"
+    },
+    {
+      "page": 8,
+      "q": "q18",
+      "title": "四電阻網絡與並聯 E（q18）",
+      "sub": "Network A–D & parallel E · Q18",
+      "src": "explainers/spem02-q18/spem02-q18.html"
     },
     {
       "page": 8,
@@ -1104,6 +1125,48 @@
       "src": "explainers/spem02-q20/spem02-q20.html"
     },
     {
+      "page": 9,
+      "q": "q22",
+      "title": "相同燈泡串並聯與三安培計（q22）",
+      "sub": "Identical bulbs A₁, A₂, A₃ · Q22",
+      "src": "explainers/spem02-q22/spem02-q22.html"
+    },
+    {
+      "page": 9,
+      "q": "q24",
+      "title": "支路電流反推電池電壓（q24）",
+      "sub": "0.3 A branch current → 9 V · Q24",
+      "src": "explainers/spem02-q24/spem02-q24.html"
+    },
+    {
+      "page": 10,
+      "q": "q25",
+      "title": "由 A₁ 讀數求支路 A₂（q25）",
+      "sub": "Unknown R & A₂ = 2/3 A · Q25",
+      "src": "explainers/spem02-q25/spem02-q25.html"
+    },
+    {
+      "page": 10,
+      "q": "q26",
+      "title": "串並聯電勢差 V_XY（q26）",
+      "sub": "Potential difference V_XY · Q26",
+      "src": "explainers/spem02-q26/spem02-q26.html"
+    },
+    {
+      "page": 10,
+      "q": "q27",
+      "title": "等值電阻分壓 V_XY = 3 V（q27）",
+      "sub": "Identical R voltage divider · Q27",
+      "src": "explainers/spem02-q27/spem02-q27.html"
+    },
+    {
+      "page": 10,
+      "q": "q28",
+      "title": "電路 (a) 與 (b) 理想電壓表（q28）",
+      "sub": "Circuits (a) 8 V vs (b) 6 V · Q28",
+      "src": "explainers/spem02-q28/spem02-q28.html"
+    },
+    {
       "page": 11,
       "q": "q29",
       "title": "可變電阻短路燈泡（q29）",
@@ -1116,6 +1179,34 @@
       "title": "開關短路與電壓表讀數（q30）",
       "sub": "Shorting switch · Q30",
       "src": "explainers/spem02-q30/spem02-q30.html"
+    },
+    {
+      "page": 11,
+      "q": "q33",
+      "title": "雙電池反向串聯與 V_XY（p11 q33）",
+      "sub": "Opposing 3 V & 1 V cells · Q33",
+      "src": "explainers/spem02-q33/spem02-q33.html"
+    },
+    {
+      "page": 12,
+      "q": "q33b",
+      "title": "含中央短線的 m–n 電橋（p12 q33）",
+      "sub": "Center short wire bridge · Q33b",
+      "src": "explainers/spem02-q33b/spem02-q33b.html"
+    },
+    {
+      "page": 12,
+      "q": "q34",
+      "title": "對角線正方形網絡 B–D（q34）",
+      "sub": "5-resistor square R_BD · Q34",
+      "src": "explainers/spem02-q34/spem02-q34.html"
+    },
+    {
+      "page": 12,
+      "q": "q35",
+      "title": "短接導線等勢識別 (a)(b)（q35）",
+      "sub": "Bare-wire folding (a)(b) · Q35",
+      "src": "explainers/spem02-q35/spem02-q35.html"
     },
     {
       "page": 15,

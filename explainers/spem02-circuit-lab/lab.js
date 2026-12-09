@@ -5,6 +5,9 @@
   var RHO_Q9 = (0.6 * Math.PI * 0.0005 * 0.0005) / 0.7;
 
   function solveCircuit(qId, p) {
+    if (window.CIRCUIT_LAB_SOLVERS && window.CIRCUIT_LAB_SOLVERS[qId]) {
+      return window.CIRCUIT_LAB_SOLVERS[qId](p);
+    }
     if (qId === "q6") {
       var I6 = Math.max(0, Math.min(7, p.I));
       if (I6 <= 3) {
@@ -305,6 +308,8 @@
     }
     if (pack.hasParallelToggle) {
       toolsHtml += '<button type="button" class="tool-chip" id="btnMode">Mode: Series <span class="zh">串聯</span></button>';
+    } else if (pack.modeConfig) {
+      toolsHtml += '<button type="button" class="tool-chip" id="btnMode"></button>';
     }
     el.stageTools.innerHTML = toolsHtml;
 
@@ -338,6 +343,8 @@
     }
     if (pack.hasParallelToggle) {
       chkHtml += '<label class="toggle-row"><input type="checkbox" id="chkParallel"><div><div class="toggle-title">Connect in parallel (Fig b) <span class="zh">切換至並聯電路（圖 b）</span></div></div></label>';
+    } else if (pack.modeConfig && pack.modeConfig.chkLabel) {
+      chkHtml += '<label class="toggle-row"><input type="checkbox" id="chkMode"><div><div class="toggle-title">' + pack.modeConfig.chkLabel + '</div></div></label>';
     }
     el.checkGroup.innerHTML = chkHtml;
     el.checkGroup.classList.toggle("hidden", !chkHtml);
@@ -416,6 +423,35 @@
       var lx = labelLeft ? (cx - 18) : (cx + 18);
       var anch = labelLeft ? ' text-anchor="end"' : '';
       s += '<text x="' + lx + '" y="' + (cy + 5) + '"' + anch + ' font-family="Times New Roman,serif" font-size="14.5" font-weight="bold" fill="#111">' + label + '</text>';
+    }
+    return s;
+  }
+
+  // Diagonal resistor centered on (x1,y1)->(x2,y2) with upright halo label
+  function resDiag(x1, y1, x2, y2, label, strokeCol, lblDx, lblDy) {
+    var mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    var ang = Math.atan2(y2 - y1, x2 - x1) * (180 / Math.PI);
+    var col = strokeCol || "#1c1c1c";
+    var s = '<rect x="-25" y="-10" width="50" height="20" rx="2" fill="#fffdf9" stroke="' + col + '" stroke-width="2.2" transform="translate(' + mx.toFixed(1) + ',' + my.toFixed(1) + ') rotate(' + ang.toFixed(1) + ')" />';
+    if (label) {
+      s += '<text x="' + (mx + (lblDx || 0)).toFixed(1) + '" y="' + (my + (lblDy || -16)).toFixed(1) + '" text-anchor="middle" font-family="Times New Roman,serif" font-size="14" font-weight="bold" fill="#111" stroke="#fbf8f2" stroke-width="3" paint-order="stroke">' + label + '</text>';
+    }
+    return s;
+  }
+
+  // Single cell centered on (x1,y1)->(x2,y2): + (long thin) toward (x1,y1), - (short thick) toward (x2,y2)
+  function cellDiag(x1, y1, x2, y2, label, lblDx, lblDy) {
+    var mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    var ang = Math.atan2(y2 - y1, x2 - x1) * (180 / Math.PI);
+    var s = '<g transform="translate(' + mx.toFixed(1) + ',' + my.toFixed(1) + ') rotate(' + ang.toFixed(1) + ')">';
+    s += '<rect x="-8" y="-16" width="16" height="32" fill="#fbf8f2" />';
+    s += '<line x1="-4" y1="-15" x2="-4" y2="15" stroke="#1c1c1c" stroke-width="2" />';
+    s += '<line x1="4" y1="-8" x2="4" y2="8" stroke="#1c1c1c" stroke-width="4" />';
+    s += '<text x="-13" y="-10" font-size="11" font-weight="800" fill="#163a86">+</text>';
+    s += '<text x="8" y="-10" font-size="12" font-weight="800" fill="#5c6570">−</text>';
+    s += '</g>';
+    if (label) {
+      s += '<text x="' + (mx + (lblDx || 0)).toFixed(1) + '" y="' + (my + (lblDy || -18)).toFixed(1) + '" text-anchor="middle" font-family="Times New Roman,serif" font-size="14" font-weight="bold" fill="#111" stroke="#fbf8f2" stroke-width="3" paint-order="stroke">' + label + '</text>';
     }
     return s;
   }
@@ -532,12 +568,21 @@
     '</defs>';
   }
 
+  var H = {
+    wire: wire, dot: dot, cellH: cellH, cellV: cellV, cellDiag: cellDiag,
+    resH: resH, resV: resV, resDiag: resDiag, varResH: varResH, bulbEl: bulbEl,
+    meterEl: meterEl, switchH: switchH, switchV: switchV, earthEl: earthEl,
+    flowArrow: flowArrow, currPath: currPath, barRow: barRow, fmt: fmt, fmtFixed: fmtFixed
+  };
+
   // Render SVG per question (matching pixel-verified topologies 1:1)
   function renderSvg(res) {
     var p = state.params;
     var s = svgDefs();
 
-    if (qId === "q6") {
+    if (window.CIRCUIT_LAB_SVGS && window.CIRCUIT_LAB_SVGS[qId]) {
+      s += window.CIRCUIT_LAB_SVGS[qId](res, p, H);
+    } else if (qId === "q6") {
       // Left: p03.jpg I-V piecewise graph; Right: live mini test circuit with animated current
       var ox = 56, oy = 278, gxMax = 330, gyTop = 44;
       var sx6 = function (v) { return ox + (v / 15) * (gxMax - ox); };
@@ -976,7 +1021,13 @@
     var status = "";
     var statusCls = "ok";
 
-    if (qId === "q6") {
+    if (window.CIRCUIT_LAB_READOUTS && window.CIRCUIT_LAB_READOUTS[qId]) {
+      var ro = window.CIRCUIT_LAB_READOUTS[qId](res, p, H);
+      status = ro.status;
+      statusCls = ro.statusCls || "ok";
+      bars = ro.bars;
+      eq = ro.eq;
+    } else if (qId === "q6") {
       status = 'I = ' + fmtFixed(res.I, 2) + ' A · V = ' + fmtFixed(res.V, 2) + ' V · R = V/I = ' + fmtFixed(res.R, 2) + ' Ω';
       statusCls = res.ohmic ? "ok" : "warn";
       bars = barRow("Chord R = V / I", (res.R / 5) * 100, fmtFixed(res.R, 2) + " Ω", "teal") +
@@ -1156,13 +1207,31 @@
     if (chkPar) chkPar.checked = !!state.params.parallel;
     var btnMode = document.getElementById("btnMode");
     if (btnMode) {
-      var isPar = !!state.params.parallel;
-      btnMode.classList.toggle("on", isPar);
-      btnMode.setAttribute("aria-pressed", isPar ? "true" : "false");
-      btnMode.innerHTML = isPar
-        ? 'Mode: Parallel (Fig b) <span class="zh">並聯</span>'
-        : 'Mode: Series (Fig a) <span class="zh">串聯</span>';
+      if (pack.hasParallelToggle) {
+        var isPar = !!state.params.parallel;
+        btnMode.classList.toggle("on", isPar);
+        btnMode.setAttribute("aria-pressed", isPar ? "true" : "false");
+        btnMode.innerHTML = isPar
+          ? 'Mode: Parallel (Fig b) <span class="zh">並聯</span>'
+          : 'Mode: Series (Fig a) <span class="zh">串聯</span>';
+      } else if (pack.modeConfig) {
+        var mc = pack.modeConfig;
+        var isOn = !!state.params[mc.key];
+        btnMode.classList.toggle("on", isOn);
+        btnMode.setAttribute("aria-pressed", isOn ? "true" : "false");
+        btnMode.innerHTML = isOn ? mc.btnOn : mc.btnOff;
+      }
     }
+    var chkMode = document.getElementById("chkMode");
+    if (chkMode && pack.modeConfig) {
+      chkMode.checked = !!state.params[pack.modeConfig.key];
+    }
+    Array.prototype.forEach.call(el.presetRow.querySelectorAll("[data-pidx]"), function (btn) {
+      var pr = (pack.presets || [])[Number(btn.getAttribute("data-pidx"))];
+      if (pr && pr.activeKey && pr.apply) {
+        btn.classList.toggle("on", state.params[pr.activeKey] === pr.apply[pr.activeKey]);
+      }
+    });
 
     if (state.hideAnswer) {
       el.conceptBox.className = "feedback-box info";
@@ -1253,7 +1322,24 @@
   if (chkPar) chkPar.addEventListener("change", function () { state.params.parallel = chkPar.checked; renderAll(); });
 
   var btnMode = document.getElementById("btnMode");
-  if (btnMode) btnMode.addEventListener("click", function () { state.params.parallel = !state.params.parallel; renderAll(); });
+  if (btnMode) {
+    btnMode.addEventListener("click", function () {
+      if (pack.modeConfig) {
+        state.params[pack.modeConfig.key] = !state.params[pack.modeConfig.key];
+      } else {
+        state.params.parallel = !state.params.parallel;
+      }
+      renderAll();
+    });
+  }
+
+  var chkMode = document.getElementById("chkMode");
+  if (chkMode && pack.modeConfig) {
+    chkMode.addEventListener("change", function () {
+      state.params[pack.modeConfig.key] = chkMode.checked;
+      renderAll();
+    });
+  }
 
   renderAll();
 })();

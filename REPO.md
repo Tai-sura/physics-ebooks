@@ -204,6 +204,7 @@ All embeds opened inside `.embed-modal` must satisfy `tools/qa/check_embed.mjs`:
 | `physics-ebooks-v231` | `161bbf6` | `pre-spem02-embeds-v231` | Added `explainers/spem02-circuit-lab/` + 10 Sandbox-only circuit embeds (`q29, q30, q44, q45, q47, q48, q49, q50, q52, q55`) in `books/spem02/book.json` & `explainers/index.html` |
 | `physics-ebooks-v232` | `da7d0d4` | `pre-jpfm08-q27-q28-v232` | Added Q27–Q28 moment-lab (`contactRod` / `hingedString`) |
 | `physics-ebooks-v233` | (SPEM02 current anim) | `pre-spem02-current-anim-v233` | Added slow animated current-flow beads (`currPath`) + `⚡ Current: ON/OFF` toggle (`#btnFlow`) across all 10 SPEM02 circuit widgets |
+| `physics-ebooks-v234` | (this commit) | `pre-jpfm08-q28-caption-v234` | Fixed Q28 moment-lab: with Show d sinθ the orange `T arm` / green `weights` caption rows (baselines 300/316) moved up to 262/282 so they no longer overlap the status line (318) |
 
 **Live verification of `v206` — 2026-12-07 (HKT), measured on the published site**
 

@@ -327,7 +327,8 @@
       var cos = Math.cos(theta * Math.PI / 180);
       var armW = (L / 2) * cos;
       var armF = fMode === "vertical" ? (L * cos) : L;
-      var Freq = armF > 1e-9 ? r2(W * armW / armF) : 0;
+      // Perp ANS prints 1 d.p. (21.7 / 16.1); vertical is exact W/2.
+      var Freq = armF > 1e-9 ? r1(W * armW / armF) : 0;
       if (fMode === "vertical") Freq = r1(W / 2);
       var F = src.F != null ? src.F : Freq;
       if (state.autoBalance && state.mode === "sandbox") {
@@ -566,6 +567,8 @@
     var L = phys.L;
     var y = 155;
     var tilt = state.tilt;
+    // Default viewBox for Q4/Q6–Q13 / Q28; contactRod raises height in its branch only.
+    if (el.svg && pack.kind !== "contactRod") el.svg.setAttribute("viewBox", "0 0 760 340");
     var pivotX = pack.kind === "solveForce" ? mapX(0, L)
       : (pack.kind === "solveReaction" ? mapX(L, L)
         : (pack.kind === "dualSupport" ? mapX(phys.xP, L)
@@ -578,7 +581,14 @@
     parts.push('</defs>');
     parts.push('<text x="24" y="28" font-size="13" fill="#62748a">' + pack.id.toUpperCase() + ' · ' + (pack.body || pack.kind) + '</text>');
     if (state.dsinShown) {
-      parts.push('<text x="24" y="48" font-size="11" fill="#475569">θ = ∠(F, body) · level → d sinθ = d · ANS still uses along-body d</text>');
+      // Q27/Q28: keep legend clear of inclined rod / string overlays (Q4–Q13 unchanged).
+      if (pack.kind === "contactRod") {
+        parts.push('<text x="400" y="48" font-size="11" fill="#475569">θ = ground∠ · vertical F ⇒ arm = L cosθ (ANS)</text>');
+      } else if (pack.kind === "hingedString") {
+        parts.push('<text x="24" y="48" font-size="11" fill="#475569">level rod · d sinθ = d for weights · T uses L sinα</text>');
+      } else {
+        parts.push('<text x="24" y="48" font-size="11" fill="#475569">θ = ∠(F, body) · level → d sinθ = d · ANS still uses along-body d</text>');
+      }
     }
 
     // Rotating body only (ADR-0006): forces / LoA / arms stay in world space
@@ -728,29 +738,34 @@
       forceSpecs.push({ id: "Q", localX: xQs, label: "Q=" + fmt(phys.Q) + " N", color: "#b45309", up: true, ansD: phys.dQ });
     } else if (pack.kind === "contactRod") {
       // Teaching silhouette: contact at left, free end up-right at theta.
+      // Fit rod + F arrow inside viewBox for θ ∈ [10°, 70°] (do not change other kinds' viewBox).
+      if (el.svg) el.svg.setAttribute("viewBox", "0 0 760 400");
       var xC = mapX(0, L);
-      var rodPx = (690 - 70); // usable width matching mapX span
+      var yC = 250; // lower contact so rise at 70° still clears F arrow
       var ang = phys.theta * Math.PI / 180;
-      var xEnd = xC + rodPx * Math.cos(ang);
-      var yEnd = y - rodPx * Math.sin(ang);
+      var sinT = Math.sin(ang), cosT = Math.cos(ang);
+      // room: tip ≥ 78 (F vertical ~66px + label), tip x ≤ 700, mid weight below tip
+      var rodPx = Math.min((yC - 78) / Math.max(sinT, 0.08), (700 - xC) / Math.max(cosT, 0.08), 300);
+      rodPx = Math.max(rodPx, 90);
+      var xEnd = xC + rodPx * cosT;
+      var yEnd = yC - rodPx * sinT;
       var xMid = (xC + xEnd) / 2;
-      var yMid = (y + yEnd) / 2;
+      var yMid = (yC + yEnd) / 2;
       // ground
-      parts.push('<rect x="40" y="' + (y + 8) + '" width="680" height="18" fill="#d6d0c4" stroke="#9a9284"/>');
-      parts.push('<line x1="40" y1="' + (y + 8) + '" x2="720" y2="' + (y + 8) + '" stroke="#64748b" stroke-width="2"/>');
+      parts.push('<rect x="40" y="' + (yC + 8) + '" width="680" height="18" fill="#d6d0c4" stroke="#9a9284"/>');
+      parts.push('<line x1="40" y1="' + (yC + 8) + '" x2="720" y2="' + (yC + 8) + '" stroke="#64748b" stroke-width="2"/>');
       // rod
-      parts.push('<line x1="' + xC + '" y1="' + y + '" x2="' + xEnd + '" y2="' + yEnd + '" stroke="#1e293b" stroke-width="10" stroke-linecap="round"/>');
-      parts.push('<circle cx="' + xC + '" cy="' + y + '" r="7" fill="#0f172a"/>');
-      parts.push('<text x="' + (xC - 8) + '" y="' + (y + 28) + '" font-size="12" font-weight="700">C</text>');
-      parts.push('<text x="' + (xC + 28) + '" y="' + (y - 8) + '" font-size="12" fill="#b45309">' + fmt(phys.theta) + '°</text>');
+      parts.push('<line x1="' + xC + '" y1="' + yC + '" x2="' + xEnd + '" y2="' + yEnd + '" stroke="#1e293b" stroke-width="10" stroke-linecap="round"/>');
+      parts.push('<circle cx="' + xC + '" cy="' + yC + '" r="7" fill="#0f172a"/>');
+      parts.push('<text x="' + (xC - 8) + '" y="' + (yC + 28) + '" font-size="12" font-weight="700">C</text>');
+      parts.push('<text x="' + (xC + 28) + '" y="' + (yC - 8) + '" font-size="12" fill="#b45309">' + fmt(phys.theta) + '°</text>');
       parts.push('<text x="' + xMid + '" y="' + (yMid - 14) + '" text-anchor="middle" font-size="12" fill="#64748b">rod ' + fmt(phys.L) + ' m</text>');
-      // stash geometry on phys for post-draw (via closure vars below)
-      phys._c = { xC: xC, yC: y, xEnd: xEnd, yEnd: yEnd, xMid: xMid, yMid: yMid };
+      phys._c = { xC: xC, yC: yC, xEnd: xEnd, yEnd: yEnd, xMid: xMid, yMid: yMid, rodPx: rodPx };
     } else if (pack.kind === "hingedString") {
       var x0 = mapX(0, L), x1 = mapX(L, L), xCg = mapX(L / 2, L);
       parts.push('<rect x="' + x0 + '" y="' + (y - 6) + '" width="' + (x1 - x0) + '" height="12" rx="2" fill="#1e293b" stroke="#0f172a"/>');
       parts.push(dim(x0, x1, y + 78, fmt(phys.L) + ' m'));
-      parts.push('<text x="' + xCg + '" y="' + (y - 16) + '" text-anchor="middle" font-size="11" fill="#0f766e">rod C.G.</text>');
+      parts.push('<text x="' + xCg + '" y="' + (y - 28) + '" text-anchor="middle" font-size="11" fill="#0f766e">rod C.G.</text>');
       // block at Q
       parts.push('<rect x="' + (x1 - 16) + '" y="' + (y + 10) + '" width="32" height="28" rx="3" fill="#94a3b8" stroke="#334155"' + hilite("Wb") + '/>');
       parts.push('<text x="' + x1 + '" y="' + (y + 58) + '" text-anchor="middle" font-size="11" fill="#334155">5 kg</text>');
@@ -779,7 +794,8 @@
     });
 
     // d sinθ overlay: vertical LoA + horizontal ⊥ arm from pivot
-    if (state.dsinShown) {
+    // contactRod / hingedString use custom overlays (avoid double labels on the rod).
+    if (state.dsinShown && pack.kind !== "contactRod" && pack.kind !== "hingedString") {
       var offsets = [-8, 6, 12, 18];
       forceSpecs.forEach(function (fs, i) {
         if (fs.ansD == null || fs.ansD < 1e-6) return; // skip F1 about itself
@@ -810,7 +826,7 @@
       var c = phys._c;
       var hiF = state.inspected === "F" ? ' filter="url(#glow)"' : "";
       var hiW = state.inspected === "W" ? ' filter="url(#glow)"' : "";
-      // Weight ↓ at mid (true gravity)
+      // Weight ↓ at mid (true gravity) — world space, not in rotating group
       parts.push('<g' + hiW + '><line x1="' + c.xMid + '" y1="' + (c.yMid + 8) + '" x2="' + c.xMid + '" y2="' + (c.yMid + 62) + '" stroke="#0f766e" stroke-width="2.4" marker-end="url(#arrowDown)"/>');
       parts.push('<text x="' + (c.xMid + 8) + '" y="' + (c.yMid + 36) + '" font-size="12" font-weight="700" fill="#0f766e">' + fmt(phys.W) + ' N</text></g>');
       // F at free end
@@ -819,40 +835,45 @@
         parts.push('<polygon points="' + c.xEnd + ',' + (c.yEnd - 66) + ' ' + (c.xEnd - 6) + ',' + (c.yEnd - 54) + ' ' + (c.xEnd + 6) + ',' + (c.yEnd - 54) + '" fill="#1d4ed8"/>');
         parts.push('<text x="' + (c.xEnd + 8) + '" y="' + (c.yEnd - 40) + '" font-size="12" font-weight="700" fill="#1d4ed8">F=' + fmt(phys.F) + ' N</text></g>');
       } else {
-        // perpendicular to rod (outward normal upward-ish)
+        // Perp to rod on the sky/upper side (balances CW weight). û=(cosθ,−sinθ);
+        // n = (−sinθ, −cosθ) = rotate û 90° CW in screen coords — NOT (sinθ, cosθ) ground side.
         var ux = (c.xEnd - c.xC), uy = (c.yEnd - c.yC);
         var len = Math.sqrt(ux * ux + uy * uy) || 1;
         ux /= len; uy /= len;
-        // rotate -90° in screen coords (x right, y down): (-uy, ux) points "above" rod
-        var nx = -uy, ny = ux;
+        var nx = uy, ny = -ux; // sky side
         var fx2 = c.xEnd + nx * 56, fy2 = c.yEnd + ny * 56;
         parts.push('<g' + hiF + '><line x1="' + c.xEnd + '" y1="' + c.yEnd + '" x2="' + fx2 + '" y2="' + fy2 + '" stroke="#1d4ed8" stroke-width="2.4"/>');
-        parts.push('<circle cx="' + fx2 + '" cy="' + fy2 + '" r="3" fill="#1d4ed8"/>');
+        parts.push('<polygon points="' + fx2 + ',' + fy2 + ' ' + (fx2 - nx * 12 - ny * 6) + ',' + (fy2 - ny * 12 + nx * 6) + ' ' + (fx2 - nx * 12 + ny * 6) + ',' + (fy2 - ny * 12 - nx * 6) + '" fill="#1d4ed8"/>');
         parts.push('<text x="' + (fx2 + 6) + '" y="' + (fy2 + 4) + '" font-size="12" font-weight="700" fill="#1d4ed8">F⊥=' + fmt(phys.F) + ' N</text></g>');
       }
       if (state.showReaction) {
         parts.push(forceArrowUp(c.xC, c.yC, "R=" + fmt(phys.R) + " N", "#7c3aed", "R"));
       }
       if (state.dsinShown) {
-        // horizontal arms from contact to vertical LoAs (ANS model)
-        var armYW = c.yC + 40;
-        var armYF = c.yC + 52;
-        parts.push('<line x1="' + c.xMid + '" y1="' + (c.yMid - 40) + '" x2="' + c.xMid + '" y2="' + (c.yC + 70) + '" stroke="#8a8f98" stroke-width="1.1" stroke-dasharray="7 5"/>');
+        // Horizontal arms from contact to vertical LoAs at visible application points (ANS cosθ model).
+        var armYW = c.yC + 36;
+        var armYF = c.yC + 58;
+        // W LoA + arm
+        parts.push('<line x1="' + c.xMid + '" y1="' + (c.yMid - 20) + '" x2="' + c.xMid + '" y2="' + (armYW + 10) + '" stroke="#8a8f98" stroke-width="1.1" stroke-dasharray="7 5"/>');
         parts.push('<line x1="' + c.xC + '" y1="' + armYW + '" x2="' + c.xMid + '" y2="' + armYW + '" stroke="#0f766e" stroke-width="2.2" stroke-dasharray="8 5"/>');
-        parts.push('<text x="' + ((c.xC + c.xMid) / 2) + '" y="' + (armYW - 6) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e" stroke="#fffdf8" stroke-width="3" paint-order="stroke">d sinθ_W = ' + fmt(phys.armW) + '</text>');
+        parts.push('<line x1="' + c.xC + '" y1="' + (armYW - 5) + '" x2="' + c.xC + '" y2="' + (armYW + 5) + '" stroke="#0f766e" stroke-width="2"/>');
+        parts.push('<line x1="' + c.xMid + '" y1="' + (armYW - 5) + '" x2="' + c.xMid + '" y2="' + (armYW + 5) + '" stroke="#0f766e" stroke-width="2"/>');
+        parts.push('<text x="' + ((c.xC + c.xMid) / 2) + '" y="' + (armYW - 8) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e" stroke="#fffdf8" stroke-width="3" paint-order="stroke">arm_W = ' + fmt(phys.armW) + ' m</text>');
         if (phys.fMode === "vertical") {
-          parts.push('<line x1="' + c.xEnd + '" y1="' + (c.yEnd - 40) + '" x2="' + c.xEnd + '" y2="' + (c.yC + 70) + '" stroke="#8a8f98" stroke-width="1.1" stroke-dasharray="7 5"/>');
+          parts.push('<line x1="' + c.xEnd + '" y1="' + (c.yEnd - 20) + '" x2="' + c.xEnd + '" y2="' + (armYF + 10) + '" stroke="#8a8f98" stroke-width="1.1" stroke-dasharray="7 5"/>');
           parts.push('<line x1="' + c.xC + '" y1="' + armYF + '" x2="' + c.xEnd + '" y2="' + armYF + '" stroke="#1d4ed8" stroke-width="2.2" stroke-dasharray="8 5"/>');
-          parts.push('<text x="' + ((c.xC + c.xEnd) / 2) + '" y="' + (armYF - 6) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8" stroke="#fffdf8" stroke-width="3" paint-order="stroke">d sinθ_F = ' + fmt(phys.armF) + '</text>');
+          parts.push('<line x1="' + c.xC + '" y1="' + (armYF - 5) + '" x2="' + c.xC + '" y2="' + (armYF + 5) + '" stroke="#1d4ed8" stroke-width="2"/>');
+          parts.push('<line x1="' + c.xEnd + '" y1="' + (armYF - 5) + '" x2="' + c.xEnd + '" y2="' + (armYF + 5) + '" stroke="#1d4ed8" stroke-width="2"/>');
+          parts.push('<text x="' + ((c.xC + c.xEnd) / 2) + '" y="' + (armYF - 8) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8" stroke="#fffdf8" stroke-width="3" paint-order="stroke">arm_F = ' + fmt(phys.armF) + ' m</text>');
         } else {
-          parts.push('<text x="380" y="48" text-anchor="middle" font-size="11" fill="#1d4ed8">perp F · arm = L = ' + fmt(phys.armF) + ' m (ANS)</text>');
+          parts.push('<text x="520" y="36" text-anchor="middle" font-size="11" fill="#1d4ed8">perp F · arm = L = ' + fmt(phys.armF) + ' m (ANS)</text>');
         }
       }
       parts.push('<text x="720" y="28" text-anchor="end" font-size="12" fill="#64748b">moments about contact</text>');
       if (phys.dir === "BAL") {
-        parts.push('<text x="380" y="318" text-anchor="middle" font-size="12" fill="#15803d">⚖ W·(L/2)cosθ = F·arm_F · F=' + fmt(phys.Freq) + ' N</text>');
+        parts.push('<text x="380" y="388" text-anchor="middle" font-size="12" fill="#15803d">⚖ W·(L/2)cosθ = F·(arm of F) · F=' + fmt(phys.Freq) + ' N</text>');
       } else {
-        parts.push('<text x="380" y="318" text-anchor="middle" font-size="12" fill="' + (phys.dir === "ACW" ? "#0f766e" : "#b45309") + '">' +
+        parts.push('<text x="380" y="388" text-anchor="middle" font-size="12" fill="' + (phys.dir === "ACW" ? "#0f766e" : "#b45309") + '">' +
           (phys.dir === "ACW" ? "↺ net ACW about contact" : "↻ net CW about contact") + "</text>");
       }
     }
@@ -883,13 +904,9 @@
         parts.push('<text x="' + (hx2 + 4) + '" y="' + hy2 + '" font-size="11" font-weight="700" fill="#7c3aed">R=' + fmt(phys.R) + ' N @ ' + fmt(phys.Rdeg) + '°</text>');
       }
       if (state.dsinShown) {
-        // moment arm of T = L sinα — horizontal distance from P to LoA approx: show vertical drop marker at Q and arm label
-        var armY = h.y + 36;
-        var armEnd = h.x0 + ((690 - 70) * (phys.armT / Math.max(phys.L, 1e-9)));
-        // Better: draw dashed vertical through a point distance armT from P along... actually LoA of T is the string line.
-        // Perp distance from P to string = armT. Annotate with dimension under rod of length corresponding to armT in meters mapped? Use text callout.
-        parts.push('<line x1="' + h.x0 + '" y1="' + armY + '" x2="' + h.x1 + '" y2="' + armY + '" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4 3"/>');
-        parts.push('<text x="380" y="48" text-anchor="middle" font-size="11" fill="#b45309">T arm = L sinα = ' + fmt(phys.armT) + ' m · weights use along-rod d</text>');
+        // Level rod: θ=90° to vertical weights ⇒ d sinθ = d. One clean callout (no generic overlay / no on-rod stack).
+        parts.push('<text x="200" y="300" text-anchor="start" font-size="11" fill="#b45309">T arm = L sinα = ' + fmt(phys.armT) + ' m</text>');
+        parts.push('<text x="200" y="316" text-anchor="start" font-size="11" fill="#0f766e">weights: d sinθ = d (level) · Wrod d=' + fmt(phys.L / 2) + ' · Wblock d=' + fmt(phys.L) + '</text>');
       }
       parts.push('<text x="720" y="28" text-anchor="end" font-size="12" fill="#64748b">moments about P</text>');
       if (phys.dir === "BAL") {

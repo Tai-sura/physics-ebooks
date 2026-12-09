@@ -229,7 +229,7 @@
     // Stage tools (toggle current flow / potentials / connection mode)
     var toolsHtml = "";
     if (pack.defaults.showFlow !== undefined) {
-      toolsHtml += '<button type="button" class="tool-chip on" id="btnFlow">Current Flow <span class="zh">電流流向</span></button>';
+      toolsHtml += '<button type="button" class="tool-chip on" id="btnFlow" aria-pressed="true">⚡ Current: ON <span class="zh">電流：開</span></button>';
     }
     if (pack.defaults.showPotentials !== undefined) {
       toolsHtml += '<button type="button" class="tool-chip on" id="btnPot">Potentials <span class="zh">電勢標註</span></button>';
@@ -420,6 +420,15 @@
     return s;
   }
 
+  function currPath(d, currentA, refA, col) {
+    if (!state.params.showFlow || currentA <= 0.0005) return "";
+    var ratio = Math.max(0.22, Math.min(2.6, currentA / (refA || 1)));
+    var dur = Math.max(0.45, Math.min(4.8, 1.35 / ratio)).toFixed(2);
+    var c = col || "#2563eb";
+    return '<path class="curr-glow" d="' + d + '" stroke="' + c + '" />' +
+           '<path class="curr-beads" d="' + d + '" stroke="' + c + '" style="animation-duration:' + dur + 's" />';
+  }
+
   function svgDefs() {
     return '<defs>' +
       '<marker id="arrAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 9 5 L 1 8 z" fill="#d97706" /></marker>' +
@@ -444,6 +453,10 @@
       s += wire(265, 294, 485, 294);
       s += wire(485, 178, 485, 294);
       s += wire(485, 240, 535, 240);
+      s += currPath("M 272 62 L 105 62 L 105 240 L 265 240", res.Itot, 1.0, "#2563eb");
+      s += currPath("M 485 240 L 535 240 L 535 62 L 298 62", res.Itot, 1.0, "#2563eb");
+      s += currPath("M 265 240 L 265 178 L 485 178 L 485 240", res.Ib, 1.0, "#d97706");
+      s += currPath("M 265 240 L 265 294 L 485 294 L 485 240", res.Iv, 1.0, "#0f766e");
       s += dot(265, 240) + dot(485, 240);
       s += cellH(285, 62, p.E + " V", 1);
       s += resH(185, 240, 68, "R_s", p.Rs + " Ω", "#0f766e");
@@ -462,6 +475,9 @@
       s += wire(225, 66, 225, 276);
       s += wire(415, 66, 415, 276);
       s += wire(530, 66, 530, 276);
+      s += currPath("M 300 66 L 225 66 L 225 276 L 415 276", res.I, 1.0, "#2563eb");
+      if (!p.closed) s += currPath("M 415 276 L 415 66 L 340 66", res.I, 1.0, "#d97706");
+      else s += currPath("M 415 276 L 530 276 L 530 66 L 340 66", res.I, 1.0, "#16a34a");
       s += dot(225, 66) + dot(225, 276) + dot(415, 66) + dot(415, 276);
       s += cellH(320, 66, p.E + " V", 2);
       s += meterEl(110, 171, "V", fmtFixed(res.Vleft, 1) + " V", "#163a86", "right");
@@ -483,6 +499,10 @@
       s += wire(105, 139, 105, 282);
       s += wire(105, 282, 535, 282);
       s += wire(535, 165, 535, 282);
+      s += currPath("M 372 282 L 105 282 L 105 139 L 220 139", res.I, 1.5, "#2563eb");
+      s += currPath("M 220 139 L 220 54 L 360 54 L 360 " + sy.toFixed(1), res.Itop, 1.5, "#2563eb");
+      s += currPath("M 220 139 L 220 224 L 360 224 L 360 " + sy.toFixed(1), res.Ibot, 1.5, "#d97706");
+      s += currPath("M 371 " + sy.toFixed(1) + " L 406 " + sy.toFixed(1) + " Q 445 " + sy.toFixed(1) + " 445 165 L 535 165 L 535 282 L 398 282", res.I, 1.5, "#2563eb");
       s += dot(220, 139);
       // Uniform resistance wire PQ
       s += '<rect x="352" y="54" width="16" height="170" rx="2" fill="#efe2c4" stroke="#5c4727" stroke-width="2" />';
@@ -507,6 +527,10 @@
       s += wire(535, 64, 535, 270);
       s += wire(105, 167, 535, 167);
       s += wire(105, 270, 535, 270);
+      s += currPath("M 165 64 L 105 64 L 105 167", res.A3, 1.5, "#2563eb");
+      s += currPath("M 105 167 L 535 167", res.A2, 1.5, "#0f766e");
+      s += currPath("M 105 167 L 105 270 L 535 270 L 535 167", res.A1, 1.5, "#d97706");
+      s += currPath("M 535 167 L 535 64 L 205 64", res.A3, 1.5, "#2563eb");
       s += dot(105, 167) + dot(535, 167);
       s += cellH(185, 64, p.E + " V", 2);
       s += meterEl(295, 64, "A₃", fmtFixed(res.A3, 2) + " A", "#163a86", "bottom");
@@ -531,6 +555,10 @@
       s += wire(315, 174, 545, 174);
       s += wire(315, 282, 545, 282);
       s += wire(545, 60, 545, 282);
+      s += currPath("M 296 60 L 95 60 L 95 232 L 315 232", res.I, 1.5, "#2563eb");
+      s += currPath("M 315 232 L 315 174 L 545 174", res.IR2, 1.5, "#0f766e");
+      if (p.closed) s += currPath("M 315 232 L 315 282 L 545 282 L 545 174", res.I - res.IR2, 1.5, "#d97706");
+      s += currPath("M 545 174 L 545 60 L 344 60", res.I, 1.5, "#2563eb");
       s += dot(265, 232) + dot(315, 232) + dot(545, 174);
       s += cellH(320, 60, p.E + " V", qId === "q47" ? 3 : 2);
       s += resH(180, 232, 72, lbl1);
@@ -554,6 +582,11 @@
       s += wire(110, 168, 535, 168);
       s += wire(110, 268, p.longConn ? 535 : 345, 268);
       if (!p.longConn) s += wire(345, 168, 345, 268);
+      var ref49 = Math.max(res.IA, 0.02);
+      s += currPath("M 302 62 L 110 62 L 110 168", res.IA, ref49, "#2563eb");
+      s += currPath("M 110 168 L 345 168", res.IR, ref49, "#0f766e");
+      s += currPath("M 345 168 L 535 168 L 535 62 L 342 62", res.IA, ref49, "#2563eb");
+      if (!p.longConn) s += currPath("M 110 168 L 110 268 L 345 268 L 345 168", res.IV, ref49, "#d97706");
       s += dot(110, 168) + dot(p.longConn ? 535 : 345, 168);
       s += cellH(322, 62, p.E + " V", 2);
       s += resH(225, 168, 76, "R = " + p.R + " Ω");
@@ -571,6 +604,11 @@
       s += wire(525, 58, 525, 276);
       s += wire(115, 174, 525, 174);
       s += wire(115, 276, 525, 276);
+      var ref50 = Math.max(res.IA, 0.02);
+      s += currPath("M 307 58 L 115 58 L 115 174", res.IA, ref50, "#2563eb");
+      s += currPath("M 115 174 L 115 276 L 525 276 L 525 174", res.IR, ref50, "#0f766e");
+      s += currPath("M 115 174 L 525 174", res.IV, ref50, "#d97706");
+      s += currPath("M 525 174 L 525 58 L 333 58", res.IA, ref50, "#2563eb");
       s += dot(115, 174) + dot(525, 174);
       s += cellH(320, 58, p.E + " V", 1);
       s += meterEl(525, 114, "A", fmtFixed(res.IA * 1000, 1) + " mA", "#d97706", "left");
@@ -588,6 +626,10 @@
       s += wire(130, 272, 510, 272);
       s += wire(130, 68, 130, 272);
       s += wire(510, 68, 510, 272);
+      s += currPath("M 307 170 L 130 170", res.Itot, 2.0, "#2563eb");
+      s += currPath("M 130 170 L 130 68 L 510 68 L 510 170", res.Itop, 2.0, "#0f766e");
+      s += currPath("M 130 170 L 130 272 L 510 272 L 510 170", res.Ibot, 2.0, "#d97706");
+      s += currPath("M 510 170 L 333 170", res.Itot, 2.0, "#2563eb");
       s += dot(130, 170) + dot(510, 170);
       s += resH(320, 68, 76, p.Rtop + " Ω", null, "#0f766e");
       s += cellH(320, 170, p.E + " V, r = " + p.r + " Ω", 1);
@@ -606,6 +648,10 @@
       s += wire(115, 82, 115, 165);
       s += wire(320, 82, 320, 165);
       s += wire(115, 82, 320, 82);
+      s += currPath("M 307 274 L 115 274 L 115 165", res.Icur, 2.5, "#2563eb");
+      if (!p.closed) s += currPath("M 115 165 L 320 165", res.Icur, 2.5, "#0f766e");
+      else s += currPath("M 115 165 L 115 82 L 320 82 L 320 165", res.Icur, 2.5, "#16a34a");
+      s += currPath("M 320 165 L 525 165 L 525 274 L 333 274", res.Icur, 2.5, "#2563eb");
       s += dot(115, 165) + dot(320, 165);
       s += cellH(320, 274, "ε = " + fmt(res.E, 1) + " V, r = " + p.r + " Ω", 1);
       s += meterEl(115, 220, "A", fmtFixed(res.Icur, 2) + " A", "#163a86", "right");
@@ -771,7 +817,14 @@
     if (chkConn) chkConn.checked = !!state.params.longConn;
 
     var btnFlow = document.getElementById("btnFlow");
-    if (btnFlow) btnFlow.classList.toggle("on", !!state.params.showFlow);
+    if (btnFlow) {
+      var flowOn = !!state.params.showFlow;
+      btnFlow.classList.toggle("on", flowOn);
+      btnFlow.setAttribute("aria-pressed", flowOn ? "true" : "false");
+      btnFlow.innerHTML = flowOn
+        ? '⚡ Current: ON <span class="zh">電流：開</span>'
+        : '⚡ Current: OFF <span class="zh">電流：關</span>';
+    }
     var btnPot = document.getElementById("btnPot");
     if (btnPot) btnPot.classList.toggle("on", !!state.params.showPotentials);
     var btnConn = document.getElementById("btnConn");

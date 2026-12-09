@@ -328,6 +328,36 @@ body.is-embed .main-body {
   color: #fff;
 }
 
+@keyframes currFlow {
+  from { stroke-dashoffset: 20; }
+  to { stroke-dashoffset: 0; }
+}
+
+.curr-glow {
+  fill: none;
+  stroke-width: 6.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.16;
+  pointer-events: none;
+}
+
+.curr-beads {
+  fill: none;
+  stroke-width: 5.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 0.1 19.9;
+  animation-name: currFlow;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .curr-beads { animation: none; }
+}
+
 .svg-wrap {
   background: var(--canvas);
   border: 1px solid var(--border-svg);

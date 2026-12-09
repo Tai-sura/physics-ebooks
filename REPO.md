@@ -201,7 +201,9 @@ All embeds opened inside `.embed-modal` must satisfy `tools/qa/check_embed.mjs`:
 | `physics-ebooks-v206` | `34727d8` | `pre-jpfm08-v206` | Added `explainers/jpfm08-q4-moment/jpfm08-q4-moment.html`, wired `q4` in `books/jpfm08/book.json` & `explainers/index.html` |
 | docs-only (no cache bump) | `6c34d4b` | — | Added `AGENTS.md`; `REPO.md` catalogue/engine/explainer inventory; `docs/chapters/jpfm08.md` Q4 notes |
 | `physics-ebooks-v207` | (this commit) | — | Ported the shared reader engine v235–v242 from the test site: `split-resize.js` + `que-pane.js` (Both/Question/Answer panes, draggable splitter), `widget-fullpage.js` (in-widget full-page), widget ink + ruler, draggable toolbar, pane-scoped drawer; `reader.html` shell matches. No book files changed. |
-| `physics-ebooks-v231` | (SPEM02 release) | `pre-spem02-embeds-v231` | Added `explainers/spem02-circuit-lab/` + 10 Sandbox-only circuit embeds (`q29, q30, q44, q45, q47, q48, q49, q50, q52, q55`) in `books/spem02/book.json` & `explainers/index.html` |
+| `physics-ebooks-v231` | `161bbf6` | `pre-spem02-embeds-v231` | Added `explainers/spem02-circuit-lab/` + 10 Sandbox-only circuit embeds (`q29, q30, q44, q45, q47, q48, q49, q50, q52, q55`) in `books/spem02/book.json` & `explainers/index.html` |
+| `physics-ebooks-v232` | `da7d0d4` | `pre-jpfm08-q27-q28-v232` | Added Q27–Q28 moment-lab (`contactRod` / `hingedString`) |
+| `physics-ebooks-v233` | (SPEM02 current anim) | `pre-spem02-current-anim-v233` | Added slow animated current-flow beads (`currPath`) + `⚡ Current: ON/OFF` toggle (`#btnFlow`) across all 10 SPEM02 circuit widgets |
 
 **Live verification of `v206` — 2026-12-07 (HKT), measured on the published site**
 

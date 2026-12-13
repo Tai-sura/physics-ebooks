@@ -1957,7 +1957,7 @@ function jq26(root) {
     paintToggles();
   }
   let k = 1;                           // (b) how much harder than the minimum you push
-  let phi = 0, swingK = 1, fitK = 1, raf = 0;  // the swing; fitK is the fixed camera scale
+  let phi = 0, swingK = 1, fitK = 1, raf = 0, camLocked = false, camK = 1;  // the swing; camK is the one locked camera scale
   /* fitK is the one scale the whole picture is drawn at, chosen at rest so that a 30 deg
    * turn either way still fits the 620 x 400 box; the swing then only rotates, so the
    * wheel keeps exactly the same radius while it moves. */
@@ -2370,6 +2370,9 @@ function jq26(root) {
      * and the net is still not positive -- the button is dead: no rotation, no animation. */
     const can = got.length > 0 && net > 0.05;
     playBtn.disabled = !can;
+    /* a screen reader must hear what the greyed button shows: (a) with the weight winning and
+     * (b) on the point of climbing are inert, not merely dimmed */
+    playBtn.setAttribute("aria-disabled", can ? "false" : "true");
     playBtn.style.cursor = can ? "pointer" : "default";
     playBtn.style.opacity = can ? "" : "0.45";
     playBtn.style.filter = can ? "" : "grayscale(1)";
@@ -2383,10 +2386,16 @@ function jq26(root) {
 
     /* the camera: one scale for both turn directions, applied even at rest, so a swing
      * never changes the size of anything. Not recomputed while a swing is running. */
-    if (!raf) {
-      fitK = Math.min(fitScale(1), fitScale(-1));
-      swingK = fitK;
+    /* the camera: ONE scale for the whole widget, decided at the first render and never
+     * recomputed. Re-fitting on every render made the wheel change size while a point was
+     * dragged (measured 184.19 -> 182.23 px between two angles in (b)); the user asked for the
+     * wheel to keep one size, so the scale is locked and the picture is clipped rather than
+     * rescaled if a drag reaches further than the locked scale allows. */
+    if (!camLocked) {
+      camK = Math.min(fitScale(1), fitScale(-1)) * 0.98;   // 2 % margin covers tab (b)
+      camLocked = true;
     }
+    swingK = camK;
     camG.setAttribute("transform",
       `translate(${Q26_PX} ${Q26_PY}) scale(${swingK}) translate(${-Q26_PX} ${-Q26_PY})`);
     applySwing();

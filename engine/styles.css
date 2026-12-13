@@ -1355,6 +1355,7 @@ body.embed-open { overflow: hidden; }
   overflow: hidden;
 }
 .qa.card .card-head {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1364,18 +1365,21 @@ body.embed-open { overflow: hidden; }
   border-bottom: 1px solid #e4d7bd;
   font: 600 12px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
   color: #6d5c3b;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
-.qa.card .card-head strong { flex: 1 1 auto; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qa.card .card-head strong { flex: 1 1 auto; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* The grip is the card's handle: a finger-width target (30 pt = 45 CSS px on the
    iPad sheet) that is not a button, so a press on it can never be a click. */
 .qa.card .card-grip {
   flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   width: 30px;
   height: 30px;
-  margin-left: -7px;
+  margin-left: -8px;
   border-radius: 5px;
   color: #8a7c5e;
   font-size: 15px;
@@ -1386,32 +1390,68 @@ body.embed-open { overflow: hidden; }
   -webkit-user-select: none;
 }
 .qa.card .card-grip:hover { background: #eadfc7; }
-.qa.card.dragging { cursor: grabbing; box-shadow: 0 12px 34px rgba(30, 25, 15, 0.3); }
-.qa.card.dragging .card-grip { cursor: grabbing; }
+/* The working area drags the card only when it does not scroll; a scrolling answer
+   keeps the finger for panning (pan-y), so q9 can still be read to the bottom. */
+.qa.card:not(.scroll) .qa-in { touch-action: none; }
+.qa.card.scroll .qa-in { touch-action: pan-y; }
+.qa.card.dragging,
 .qa.card.dragging .card-head { cursor: grabbing; }
-.qa.card .card-head .ctl {
+/* A press is no longer prevented on the way down (that is what killed the clicks),
+   so a mouse drag would otherwise start selecting the working as it moves. */
+.qa.card.dragging,
+.qa.card.dragging * { user-select: none; -webkit-user-select: none; }
+.qa.card.dragging { box-shadow: 0 12px 34px rgba(30, 25, 15, 0.3); }
+/* The step buttons do not fit beside the title on a card this narrow: in the head they
+   pushed the close button outside the card, where it could not be seen or tapped. They
+   get their own row under the head, and the head is grip + title + close only. */
+.qa.card .card-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px 3px 8px;
+  background: #fdfaf3;
+  border-bottom: 1px solid #e4d7bd;
+}
+.qa.card .card-tools .ctl {
   position: static !important;
   left: auto !important;
   top: auto !important;
   display: flex;
-  grid-auto-flow: row;
+  flex-wrap: wrap;
   gap: 4px;
+  align-items: center;
 }
-.qa.card .card-head .prog { font: 400 11px/1 system-ui, sans-serif; color: #8a7c5e; min-width: 22px; }
+.qa.card .card-tools .prog { margin-left: auto; font: 400 11px/1 system-ui, sans-serif; color: #8a7c5e; }
+/* A full finger target in the tool row: 30 pt is 45 CSS px at 1.5x, the same size as
+   the grip and the close button. Four of them still fit a 158 pt card, and the row
+   wraps rather than shrinking them on a narrower one. */
+.qa.card .card-tools .ctl button {
+  width: 30px;
+  height: 30px;
+  font-size: 13px;
+}
 .qa.card .card-close {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  /* The global button rule floors every button at 40 px, which is taller than the head
+     and pushed this one out of the card. 30 pt is 45 CSS px at 1.5x, still a full tap. */
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
   border: 0;
   background: transparent;
   color: #6d5c3b;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1;
-  padding: 5px 6px;
   cursor: pointer;
   border-radius: 5px;
 }
 .qa.card .card-close:hover { background: #eadfc7; }
-.qa.card .qa-in { top: 34px; bottom: 6px; left: 6px; }
+.qa.card .qa-in { top: var(--card-body, 64px); bottom: 6px; left: 6px; }
 .qa.card.scroll .qa-in { overflow: auto; }
-.qa.card .qa-bar { top: 34px; bottom: 6px; }
+.qa.card .qa-bar { top: var(--card-body, 64px); bottom: 6px; }
 
 
 /* ---------- answers cut from the ANS page (book.json "answerStamps") ----------

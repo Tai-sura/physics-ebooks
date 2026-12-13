@@ -836,7 +836,7 @@ export function buildOverlay(page, overlay) {
       // waits in a card over the page, and the printed page never moves.
       q.space = 0;
       qa.hidden = true;
-      qa.innerHTML = `<div class="card-head"><span class="card-grip" aria-hidden="true" title="Drag to move the card">⠿</span><strong>${esc(q.label ? `Q${q.label}` : q.id)} · worked solution</strong>${ctlHTML(q.id)}<button type="button" class="card-close" title="Close (Esc)">✕</button></div><div class="qa-in"></div><div class="qa-bar" title="Drag to scroll the answer"><i></i></div>`;
+      qa.innerHTML = `<div class="card-head"><span class="card-grip" aria-hidden="true" title="Drag to move the card">⠿</span><strong>${esc(q.label ? `Q${q.label}` : q.id)} · worked solution</strong><button type="button" class="card-close" title="Close (Esc)">✕</button></div><div class="card-tools">${ctlHTML(q.id)}</div><div class="qa-in"></div><div class="qa-bar" title="Drag to scroll the answer"><i></i></div>`;
       qa.querySelector(".card-close").addEventListener("click", (event) => {
         event.stopPropagation();
         closeAnswer();
@@ -848,14 +848,16 @@ export function buildOverlay(page, overlay) {
       chip.dataset.q = q.id;
       /* The same ▸ as every other question's Play: a book never shows two kinds. */
 chip.textContent = "▸";
-      chip.title = `Show the worked solution for question ${q.label || q.id}`;
-      chip.setAttribute("aria-label", chip.title);
+      setChipLabel(chip, q, false);
       Object.assign(chip.style, {
         left: `${(q.cardAt && q.cardAt[0]) || 5}px`,
         top: `${Math.max(2, q.cardAt ? q.cardAt[1] : (q.anchor ? q.anchor[0] : y0) - 4)}px`,
       });
       chip.addEventListener("click", (event) => {
         event.stopPropagation();
+        // The chip that opened the card also closes it, so the reader never has to
+        // find ✕ or remember Esc to put the answer away.
+        if (openCard && openCard.dataset.q === q.id) { closeAnswer(); return; }
         openAnswer(q.id);
       });
       overlay.append(chip);
@@ -1012,6 +1014,8 @@ export function onAnswerOpen(fn) {
  * never be swallowed — that silently broke every button in v161).
  */
 const CARD_DRAG_START = 6;
+/** True for the click that ends a drag, so it does not count as clicking away. */
+let cardJustDragged = false;
 
 function cardPosKey(id) {
   return `cardpos:${BOOK.storage || BOOK.id || "book"}:${id}`;
@@ -1036,72 +1040,380 @@ function writeCardPos(id, x, y) {
   }
 }
 
+/* ---------- where a card sits ---------- */
+
+/**
+ * The printed folio and warning line start at y = 804.67 pt and run to 826.40 pt
+ * (measured on pages/p01…p17). A card stops above them, so it never hides them.
+ */
+const CARD_FOOTER_Y = 800;
+
+/**
+ * Layout points -> rendered points on a sheet that has opened room under an answer
+ * (growSheet cuts the page and moves everything below the cut down). A card floats in
+ * rendered points, so the printed rows it dodges must be moved the same way.
+ */
+function sheetShift(sheet) {
+  return (sheet && sheet.shiftY) || ((y) => y);
+}
+
+/** The box a card of size w x h may occupy: inside the sheet, above the printed footer. */
+function cardLimits(w, h, sheet) {
+  const tall = (sheet && sheet.offsetHeight) || PAGE_H;
+  return {
+    maxL: Math.max(0, PAGE_W - w - 2),
+    // A card taller than the page keeps its head on the page (top 0) and scrolls
+    // inside; the printed footer is dodged by the scoring below, not by this clamp.
+    maxT: h > tall ? 0 : Math.max(0, tall - h - 2),
+  };
+}
+
+/** Page points per cell of the ink map taken from the served page bitmap. */
+const INK_CELL = 4;
+const INK_CACHE = new WeakMap();
+
+/**
+ * A coarse map of the printed ink on the sheet the card floats over, sampled from
+ * the very <img> the reader shows, so "the least ink" is measured and not guessed.
+ * Null when the bitmap cannot be read (cross-origin): the card then falls back to
+ * dodging the question's own region only.
+ */
+function inkMap(sheet) {
+  const img = sheet && sheet.querySelector("img.bg");
+  if (!img || !img.complete || !img.naturalWidth) return null;
+  const hit = INK_CACHE.get(img);
+  if (hit) return hit;
+  try {
+    // Read the bitmap at its own resolution: a 1 px printed line disappears when
+    // it is averaged down, and then "least ink" would be measured on nothing.
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    const cv = document.createElement("canvas");
+    cv.width = w;
+    cv.height = h;
+    const ctx = cv.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0);
+    const px = ctx.getImageData(0, 0, w, h).data;
+    const cols = Math.ceil(PAGE_W / INK_CELL);
+    const rows = Math.ceil(PAGE_H / INK_CELL);
+    const kx = w / PAGE_W;
+    const ky = h / PAGE_H;
+    const cells = new Float64Array(cols * rows);
+    // A one-page-point mask as well: a card must dodge the question's figure, not just
+    // its words, and a 4 pt cell is too coarse to say where the drawing ends.
+    const fx = Math.ceil(PAGE_W);
+    const fy = Math.ceil(PAGE_H);
+    const dense = new Uint8Array(fx * fy);
+    for (let y = 0; y < h; y += 1) {
+      const row = Math.min(rows - 1, Math.floor(y / ky / INK_CELL));
+      const base = row * cols;
+      const dy = Math.min(fy - 1, Math.floor(y / ky));
+      for (let x = 0; x < w; x += 1) {
+        const i = (y * w + x) * 4;
+        const lum = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+        if (lum < 170) {
+          cells[base + Math.min(cols - 1, Math.floor(x / kx / INK_CELL))] += 1;
+          dense[dy * fx + Math.min(fx - 1, Math.floor(x / kx))] = 1;
+        }
+      }
+    }
+    const sums = new Float64Array((cols + 1) * (rows + 1));
+    for (let y = 0; y < rows; y += 1) {
+      let line = 0;
+      for (let x = 0; x < cols; x += 1) {
+        line += cells[y * cols + x];
+        sums[(y + 1) * (cols + 1) + (x + 1)] = sums[y * (cols + 1) + (x + 1)] + line;
+      }
+    }
+    const map = { cols, rows, sums, fx, fy, dense };
+    INK_CACHE.set(img, map);
+    return map;
+  } catch {
+    return null;
+  }
+}
+
+/** Printed ink (dark pixels of the served page image) under a page-point rectangle. */
+function inkUnder(map, left, top, w, h) {
+  if (!map) return 0;
+  const { cols, rows, sums } = map;
+  const x0 = Math.max(0, Math.min(cols, Math.floor(left / INK_CELL)));
+  const x1 = Math.max(0, Math.min(cols, Math.ceil((left + w) / INK_CELL)));
+  const y0 = Math.max(0, Math.min(rows, Math.floor(top / INK_CELL)));
+  const y1 = Math.max(0, Math.min(rows, Math.ceil((top + h) / INK_CELL)));
+  if (x1 <= x0 || y1 <= y0) return 0;
+  const at = (x, y) => sums[y * (cols + 1) + x];
+  return at(x1, y1) - at(x0, y1) - at(x1, y0) + at(x0, y0);
+}
+
+/**
+ * Printed ink under a card rectangle given in SHEET points, summed over the page bands
+ * the sheet actually draws (growSheet records them on the sheet). On a page that opened
+ * room the card floats over blank paper, and blank is no ink; sampling the page image at
+ * the sheet's y would have read the wrong band.
+ */
+function inkUnderSheet(map, sheet, left, top, w, h) {
+  const bands = sheet && sheet.bands;
+  if (!bands) return inkUnder(map, left, top, w, h);
+  let n = 0;
+  for (const b of bands) {
+    const y0 = Math.max(top, b.sheet);
+    const y1 = Math.min(top + h, b.sheet + b.height);
+    if (y1 <= y0) continue;
+    n += inkUnder(map, left, b.page + (y0 - b.sheet), w, y1 - y0);
+  }
+  return n;
+}
+
+/**
+ * Bounding box of the printed ink inside a page band, in page points, or null when the
+ * band carries nothing. Taken from the served page bitmap at one point per cell, so a
+ * question's figure and the labels on it are included and not just its words.
+ */
+function inkBandBox(map, top, bottom) {
+  if (!map) return null;
+  const { fx, fy, dense } = map;
+  const y0 = Math.max(0, Math.floor(top));
+  const y1 = Math.min(fy - 1, Math.ceil(bottom));
+  let minX = fx;
+  let maxX = -1;
+  let minY = fy;
+  let maxY = -1;
+  for (let y = y0; y <= y1; y += 1) {
+    const row = y * fx;
+    for (let x = 0; x < fx; x += 1) {
+      if (!dense[row + x]) continue;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+  }
+  return maxX < 0 ? null : [minX, minY, maxX + 1, maxY + 1];
+}
+
+/**
+ * Everything of question `q` the card must not cover, as page-point rectangles: the
+ * bounding box of ALL printed ink in the question's band — its first line down to its
+ * answer box, the figure and its labels included — plus the answer box itself and the
+ * footer band. Measuring the bitmap rather than the text rows is what a card needs:
+ * text rows said nothing about the drawing, so a card sat on it.
+ */
+function cardAvoidRects(q, sy, map) {
+  const out = [];
+  const top = (q.anchor ? q.anchor[0] : q.region[1]) - 2;
+  const bottom = q.region[3] + 2;
+  const box = inkBandBox(map, top, bottom);
+  if (box) out.push([box[0], sy(box[1]), box[2], sy(box[3])]);
+  out.push([q.region[0], sy(q.region[1]), q.region[2], sy(q.region[3])]);
+  out.push([0, sy(CARD_FOOTER_Y), PAGE_W, sy(PAGE_H) + 400]);
+  return out;
+}
+
+/** Area of a card rectangle that lands on printed words. */
+function cardOverlap(rects, left, top, w, h) {
+  let area = 0;
+  for (const [x0, y0, x1, y1] of rects) {
+    const dx = Math.min(left + w, x1) - Math.max(left, x0);
+    const dy = Math.min(top + h, y1) - Math.max(top, y0);
+    if (dx > 0 && dy > 0) area += dx * dy;
+  }
+  return area;
+}
+
+/**
+ * The Answer button a card belongs to, in page points: [x0, y0, x1, y1]. Read from
+ * the button itself, so the card is placed against the thing the reader pressed.
+ */
+function cardChipBox(qa, q) {
+  const host = qa.parentElement;
+  const chip = host && host.querySelector(`.ans-chip[data-q="${q.id}"]`);
+  if (chip) {
+    const x = chip.offsetLeft;
+    const y = chip.offsetTop;
+    return [x, y, x + chip.offsetWidth, y + chip.offsetHeight];
+  }
+  const [x, y] = q.cardAt || [5, q.region[1]];
+  return [x, y, x + 44, y + 22];
+}
+
+/** Distance in page points between a card rectangle and the Answer button. */
+function chipGap(chip, left, top, w, h) {
+  if (!chip) return 0;
+  const dx = Math.max(0, chip[0] - (left + w), left - chip[2]);
+  const dy = Math.max(0, chip[1] - (top + h), top - chip[3]);
+  return Math.hypot(dx, dy);
+}
+
+/** How far a card is walked away from its Answer button, and in how many steps. */
+const CARD_STEP = 6;
+const CARD_STEPS = 40;
+
+/**
+ * The card's spot in page points. The reader's own drag wins. Otherwise the card
+ * opens beside the Answer button they just pressed — right, left, below, above, a
+ * 6 pt step at a time, clamped inside the page and above the footer — and takes the
+ * first side that has a spot clear of the question's whole printed extent (the ink
+ * bounding box of its band, so its figure counts too) and clear of the button itself.
+ * Within that side the nearest spot wins, unless one within 8 pt of it covers less
+ * printed ink. When all four sides are blocked it takes the spot covering least of the
+ * question and reports that area on the card.
+ */
+function cardSpot(q, qa, h) {
+  const sheet = qa.closest(".sheet");
+  const sy = sheetShift(sheet);
+  const w = qa.offsetWidth || q.region[2] - q.region[0];
+  const { maxL, maxT } = cardLimits(w, h, sheet);
+  const clamp = (left, top) => [Math.min(Math.max(0, left), maxL), Math.min(Math.max(0, top), maxT)];
+  const chip = cardChipBox(qa, q);
+  const map = inkMap(sheet);
+  const rects = cardAvoidRects(q, sy, map);
+  const saved = readCardPos(q.id);
+  if (saved) {
+    const [left, top] = clamp(saved[0], saved[1]);
+    return {
+      left, top, side: "reader", moved: "reader",
+      overlap: cardOverlap(rects, left, top, w, h),
+      ink: inkUnderSheet(map, sheet, left, top, w, h),
+      gap: chipGap(chip, left, top, w, h),
+    };
+  }
+  const offChip = (left, top) =>
+    !chip || left + w <= chip[0] - 4 || left >= chip[2] + 4 || top + h <= chip[1] - 4 || top >= chip[3] + 4;
+  const sides = [
+    ["right", (n, m) => [chip[2] + CARD_STEP + n * CARD_STEP, chip[1] + m * CARD_STEP]],
+    ["left", (n, m) => [chip[0] - CARD_STEP - w - n * CARD_STEP, chip[1] + m * CARD_STEP]],
+    ["below", (n, m) => [chip[0] + m * CARD_STEP, chip[3] + CARD_STEP + n * CARD_STEP]],
+    ["above", (n, m) => [chip[0] + m * CARD_STEP, chip[1] - CARD_STEP - h - n * CARD_STEP]],
+  ];
+  let fallback = null;
+  for (const [side, at] of sides) {
+    const hits = [];
+    for (let n = 0; n <= CARD_STEPS; n += 1) {
+      for (let m = -CARD_STEPS; m <= CARD_STEPS; m += 1) {
+        const [left, top] = clamp(...at(n, m));
+        if (!offChip(left, top)) continue;
+        const overlap = cardOverlap(rects, left, top, w, h);
+        const gap = chipGap(chip, left, top, w, h);
+        if (overlap > 0) {
+          if (!fallback || overlap < fallback.overlap || (overlap === fallback.overlap && gap < fallback.gap)) {
+            fallback = { left, top, overlap, side, gap, ink: inkUnderSheet(map, sheet, left, top, w, h) };
+          }
+          continue;
+        }
+        hits.push({ left, top, gap, ink: inkUnderSheet(map, sheet, left, top, w, h) });
+      }
+    }
+    if (!hits.length) continue;
+    // Nearest the button first, and only a spot within 8 pt of that distance may win
+    // on lesser ink: a creeping "a bit farther, a bit less ink" walk ends up far away.
+    let near = Infinity;
+    for (const hit of hits) if (hit.gap < near) near = hit.gap;
+    let pick = null;
+    for (const hit of hits) {
+      if (hit.gap > near + 8) continue;
+      if (!pick || hit.ink < pick.ink - 40 || (Math.abs(hit.ink - pick.ink) <= 40 && hit.gap < pick.gap)) pick = hit;
+    }
+    return { ...pick, overlap: 0, side };
+  }
+  return fallback || { left: 0, top: 0, overlap: 0, ink: 0, side: "none", gap: 0 };
+}
+
 /** Keeps a card wholly on the page. */
 function placeCard(qa, x, y) {
   const w = qa.offsetWidth || 160;
   const h = qa.offsetHeight || 120;
-  const maxX = Math.max(2, PAGE_W - w - 2);
-  // The page bottom, not the printed footer: a tall working card is already taller
-  // than the space above the footer (its own default reaches y 833 on a 842 pt page),
-  // so clamping to the footer would drag every long card upwards when it opens.
-  const maxY = Math.max(2, PAGE_H - h - 2);
-  const cx = Math.min(Math.max(0, x), maxX);
-  const cy = Math.min(Math.max(0, y), maxY);
+  const { maxL, maxT } = cardLimits(w, h, qa.closest(".sheet"));
+  const cx = Math.min(Math.max(0, x), maxL);
+  const cy = Math.min(Math.max(0, y), maxT);
   qa.style.left = `${cx}px`;
   qa.style.top = `${cy}px`;
   return [cx, cy];
 }
 
+/**
+ * Drag the card: by the grip on its head bar (a plain span, so it is always there
+ * whatever the card is wide), by the rest of the head, and by the working area when
+ * that area does not need to scroll. A press on a control is never touched: it must
+ * reach the button and end in a real click (a captured press silently kills the click,
+ * which is how v161 lost every button on this bar).
+ */
 function bindCardDrag(qa, q) {
   const head = qa.querySelector(".card-head");
+  const body = qa.querySelector(".qa-in");
   if (!head) return;
-  let drag = null;
-
-  const onMove = (event) => {
-    if (!drag || event.pointerId !== drag.pid) return;
-    const dx = event.clientX - drag.x;
-    const dy = event.clientY - drag.y;
-    if (!drag.on) {
-      if (Math.hypot(dx, dy) < CARD_DRAG_START) return;
-      drag.on = true;
-      qa.classList.add("dragging");
-      try { head.setPointerCapture(event.pointerId); } catch { /* fine */ }
-    }
+  const startDrag = (ev) => {
+    if (ev.button > 0) return;
     const sheet = qa.closest(".sheet");
-    const scale = (sheet && sheet.getBoundingClientRect().width / PAGE_W) || 1;
-    placeCard(qa, drag.left + dx / scale, drag.top + dy / scale);
-    event.preventDefault();
-    event.stopPropagation();
-  };
-
-  const onEnd = (event) => {
-    if (!drag || (event.pointerId != null && event.pointerId !== drag.pid)) return;
-    const moved = drag.on;
-    try { head.releasePointerCapture(drag.pid); } catch { /* fine */ }
-    window.removeEventListener("pointermove", onMove, true);
-    window.removeEventListener("pointerup", onEnd, true);
-    window.removeEventListener("pointercancel", onEnd, true);
-    qa.classList.remove("dragging");
-    drag = null;
-    if (moved) writeCardPos(q.id, parseFloat(qa.style.left) || 0, parseFloat(qa.style.top) || 0);
-  };
-
-  head.addEventListener("pointerdown", (event) => {
-    // A press on a control stays a press on that control.
-    if (event.target.closest("button, .ctl, .card-close, .qa-bar, a, input, select, textarea")) return;
-    if (event.button != null && event.button !== 0) return;
-    drag = {
-      x: event.clientX,
-      y: event.clientY,
-      left: parseFloat(qa.style.left) || 0,
-      top: parseFloat(qa.style.top) || 0,
-      pid: event.pointerId,
-      on: false,
+    const box = sheet && sheet.getBoundingClientRect();
+    const k = (box && box.width / PAGE_W) || 1;
+    const host = ev.currentTarget;
+    const startL = parseFloat(qa.style.left) || 0;
+    const startT = parseFloat(qa.style.top) || 0;
+    const x0 = ev.clientX;
+    const y0 = ev.clientY;
+    const { maxL, maxT } = cardLimits(qa.offsetWidth, qa.offsetHeight, sheet);
+    let dragged = false;
+    const move = (e) => {
+      if (e.pointerId !== ev.pointerId) return;
+      if (!dragged) {
+        if (Math.hypot(e.clientX - x0, e.clientY - y0) < CARD_DRAG_START) return;
+        dragged = true;
+        qa.classList.add("dragging");
+        try { host.setPointerCapture?.(e.pointerId); } catch { /* the pointer may be gone */ }
+      }
+      const dx = (e.clientX - x0) / k;
+      const dy = (e.clientY - y0) / k;
+      qa.style.left = `${Math.min(Math.max(0, startL + dx), maxL)}px`;
+      qa.style.top = `${Math.min(Math.max(0, startT + dy), maxT)}px`;
+      e.preventDefault();
     };
-    window.addEventListener("pointermove", onMove, true);
-    window.addEventListener("pointerup", onEnd, true);
-    window.addEventListener("pointercancel", onEnd, true);
+    const end = () => {
+      window.removeEventListener("pointermove", move, true);
+      window.removeEventListener("pointerup", end, true);
+      window.removeEventListener("pointercancel", end, true);
+      qa.classList.remove("dragging");
+      try { if (host.hasPointerCapture?.(ev.pointerId)) host.releasePointerCapture(ev.pointerId); } catch { /* fine */ }
+      if (dragged) {
+        writeCardPos(q.id, parseFloat(qa.style.left) || 0, parseFloat(qa.style.top) || 0);
+        qa.dataset.cardMoved = "reader";
+        // The release lands outside the card when it is dragged far, and the next
+        // click would otherwise read as "clicked away" and close the card.
+        cardJustDragged = true;
+      }
+    };
+    // Listened on the window, so the move that crosses the threshold is seen even
+    // when the finger has already left the grip or the head.
+    window.addEventListener("pointermove", move, true);
+    window.addEventListener("pointerup", end, true);
+    window.addEventListener("pointercancel", end, true);
+  };
+  head.addEventListener("pointerdown", (ev) => {
+    if (ev.target.closest("button, .ctl, .card-close, .qa-bar, input, a, select, [role='button']")) return;
+    startDrag(ev);
   });
+  // The working area moves the card too, but only when nothing in it needs to
+  // scroll: a card whose answer scrolls (q9) keeps its finger panning the answer.
+  body?.addEventListener("pointerdown", (ev) => {
+    if (qa.classList.contains("scroll")) return;
+    if (body.scrollHeight > body.clientHeight + 1) return;
+    if (ev.target.closest("button, .ctl, a, input, select, textarea, .qa-bar")) return;
+    startDrag(ev);
+  });
+}
+
+/**
+ * Re-clamps a card whenever its own height changes. Web fonts and KaTeX both lay out
+ * after the first measurement, so a card measured taller than it is finally drawn can
+ * be left hanging past the page bottom (measured: top 764 with h 167, then h 147 → 911).
+ */
+function watchCardSize(qa) {
+  if (qa._cardRO || typeof ResizeObserver !== "function") return;
+  qa._cardRO = new ResizeObserver(() => {
+    if (qa.hidden) return;
+    placeCard(qa, parseFloat(qa.style.left) || 0, parseFloat(qa.style.top) || 0);
+  });
+  qa._cardRO.observe(qa);
 }
 
 function layoutCard(q, qa) {
@@ -1119,26 +1431,53 @@ function layoutCard(q, qa) {
   const box = { ...q, space: 0, region: [x0, y0, x1, y0 + maxH] };
   flowFit(box, qa, BASE, "scroll");
   const used = parseFloat(inner.style.getPropertyValue("--used")) || maxH;
-  // The card is its header plus the working plus the small gap under it.
-  const h = Math.min(Math.ceil(used) + 44, maxH);
+  // The working starts under the head and the tool row; their real height is measured,
+  // so a tool row that wraps on a narrow card still leaves the working clear.
+  const head = qa.querySelector(".card-head");
+  const tools = qa.querySelector(".card-tools");
+  const bodyTop = (head ? head.offsetHeight : 30) + (tools ? tools.offsetHeight : 0);
+  qa.style.setProperty("--card-body", `${bodyTop}px`);
+  // The card is its header and tools, the working, and the small gap under it.
+  const h = Math.min(Math.ceil(used) + bodyTop + 10, maxH);
   qa.style.height = `${h}px`;
   box.region[3] = y0 + h;
-  if (used > h + 0.5) qa.classList.add("scroll");
+  // The window the working actually has, not the card's outer height: the head and
+  // the tool row sit above it.
+  if (used > h - bodyTop - 6 + 0.5) qa.classList.add("scroll");
   else qa.classList.remove("scroll");
-  // A card the reader has moved keeps its place; otherwise it sits under the question
-  // when there is room. Each question has its own remembered place.
-  const saved = readCardPos(q.id);
-  if (saved) {
-    placeCard(qa, saved[0], saved[1]);
+  // Sit the card beside the Answer button that was just pressed, clear of everything
+  // this question prints, unless the reader has dragged this question's card before.
+  if (qa.dataset.cardPlaced === "1") {
+    // A re-layout while the card is open (a step shown or hidden) must not teleport the
+    // card the reader is reading: measured, a reset moved it 90 CSS px.
+    placeCard(qa, parseFloat(qa.style.left) || 0, parseFloat(qa.style.top) || 0);
   } else {
-    const top = Math.max(6, Math.min(y0, PAGE_H - h - 8));
-    qa.style.top = `${top}px`;
+    const spot = cardSpot(q, qa, h);
+    qa.style.left = `${spot.left}px`;
+    qa.style.top = `${spot.top}px`;
+    qa.dataset.cardOverlap = `${Math.round(spot.overlap)}`;
+    qa.dataset.cardInk = `${Math.round(spot.ink || 0)}`;
+    qa.dataset.cardSide = spot.side || "";
+    qa.dataset.cardGap = `${Math.round((spot.gap || 0) * 10) / 10}`;
+    if (spot.moved) qa.dataset.cardMoved = spot.moved;
+    else delete qa.dataset.cardMoved;
+    qa.dataset.cardPlaced = "1";
   }
   placeCtl(qa, [...inner.children]);
   inner.scrollTop = 0;
+  watchCardSize(qa);
 }
 
 /** Opens question `id`'s worked solution in its card over the page. */
+/** The Answer chip says what the next press will do: show, or hide again. */
+function setChipLabel(chip, q, open) {
+  const name = `question ${q.label || q.id}`;
+  chip.title = open ? `Hide the worked solution for ${name}` : `Show the worked solution for ${name}`;
+  chip.setAttribute("aria-label", chip.title);
+  if (open) chip.setAttribute("aria-expanded", "true");
+  else chip.removeAttribute("aria-expanded");
+}
+
 export function openAnswer(id) {
   const qa = document.querySelector(`.sheet .qa.card[data-q="${id}"]`);
   const q = ANSWER_QUESTIONS.get(id);
@@ -1148,7 +1487,11 @@ export function openAnswer(id) {
   openCard = qa;
   qa.hidden = false;
   qa.classList.add("open");
-  document.querySelector(`.ans-chip[data-q="${id}"]`)?.setAttribute("aria-expanded", "true");
+  // Every press of the Answer chip places the card again beside that chip; the reader's
+  // own drag still wins, because cardSpot reads the remembered spot first.
+  delete qa.dataset.cardPlaced;
+  const chip = document.querySelector(`.ans-chip[data-q="${id}"]`);
+  if (chip) setChipLabel(chip, q, true);
   layoutCard(q, qa);
   // A card is a lookup: it opens with the whole working in view. The ◂ and ↺
   // buttons still hide steps again for a step-by-step read.
@@ -1160,7 +1503,13 @@ export function openAnswer(id) {
 /** Closes the open answer card, if any. */
 export function closeAnswer() {
   if (!openCard) return;
-  document.querySelector(`.ans-chip[data-q="${openCard.dataset.q}"]`)?.removeAttribute("aria-expanded");
+  const id = openCard.dataset.q;
+  const chip = document.querySelector(`.ans-chip[data-q="${id}"]`);
+  const q = ANSWER_QUESTIONS.get(id);
+  if (chip) {
+    if (q) setChipLabel(chip, q, false);
+    else chip.removeAttribute("aria-expanded");
+  }
   openCard.hidden = true;
   openCard.classList.remove("open");
   openCard = null;
@@ -1173,6 +1522,7 @@ document.addEventListener("keydown", (event) => {
   }
 }, true);
 document.addEventListener("click", (event) => {
+  if (cardJustDragged) { cardJustDragged = false; return; }
   if (!openCard) return;
   if (event.target.closest?.(".qa.card, .ans-chip")) return;
   closeAnswer();
@@ -1635,7 +1985,9 @@ function growSheet(sheet, page) {
   }
   sheet.querySelectorAll(".bg-slice").forEach((s) => s.remove());
   img.hidden = merged.length > 0;
+  sheet.bands = null;
   if (!merged.length) return;
+  const bands = [];
   let from = 0;
   let off = 0;
   let after = img;
@@ -1657,9 +2009,13 @@ function growSheet(sheet, page) {
     slice.append(part);
     after.after(slice);
     after = slice;
+    bands.push({ page: from, sheet: from + off, height: c.y - from });
     off += c.d;
     from = c.y;
   }
+  // Where each band of the page is drawn, so ink can be sampled in the same space as
+  // the card (a card that sits in opened room floats over blank paper, not over ink).
+  sheet.bands = bands;
 }
 
 /**

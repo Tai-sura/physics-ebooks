@@ -2042,22 +2042,26 @@ function jq26(root) {
    * Measured on the page: the chain sits 47 px left of the printed rim (R = 169.8 px), so
    * 0.279 R = 33 units here, and the two extension lines run at the axle top and the centre. */
   function dimWheel(parent) {
-    const x = Q26_CX - Q26_R - 33;
-    S("line", { x1: x, y1: Q26_CY - Q26_AXR, x2: x, y2: Q26_GROUND,
+    /* the printed chain sits 74.1 pt left of the wheel centre = 1.295 R, and its segments are the
+     * axle radius (0.2 R) and the wheel radius (1 R), meeting at the centre: the print itself puts
+     * that joint 1.7 pt high, which is recorded as a known difference rather than copied. */
+    const x = Q26_CX - 1.295 * Q26_R;
+    const axleTop = Q26_CY - 0.2 * Q26_R;
+    S("line", { x1: x, y1: axleTop, x2: x, y2: Q26_GROUND,
       stroke: C.grey, "stroke-width": 1.1, "stroke-opacity": 0.8 }, parent);
-    for (const [y, down] of [[Q26_CY - Q26_AXR, true], [Q26_CY, false], [Q26_GROUND, true]]) {
+    for (const [y, down] of [[axleTop, true], [Q26_CY, false], [Q26_GROUND, true]]) {
       const wy = y + (down ? -9 : 9);
       S("path", { d: `M${x - 4.5},${wy} L${x},${y} L${x + 4.5},${wy}`, fill: "none",
         stroke: C.grey, "stroke-width": 1.1, "stroke-opacity": 0.8 }, parent);
     }
-    /* the page sets each label a little above the middle of its span and a little left of the
-     * line (measured: the 0.2 m centre is 2.1 pt above its span, the 1 m centre 2.9 pt above;
-     * both sit 4 page px left of the line), so the two are placed there rather than centred */
-    for (const [y, label] of [[Q26_CY - Q26_AXR / 2 - 0.2, "0.2 m"], [(Q26_CY + Q26_GROUND) / 2 - 2.1, "1 m"]]) {
-      T(parent, x - 2, y, label, { "text-anchor": "middle", "font-size": 11, "font-weight": 700,
-        fill: C.grey, stroke: "#fff", "stroke-width": 3.2, "paint-order": "stroke", "stroke-linejoin": "round" });
-    }
-    for (const y of [Q26_CY - Q26_AXR, Q26_CY]) {
+    /* label anchors taken from the print (page pt) through the single factor R/R_print = 2.098:
+     * "0.2 m" almost centred on its short span, "1 m" 2.35 pt above its span's midpoint; both
+     * 1.9 user units left of the line. */
+    T(parent, x - 1.9, Q26_CY - 13.5, "0.2 m", { "text-anchor": "middle", "font-size": 11, "font-weight": 700,
+      fill: C.grey, stroke: "#fff", "stroke-width": 3.2, "paint-order": "stroke", "stroke-linejoin": "round" });
+    T(parent, x - 1.9, Q26_CY + 56.3, "1 m", { "text-anchor": "middle", "font-size": 11, "font-weight": 700,
+      fill: C.grey, stroke: "#fff", "stroke-width": 3.2, "paint-order": "stroke", "stroke-linejoin": "round" });
+    for (const y of [axleTop, Q26_CY]) {
       S("line", { x1: x, y1: y, x2: Q26_CX + Q26_AXR + 8, y2: y, stroke: C.grey,
         "stroke-width": 1, "stroke-opacity": 0.5, "stroke-dasharray": "5 4" }, parent);
     }

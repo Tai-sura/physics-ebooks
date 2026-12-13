@@ -1942,6 +1942,7 @@ function jq26(root) {
   let armShown = false;                // the moment layer: d_perp, its right angle, theta, the value
   let pShown = false;                  // the corner P: the printed page prints no P, so it starts off
   let rShown = false;                  // r: the line from P to the force point, and its value
+  let rLabVisible = false;             // (b) the r label's on/off state, for the 2 px lag
   let wShown = false, fShown = true;   // the W and F forces (arrow and label together)
   /* What a tab shows when it opens. (a) is the printed figure and nothing else: page 11 has the
    * wheel, the step, the ground, the 50 N push and the three sizes - no P, no theta, no d_perp,
@@ -2094,8 +2095,11 @@ function jq26(root) {
     /* the page prints no r at all, so this label waits for the r button. It is left out whenever
      * it would land on the step corner P, on the force point or on the right-angle mark: the
      * label is about 2 x 35 px wide, so below ~44 px of separation there is nowhere for it to go.
+     * A 2 px lag keeps it from flickering when the finger stops right on the boundary.
      * The r LINE above is geometry and stays; only the text is dropped. */
-    if (rShown && rr / Q26_S >= 0.002 && rr >= 44) {
+    const rLabGate = f.knob && rLabVisible ? 42 : 44;
+    if (f.knob) rLabVisible = rShown && rr / Q26_S >= 0.002 && rr >= rLabGate;
+    if (rShown && rr / Q26_S >= 0.002 && (!f.knob || rr >= rLabGate)) {
       const mx = (Q26_PX + f.x) / 2, my = (Q26_PY + f.y) / 2;
       const L = Math.hypot(f.x - Q26_PX, f.y - Q26_PY) || 1;
       const ox = ((Q26_PY - f.y) / L) * 13, oy = ((f.x - Q26_PX) / L) * 13;

@@ -836,11 +836,12 @@ export function buildOverlay(page, overlay) {
       // waits in a card over the page, and the printed page never moves.
       q.space = 0;
       qa.hidden = true;
-      qa.innerHTML = `<div class="card-head"><strong>${esc(q.label ? `Q${q.label}` : q.id)} · worked solution</strong>${ctlHTML(q.id)}<button type="button" class="card-close" title="Close (Esc)">✕</button></div><div class="qa-in"></div><div class="qa-bar" title="Drag to scroll the answer"><i></i></div>`;
+      qa.innerHTML = `<div class="card-head"><span class="card-grip" aria-hidden="true" title="Drag to move the card">⠿</span><strong>${esc(q.label ? `Q${q.label}` : q.id)} · worked solution</strong>${ctlHTML(q.id)}<button type="button" class="card-close" title="Close (Esc)">✕</button></div><div class="qa-in"></div><div class="qa-bar" title="Drag to scroll the answer"><i></i></div>`;
       qa.querySelector(".card-close").addEventListener("click", (event) => {
         event.stopPropagation();
         closeAnswer();
       });
+      bindCardDrag(qa, q);
       const chip = document.createElement("button");
       chip.type = "button";
       chip.className = "ans-chip";
@@ -1003,6 +1004,106 @@ export function onAnswerOpen(fn) {
 }
 
 /** Sets one answer inside its card: full card width, as tall as the working needs. */
+/* ---------- moving an answer card ----------
+ * A card always lands on something: the printed question it belongs to, a figure, an
+ * earlier question. Automatically placing it can never clear every one of those, so the
+ * reader moves it. The grip and the title bar drag it; a press that travels less than
+ * CARD_DRAG_START px is still a tap on whatever is under the finger (a control must
+ * never be swallowed — that silently broke every button in v161).
+ */
+const CARD_DRAG_START = 6;
+
+function cardPosKey(id) {
+  return `cardpos:${BOOK.storage || BOOK.id || "book"}:${id}`;
+}
+
+function readCardPos(id) {
+  try {
+    const raw = localStorage.getItem(cardPosKey(id));
+    if (!raw) return null;
+    const [x, y] = JSON.parse(raw);
+    return Number.isFinite(x) && Number.isFinite(y) ? [x, y] : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCardPos(id, x, y) {
+  try {
+    localStorage.setItem(cardPosKey(id), JSON.stringify([Math.round(x), Math.round(y)]));
+  } catch {
+    /* private mode: the card still moves, it just is not remembered */
+  }
+}
+
+/** Keeps a card wholly on the page. */
+function placeCard(qa, x, y) {
+  const w = qa.offsetWidth || 160;
+  const h = qa.offsetHeight || 120;
+  const maxX = Math.max(2, PAGE_W - w - 2);
+  // The page bottom, not the printed footer: a tall working card is already taller
+  // than the space above the footer (its own default reaches y 833 on a 842 pt page),
+  // so clamping to the footer would drag every long card upwards when it opens.
+  const maxY = Math.max(2, PAGE_H - h - 2);
+  const cx = Math.min(Math.max(0, x), maxX);
+  const cy = Math.min(Math.max(0, y), maxY);
+  qa.style.left = `${cx}px`;
+  qa.style.top = `${cy}px`;
+  return [cx, cy];
+}
+
+function bindCardDrag(qa, q) {
+  const head = qa.querySelector(".card-head");
+  if (!head) return;
+  let drag = null;
+
+  const onMove = (event) => {
+    if (!drag || event.pointerId !== drag.pid) return;
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+    if (!drag.on) {
+      if (Math.hypot(dx, dy) < CARD_DRAG_START) return;
+      drag.on = true;
+      qa.classList.add("dragging");
+      try { head.setPointerCapture(event.pointerId); } catch { /* fine */ }
+    }
+    const sheet = qa.closest(".sheet");
+    const scale = (sheet && sheet.getBoundingClientRect().width / PAGE_W) || 1;
+    placeCard(qa, drag.left + dx / scale, drag.top + dy / scale);
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
+  const onEnd = (event) => {
+    if (!drag || (event.pointerId != null && event.pointerId !== drag.pid)) return;
+    const moved = drag.on;
+    try { head.releasePointerCapture(drag.pid); } catch { /* fine */ }
+    window.removeEventListener("pointermove", onMove, true);
+    window.removeEventListener("pointerup", onEnd, true);
+    window.removeEventListener("pointercancel", onEnd, true);
+    qa.classList.remove("dragging");
+    drag = null;
+    if (moved) writeCardPos(q.id, parseFloat(qa.style.left) || 0, parseFloat(qa.style.top) || 0);
+  };
+
+  head.addEventListener("pointerdown", (event) => {
+    // A press on a control stays a press on that control.
+    if (event.target.closest("button, .ctl, .card-close, .qa-bar, a, input, select, textarea")) return;
+    if (event.button != null && event.button !== 0) return;
+    drag = {
+      x: event.clientX,
+      y: event.clientY,
+      left: parseFloat(qa.style.left) || 0,
+      top: parseFloat(qa.style.top) || 0,
+      pid: event.pointerId,
+      on: false,
+    };
+    window.addEventListener("pointermove", onMove, true);
+    window.addEventListener("pointerup", onEnd, true);
+    window.addEventListener("pointercancel", onEnd, true);
+  });
+}
+
 function layoutCard(q, qa) {
   const [x0, , x1] = q.region;
   // Under the whole question, not just its number line: the answer card should not
@@ -1024,9 +1125,15 @@ function layoutCard(q, qa) {
   box.region[3] = y0 + h;
   if (used > h + 0.5) qa.classList.add("scroll");
   else qa.classList.remove("scroll");
-  // Sit the card inside the page, under the question when there is room.
-  const top = Math.max(6, Math.min(y0, PAGE_H - h - 8));
-  qa.style.top = `${top}px`;
+  // A card the reader has moved keeps its place; otherwise it sits under the question
+  // when there is room. Each question has its own remembered place.
+  const saved = readCardPos(q.id);
+  if (saved) {
+    placeCard(qa, saved[0], saved[1]);
+  } else {
+    const top = Math.max(6, Math.min(y0, PAGE_H - h - 8));
+    qa.style.top = `${top}px`;
+  }
   placeCtl(qa, [...inner.children]);
   inner.scrollTop = 0;
 }

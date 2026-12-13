@@ -1366,6 +1366,29 @@ body.embed-open { overflow: hidden; }
   color: #6d5c3b;
 }
 .qa.card .card-head strong { flex: 1 1 auto; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The grip is the card's handle: a finger-width target (30 pt = 45 CSS px on the
+   iPad sheet) that is not a button, so a press on it can never be a click. */
+.qa.card .card-grip {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  margin-left: -7px;
+  border-radius: 5px;
+  color: #8a7c5e;
+  font-size: 15px;
+  line-height: 1;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.qa.card .card-grip:hover { background: #eadfc7; }
+.qa.card.dragging { cursor: grabbing; box-shadow: 0 12px 34px rgba(30, 25, 15, 0.3); }
+.qa.card.dragging .card-grip { cursor: grabbing; }
+.qa.card.dragging .card-head { cursor: grabbing; }
 .qa.card .card-head .ctl {
   position: static !important;
   left: auto !important;

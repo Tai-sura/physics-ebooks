@@ -2091,9 +2091,11 @@ function jq26(root) {
       S("line", { x1: Q26_PX, y1: Q26_PY, x2: f.x, y2: f.y, stroke: C.grey, "stroke-width": 1,
         "stroke-opacity": 0.85, class: "g-meas" }, parent);
     }
-    /* the page prints no r at all, so this label waits for the r button; and it is left out when
-     * the point sits on P, where it would only repeat "no arm - line through P" over the step */
-    if (rShown && rr / Q26_S >= 0.002) {
+    /* the page prints no r at all, so this label waits for the r button. It is left out whenever
+     * it would land on the step corner P, on the force point or on the right-angle mark: the
+     * label is about 2 x 35 px wide, so below ~44 px of separation there is nowhere for it to go.
+     * The r LINE above is geometry and stays; only the text is dropped. */
+    if (rShown && rr / Q26_S >= 0.002 && rr >= 44) {
       const mx = (Q26_PX + f.x) / 2, my = (Q26_PY + f.y) / 2;
       const L = Math.hypot(f.x - Q26_PX, f.y - Q26_PY) || 1;
       const ox = ((Q26_PY - f.y) / L) * 13, oy = ((f.x - Q26_PX) / L) * 13;
@@ -2642,6 +2644,14 @@ function jq26(root) {
   svg.addEventListener("pointercancel", off);
 
   /* the render above computes `got` inside; keep it for spin() and the button state */
+
+  /* v240 sized every reader control to the screen (--tap); this widget's buttons were left at
+   * 40 CSS px, under that floor. Raise them here, scoped to this widget, without touching the
+   * shared sheet or any other book's controls. */
+  const tapStyle = document.createElement("style");
+  tapStyle.textContent = ".q26-tap button { min-height: 44px; }";
+  root.classList.add("q26-tap");
+  root.append(tapStyle);
 
   root.append(
     question("A wheel of radius 1 m rests against a 0.5 m step. In (a) a horizontal 50 N pushes the top of its 0.2 m axle. In (b) the weight is the printed 40.4 N: find the smallest force, and where to put it.", [

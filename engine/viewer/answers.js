@@ -18,6 +18,11 @@ const BASE = BOOK.answerScale ?? 1;
  */
 const CARDS = BOOK.answers === "cards";
 const CARD_IDS = new Set(BOOK.answerCards || []);
+/* jpwm01 keeps the answer card it had before the 2026-12-13 card redesign (one-row
+   head with the step buttons, no grip or drag, the old size and the old spot under
+   the question). Every other book keeps the current card. */
+const LEGACY_CARD = BOOK.id === "jpwm01" || BOOK.storage === "jpwm01";
+if (LEGACY_CARD) document.body.classList.add("legacy-answer-card");
 /** Fill-in questions whose answer is text written on the printed line itself. */
 const BLANK_IDS = new Set(BOOK.answerBlanks || []);
 const ANSWER_QUESTIONS = new Map();
@@ -836,19 +841,24 @@ export function buildOverlay(page, overlay) {
       // waits in a card over the page, and the printed page never moves.
       q.space = 0;
       qa.hidden = true;
-      qa.innerHTML = `<div class="card-head"><span class="card-grip" aria-hidden="true" title="Drag to move the card">⠿</span><strong>${esc(q.label ? `Q${q.label}` : q.id)} · worked solution</strong><button type="button" class="card-close" title="Close (Esc)">✕</button></div><div class="card-tools">${ctlHTML(q.id)}</div><div class="qa-in"></div><div class="qa-bar" title="Drag to scroll the answer"><i></i></div>`;
+      qa.innerHTML = LEGACY_CARD
+        ? `<div class="card-head"><strong>${esc(q.label ? `Q${q.label}` : q.id)} · worked solution</strong>${ctlHTML(q.id)}<button type="button" class="card-close" title="Close (Esc)">✕</button></div><div class="qa-in"></div><div class="qa-bar" title="Drag to scroll the answer"><i></i></div>`
+        : `<div class="card-head"><span class="card-grip" aria-hidden="true" title="Drag to move the card">⠿</span><strong>${esc(q.label ? `Q${q.label}` : q.id)} · worked solution</strong><button type="button" class="card-close" title="Close (Esc)">✕</button></div><div class="card-tools">${ctlHTML(q.id)}</div><div class="qa-in"></div><div class="qa-bar" title="Drag to scroll the answer"><i></i></div>`;
       qa.querySelector(".card-close").addEventListener("click", (event) => {
         event.stopPropagation();
         closeAnswer();
       });
-      bindCardDrag(qa, q);
+      if (!LEGACY_CARD) bindCardDrag(qa, q);
       const chip = document.createElement("button");
       chip.type = "button";
       chip.className = "ans-chip";
       chip.dataset.q = q.id;
       /* The same ▸ as every other question's Play: a book never shows two kinds. */
 chip.textContent = "▸";
-      setChipLabel(chip, q, false);
+      if (LEGACY_CARD) {
+        chip.title = `Show the worked solution for question ${q.label || q.id}`;
+        chip.setAttribute("aria-label", chip.title);
+      } else setChipLabel(chip, q, false);
       Object.assign(chip.style, {
         left: `${(q.cardAt && q.cardAt[0]) || 5}px`,
         top: `${Math.max(2, q.cardAt ? q.cardAt[1] : (q.anchor ? q.anchor[0] : y0) - 4)}px`,
@@ -857,7 +867,7 @@ chip.textContent = "▸";
         event.stopPropagation();
         // The chip that opened the card also closes it, so the reader never has to
         // find ✕ or remember Esc to put the answer away.
-        if (openCard && openCard.dataset.q === q.id) { closeAnswer(); return; }
+        if (!LEGACY_CARD && openCard && openCard.dataset.q === q.id) { closeAnswer(); return; }
         openAnswer(q.id);
       });
       overlay.append(chip);
@@ -1450,6 +1460,7 @@ window.addEventListener("resize", () => {
 });
 
 function layoutCard(q, qa) {
+  if (LEGACY_CARD) return layoutCardLegacy(q, qa);
   const [x0, , x1] = q.region;
   // Under the whole question, not just its number line: the answer card should not
   // cover the question the reader is answering.
@@ -1500,6 +1511,35 @@ function layoutCard(q, qa) {
   watchCardSize(qa);
 }
 
+/** The card layout jpwm01 had before 2026-12-13: header plus working, only `top` set. */
+function layoutCardLegacy(q, qa) {
+  const [x0, , x1] = q.region;
+  // Under the whole question, not just its number line: the answer card should not
+  // cover the question the reader is answering.
+  const y0 = Math.max(q.anchor ? q.anchor[1] + 4 : 0, q.region[1]);
+  const inner = qa.querySelector(".qa-in");
+  const sol = SOLUTION_BY_ID[q.id];
+  const full = META[q.id].boxes.map((items, k) => ({ box: sol.boxes[k], items }));
+  // A card floats over the page, so it may be almost as tall as the page itself.
+  const maxH = Math.max(160, Math.round(PAGE_H - 26));
+  qa.style.height = `${maxH}px`;
+  // The card's own box is the region the fitting code measures against.
+  const box = { ...q, space: 0, region: [x0, y0, x1, y0 + maxH] };
+  flowFit(box, qa, BASE, "scroll");
+  const used = parseFloat(inner.style.getPropertyValue("--used")) || maxH;
+  // The card is its header plus the working plus the small gap under it.
+  const h = Math.min(Math.ceil(used) + 44, maxH);
+  qa.style.height = `${h}px`;
+  box.region[3] = y0 + h;
+  if (used > h + 0.5) qa.classList.add("scroll");
+  else qa.classList.remove("scroll");
+  // Sit the card inside the page, under the question when there is room.
+  const top = Math.max(6, Math.min(y0, PAGE_H - h - 8));
+  qa.style.top = `${top}px`;
+  placeCtl(qa, [...inner.children]);
+  inner.scrollTop = 0;
+}
+
 /** Opens question `id`'s worked solution in its card over the page. */
 /** The Answer chip says what the next press will do: show, or hide again. */
 function setChipLabel(chip, q, open) {
@@ -1523,7 +1563,8 @@ export function openAnswer(id) {
   // own drag still wins, because cardSpot reads the remembered spot first.
   delete qa.dataset.cardPlaced;
   const chip = document.querySelector(`.ans-chip[data-q="${id}"]`);
-  if (chip) setChipLabel(chip, q, true);
+  if (chip && LEGACY_CARD) chip.setAttribute("aria-expanded", "true");
+  else if (chip) setChipLabel(chip, q, true);
   layoutCard(q, qa);
   // A card is a lookup: it opens with the whole working in view. The ◂ and ↺
   // buttons still hide steps again for a step-by-step read.
@@ -1539,7 +1580,7 @@ export function closeAnswer() {
   const chip = document.querySelector(`.ans-chip[data-q="${id}"]`);
   const q = ANSWER_QUESTIONS.get(id);
   if (chip) {
-    if (q) setChipLabel(chip, q, false);
+    if (q && !LEGACY_CARD) setChipLabel(chip, q, false);
     else chip.removeAttribute("aria-expanded");
   }
   openCard.hidden = true;

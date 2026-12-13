@@ -1703,3 +1703,36 @@ body.embed-open { overflow: hidden; }
   font: 600 13px/1.3 var(--font-ui);
 }
 
+/* ---------- jpwm01: the answer card as it was before 2026-12-13 ----------
+   answers.js adds body.legacy-answer-card only for jpwm01. These rules restate the
+   one-row card head (title, step buttons, close) and undo the redesign's sizing. */
+body.legacy-answer-card .qa.card .card-head {
+  position: static;
+  height: 30px;
+  cursor: auto;
+  touch-action: auto;
+  user-select: auto;
+  -webkit-user-select: auto;
+}
+body.legacy-answer-card .qa.card .card-head strong { flex: 1 1 auto; min-width: auto; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.legacy-answer-card .qa.card .card-head .ctl {
+  position: static !important;
+  left: auto !important;
+  top: auto !important;
+  display: flex;
+  grid-auto-flow: row;
+  gap: 4px;
+}
+body.legacy-answer-card .qa.card .card-head .prog { font: 400 11px/1 system-ui, sans-serif; color: #8a7c5e; min-width: 22px; }
+body.legacy-answer-card .qa.card:not(.scroll) .qa-in { touch-action: auto; }
+body.legacy-answer-card .qa.card .card-close {
+  flex: 0 1 auto;
+  width: auto;
+  height: auto;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 5px 6px;
+  font-size: 13px;
+}
+body.legacy-answer-card .qa.card .qa-in { top: 34px; }
+body.legacy-answer-card .qa.card .qa-bar { top: 34px; }

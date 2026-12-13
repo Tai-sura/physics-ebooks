@@ -1359,7 +1359,9 @@ body.embed-open { overflow: hidden; }
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 30px;
+  /* --tap is set on the sheet from the sheet's own zoom (fitCardControls): the controls
+     are page-point sized, so a fixed 30 pt is only 18.6 CSS px on an iPad two-pane. */
+  height: var(--tap, 30px);
   padding: 0 4px 0 10px;
   background: #f7f0e1;
   border-bottom: 1px solid #e4d7bd;
@@ -1377,8 +1379,8 @@ body.embed-open { overflow: hidden; }
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: var(--tap, 30px);
+  height: var(--tap, 30px);
   margin-left: -8px;
   border-radius: 5px;
   color: #8a7c5e;
@@ -1427,14 +1429,14 @@ body.embed-open { overflow: hidden; }
    the grip and the close button. Four of them still fit a 158 pt card, and the row
    wraps rather than shrinking them on a narrower one. */
 .qa.card .card-tools .ctl button {
-  width: 30px;
-  height: 30px;
+  width: var(--tap, 30px);
+  height: var(--tap, 30px);
   font-size: 13px;
 }
 .qa.card .card-close {
   flex: 0 0 auto;
-  width: 30px;
-  height: 30px;
+  width: var(--tap, 30px);
+  height: var(--tap, 30px);
   /* The global button rule floors every button at 40 px, which is taller than the head
      and pushed this one out of the card. 30 pt is 45 CSS px at 1.5x, still a full tap. */
   min-width: 0;
@@ -1700,3 +1702,4 @@ body.embed-open { overflow: hidden; }
   color: #5a6575;
   font: 600 13px/1.3 var(--font-ui);
 }
+

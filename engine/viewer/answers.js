@@ -1416,6 +1416,39 @@ function watchCardSize(qa) {
   qa._cardRO.observe(qa);
 }
 
+/**
+ * The card's controls are drawn in page points, so the sheet's zoom decides how big
+ * they are on screen: at the iPad's two-pane zoom (sheet 370 CSS px for 595 pt) a 30 pt
+ * button is only 18.6 CSS px, which a thumb cannot hit. They are sized to a screen-space
+ * floor instead — 44 CSS px — clamped to 30..60 pt so four of them still fit a 158 pt
+ * card without widening it (a wider card covers more of the question).
+ */
+function fitCardControls(sheet) {
+  const k = (sheet.getBoundingClientRect().width || PAGE_W) / PAGE_W;
+  if (!(k > 0)) return;
+  const tap = Math.max(30, Math.min(60, 44 / k));
+  sheet.style.setProperty("--tap", `${Math.round(tap * 10) / 10}px`);
+}
+
+/** Measured height of the head and the tool row: the working starts under them. */
+function cardBodyTop(qa) {
+  const head = qa.querySelector(".card-head");
+  const tools = qa.querySelector(".card-tools");
+  return (head ? head.offsetHeight : 30) + (tools ? tools.offsetHeight : 0);
+}
+
+let fitTimer = 0;
+window.addEventListener("resize", () => {
+  clearTimeout(fitTimer);
+  fitTimer = setTimeout(() => {
+    for (const sheet of document.querySelectorAll(".sheet")) fitCardControls(sheet);
+    // The controls just changed size, so the card's own head and tool row did too.
+    const qa = openCard;
+    const q = qa && ANSWER_QUESTIONS.get(qa.dataset.q);
+    if (qa && q) layoutCard(q, qa);
+  }, 120);
+});
+
 function layoutCard(q, qa) {
   const [x0, , x1] = q.region;
   // Under the whole question, not just its number line: the answer card should not
@@ -1433,9 +1466,8 @@ function layoutCard(q, qa) {
   const used = parseFloat(inner.style.getPropertyValue("--used")) || maxH;
   // The working starts under the head and the tool row; their real height is measured,
   // so a tool row that wraps on a narrow card still leaves the working clear.
-  const head = qa.querySelector(".card-head");
-  const tools = qa.querySelector(".card-tools");
-  const bodyTop = (head ? head.offsetHeight : 30) + (tools ? tools.offsetHeight : 0);
+  fitCardControls(qa.closest(".sheet") || document.documentElement);
+  const bodyTop = cardBodyTop(qa);
   qa.style.setProperty("--card-body", `${bodyTop}px`);
   // The card is its header and tools, the working, and the small gap under it.
   const h = Math.min(Math.ceil(used) + bodyTop + 10, maxH);

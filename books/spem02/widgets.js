@@ -602,14 +602,14 @@ function q36(root) {
     col(74, chain ? "three 12 \u03A9" : "1 \u03A9, 1 \u03A9, 1 \u03A9, 2 \u03A9", C.ink, 12.5);
     col(112, step >= 2 ? parts.join(" \u2225 ") : step === 1 ? "same potential" : "not merged yet",
       step >= 2 ? C.blue : C.grey, 11.5);
-    col(160, step >= 3 ? (chain ? "R_PQ = 12/3" : "R_AB = 2/7") : (chain ? "R_PQ = ?" : "R_AB = ?"),
+    col(160, step >= 3 ? (chain ? "R_PQ = 12/3" : "R_AB = 2/7") : (chain ? "R_PQ = \u2014" : "R_AB = \u2014"),
       step >= 3 ? C.grey : C.grey, 12);
     col(206, step >= 3 ? "= " + req.toFixed(2) + " \u03A9" : "\u2014", step >= 3 ? C.blue : C.grey, 17);
 
     /* ---- the reading row ---- */
     const par = parts.join(" \\parallel ");
     const latex = step < 2
-      ? (chain ? "R_{PQ} = \\;" : "R_{AB} = \\;") + "?"
+      ? (chain ? "R_{PQ} = \\;\\text{\u2014}" : "R_{AB} = \\;\\text{\u2014}")
       : step === 2
         ? par
         : (chain ? "R_{PQ} = \\frac{12}{3} = 4.00\\ \\Omega" : "R_{AB} = \\frac{2}{7} = " + req.toFixed(2) + "\\ \\Omega");

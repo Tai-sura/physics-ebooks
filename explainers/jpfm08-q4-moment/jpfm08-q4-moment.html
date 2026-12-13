@@ -2380,9 +2380,11 @@
     placeWorldForces(phys, c);
 
     if (phys.isSandbox && state.sandbox.teacherHideW && state.sandbox.teacherTestedW === null) {
-      el.lblBoy.textContent = "W = ?";
+      // W is hidden on purpose: show the symbol only, never a question mark standing
+      // in for the answer (the student may not read "the answer is a question mark").
+      el.lblBoy.textContent = "W";
     } else if (state.mode === "practice" && !state.practiceSolvedCurrent && !state.practiceRevealSol) {
-      el.lblBoy.textContent = "W = " + (state.W > 0 ? state.W + " N" : "?");
+      el.lblBoy.textContent = "W = " + (state.W > 0 ? state.W + " N" : "0 N");
     } else if (state.mode === "guided" && state.guidedStep < 4) {
       el.lblBoy.textContent = "W";
     } else {
@@ -2891,7 +2893,9 @@
       return;
     }
     if (f === "boy") {
-      var wStr = (phys.isSandbox && state.sandbox.teacherHideW && state.sandbox.teacherTestedW === null) ? "?" : fmt(phys.activeW);
+      // When W is hidden the model already sets activeW = 0, so this line reads the
+      // real moment (0) instead of printing "?" for the weight.
+      var wStr = fmt(phys.activeW);
       el.inspDetail.innerHTML =
         '<span><b style="color:var(--ink);">Boy Weight <i>W</i></b>: ↺ Anticlockwise · <i>d</i> = <b>' + fmt(phys.dW) + ' m</b> from pivot</span>' +
         '<span>Moment = <b>' + wStr + ' × ' + fmt(phys.dW) + ' = ' + fmt(phys.acwBoy) + ' N m</b></span>';

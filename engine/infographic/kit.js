@@ -162,7 +162,8 @@ export function strip(x, y, h, parts, o = {}) {
 /**
  * Quantities as bars with labelled arrows between them, e.g. Cathy → Baron → Amy.
  * nodes: [{ name, v, text, color, ask, reveal }], steps: [{ label, sub, color } | null].
- * `ask` shows "?" above the bar; `reveal` writes the found value under the name at the end.
+ * `ask` marks a quantity as still to be found, so its value is not printed yet (no
+ * character stands in for it); `reveal` writes the found value under the name at the end.
  * Returns items with `.geo` = { xs, tops, base, barW, y(v), mid(i) } for extra marks.
  */
 export function flow(o) {
@@ -184,7 +185,7 @@ export function flow(o) {
     items.push(bar(xs[i], base, barW, base - tops[i], {
       color: d.color || "blue",
       name: d.name,
-      value: d.ask ? "?" : d.text,
+      value: d.ask ? "" : d.text,
       ask: d.ask,
       valueColor: d.ask ? "red" : d.valueColor,
     }));
